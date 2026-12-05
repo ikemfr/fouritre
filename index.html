@@ -51,7 +51,7 @@
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
   "image": "https://fouritre.vercel.app/assets/og.jpg",
-  "screenshot": "https://fouritre.vercel.app/assets/screenshot-app.jpg",
+  "screenshot": "https://fouritre.vercel.app/assets/screenshot-app-ja.jpg",
   "featureList": ["手描きの線をエピサイクルで再現", "画像の輪郭抽出", "テキスト・絵文字の輪郭変換", "動画をフレームごとにフーリエで描画", "3Dモデル（OBJ / STL / GLB）を3次元のフーリエ級数で描画", "JPEG・MP3の圧縮体験", "STFT・ウェーブレット・ラプラス変換の可視化", "PNG・JPEG・WebM・GIFの書き出し"],
   "subjectOf": { "@type": "TechArticle", "url": "https://fouritre.vercel.app/guide/", "name": "FouriTre 使い方ガイド" }
 }
@@ -199,7 +199,7 @@
             <button class="btn" id="b-fourier" type="button"><span data-i="sampleFourier"></span></button>
           </div>
           <input type="file" id="f-img" accept="image/*" hidden>
-          <div class="fld adv"><div class="fh"><label for="r-th" data-i="lThresh"></label><output id="o-th"></output></div><input type="range" id="r-th" min="5" max="300" value="40" aria-describedby="h-th"><small id="h-th" data-i="hThresh"></small></div>
+          <div class="fld adv"><div class="fh"><label for="r-th" data-i="lThresh"></label><output id="o-th"></output></div><input type="range" id="r-th" min="5" max="300" value="60" aria-describedby="h-th"><small id="h-th" data-i="hThresh"></small></div>
           <div class="fld adv"><div class="fh"><label for="r-cn" data-i="lContN"></label><output id="o-cn"></output></div><input type="range" id="r-cn" min="1" max="300" value="100" aria-describedby="h-cn"><small id="h-cn" data-i="hContN"></small></div>
           <div class="row adv"><button class="btn tg" id="b-mono" type="button" aria-pressed="false"><span data-i="mono"></span></button><button class="btn" id="b-redet" type="button" disabled><span data-i="redetect"></span></button></div>
           <p class="note" data-i="localOnly"></p>

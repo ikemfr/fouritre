@@ -17,7 +17,7 @@ const S = {
   ui: store.get('fouritre-ui') === 'pro' ? 'pro' : 'simple',
   mode: 'draw', scene: '2d', playing: true,
   N: 400, dur: 5, lw: 2, wt: 6, sm: 3,
-  img: { thr: 40, k: 100, mono: false },
+  img: { thr: 60, k: 100, mono: false },
   txt: { sz: 160, k: 1 },
   fx: { rain: false, spark: false, mirror: false, circles: true, loop: false, sync: false },
   mir: { ang: 90, pos: 50, axis: true },
@@ -448,19 +448,19 @@ function imageToLayer(canvas, offX, offY, opts) {
   addLayer(cons);
   return true;
 }
-function procImg(img) {
-  const mw = Math.min(W - 24, 640), mh = Math.min(H - 90, 520), sc = Math.min(mw / img.width, mh / img.height, 1);
+function procImg(img, thr) {
+  const mw = Math.min(W - 24, 640), mh = Math.min(H - 90, 520), sc = Math.min(mw / img.width, mh / img.height, 2.5); // small images are enlarged so they fill the canvas
   const iw = Math.max(8, Math.round(img.width * sc)), ih = Math.max(8, Math.round(img.height * sc));
   const oc = document.createElement('canvas'); oc.width = iw; oc.height = ih;
   const o = oc.getContext('2d', { willReadFrequently: true });
   o.fillStyle = '#fff'; o.fillRect(0, 0, iw, ih); o.drawImage(img, 0, 0, iw, ih);
-  lastImg = { canvas: oc, offX: (W - iw) / 2, offY: (H - ih) / 2 - 20 };
+  lastImg = { canvas: oc, offX: (W - iw) / 2, offY: (H - ih) / 2 - 20, thr };
   $('b-redet').disabled = false;
   detect();
 }
 function detect() {
   if (!lastImg) return;
-  imageToLayer(lastImg.canvas, lastImg.offX, lastImg.offY, { thr: S.img.thr, k: S.img.k, colorful: !S.img.mono });
+  imageToLayer(lastImg.canvas, lastImg.offX, lastImg.offY, { thr: lastImg.thr || S.img.thr, k: S.img.k, colorful: !S.img.mono });
 }
 function loadImage(src, then) {
   const img = new Image();
@@ -506,7 +506,8 @@ const PRESETS = {
   dna: (k, cx0, cy0) => { const p = []; for (let i = 0; i < 400; i++) { const t = i / 400 * 4 * Math.PI; p.push({ x: cx0 + Math.cos(t) * 80 * k, y: cy0 + (-180 + i * .9) * k }); } for (let i = 400; i >= 0; i--) { const t = i / 400 * 4 * Math.PI + Math.PI; p.push({ x: cx0 + Math.cos(t) * 80 * k, y: cy0 + (-180 + i * .9) * k }); } return p; },
 };
 function preset(name) {
-  if (name === 'fourier') { loadImage('/assets/fourier.jpg', procImg); return; }
+  // the engraving's hatching is noisy, so the portrait uses a higher edge threshold until the slider is moved
+  if (name === 'fourier') { loadImage('/assets/fourier.jpg', (img) => procImg(img, 130)); return; }
   const k = Math.min(1.4, Math.min(W, H - 80) / 520), pts = PRESETS[name](k, W / 2, H / 2 - 20);
   if (pts && pts.length > 2) addLayer([make(smooth(pts, name === 'wave' ? 0 : 2), S.col.tr)]);
 }
@@ -655,7 +656,7 @@ document.querySelectorAll('input[type=range]').forEach(fill);
 
 bindRange('r-wt', v => { S.wt = v; });
 bindRange('r-sm', v => { S.sm = v; });
-bindRange('r-th', v => { S.img.thr = v; });
+bindRange('r-th', v => { S.img.thr = v; if (lastImg) lastImg.thr = 0; });
 bindRange('r-cn', v => { S.img.k = v; });
 bindRange('r-tsz', v => { S.txt.sz = v; });
 bindRange('r-tcn', v => { S.txt.k = v; });

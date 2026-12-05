@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>使い方ガイド | FouriTre（フーリトレ）- フーリエ変換で絵を描くエピサイクル描画ツール</title>
-<meta name="description" content="FouriTre（フーリトレ）の使い方。手描きの線・画像・文字をフーリエ変換して、回転する円（エピサイクル）で描き直す無料Webツールです。描画・画像インポート・テキスト変換・エフェクト・動画書き出しの操作方法と、離散フーリエ変換（DFT）の仕組みをやさしく解説します。">
+<title>FouriTre 使い方ガイド | フーリエ変換とエピサイクルで絵・動画・3Dを描く</title>
+<meta name="description" content="FouriTre（フーリトレ）は、手描きの線・画像・文字・動画・3Dモデルをフーリエ変換し、回転する円（エピサイクル）の連なりで描き直す無料のWebアプリです。全機能の使い方、JPEG・MP3の圧縮を体験できるラボ、離散フーリエ変換（DFT）のしくみを解説します。">
 <link rel="canonical" href="https://fouritre.vercel.app/guide/">
 <link rel="alternate" hreflang="en" href="https://fouritre.vercel.app/guide/en/">
 <link rel="alternate" hreflang="es" href="https://fouritre.vercel.app/guide/es/">
@@ -13,29 +13,25 @@
 <link rel="alternate" hreflang="ja" href="https://fouritre.vercel.app/guide/">
 <link rel="alternate" hreflang="x-default" href="https://fouritre.vercel.app/guide/en/">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#05070d">
+<meta name="theme-color" content="#070a12">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="FouriTre">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:locale:alternate" content="en_US">
-<meta property="og:locale:alternate" content="es_ES">
-<meta property="og:locale:alternate" content="pt_BR">
-<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:url" content="https://fouritre.vercel.app/guide/">
 <meta property="og:title" content="FouriTre 使い方ガイド | フーリエ変換エピサイクル描画ツール">
-<meta property="og:description" content="描いた絵を回転する円で再現する無料Webツール FouriTre の操作方法と、フーリエ変換の仕組みを解説。">
+<meta property="og:description" content="描いた線や動画・3Dモデルを回転する円で再現する無料Webアプリ FouriTre の使い方と、フーリエ変換のしくみを解説。">
 <meta property="og:image" content="https://fouritre.vercel.app/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="FouriTre 使い方ガイド">
-<meta name="twitter:description" content="描いた絵を回転する円で再現する無料Webツール FouriTre の操作方法と、フーリエ変換の仕組みを解説。">
+<meta name="twitter:title" content="FouriTre 使い方ガイド | フーリエ変換エピサイクル描画ツール">
+<meta name="twitter:description" content="描いた線や動画・3Dモデルを回転する円で再現する無料Webアプリ FouriTre の使い方と、フーリエ変換のしくみを解説。">
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23060a14'/><circle cx='50' cy='50' r='35' fill='none' stroke='%233d8bfd' stroke-width='3'/><circle cx='50' cy='15' r='5' fill='%23fcd34d'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23070a12'/><circle cx='50' cy='50' r='35' fill='none' stroke='%236d8cff' stroke-width='3'/><circle cx='50' cy='15' r='5' fill='%23f5c451'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,40 +39,103 @@
     {
       "@type": "TechArticle",
       "@id": "https://fouritre.vercel.app/guide/#article",
-      "headline": "FouriTre（フーリトレ）使い方ガイド",
-      "description": "手描きの線・画像・文字をフーリエ変換し、回転する円（エピサイクル）で描き直すWebツール FouriTre の使い方と仕組みの解説。",
+      "headline": "FouriTre 使い方ガイド",
+      "description": "FouriTre（フーリトレ）は、手描きの線・画像・文字・動画・3Dモデルをフーリエ変換し、回転する円（エピサイクル）の連なりで描き直す無料のWebアプリです。全機能の使い方、JPEG・MP3の圧縮を体験できるラボ、離散フーリエ変換（DFT）のしくみを解説します。",
       "inLanguage": "ja",
       "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "author": { "@type": "Person", "name": "Ike mfr" },
-      "publisher": { "@type": "Person", "name": "Ike mfr" },
-      "dateModified": "2026-10-13",
+      "dateModified": "2026-12-05",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/",
       "about": [
-        { "@type": "Thing", "name": "フーリエ変換" },
-        { "@type": "Thing", "name": "離散フーリエ変換" },
-        { "@type": "Thing", "name": "エピサイクル" }
+        {
+          "@type": "Thing",
+          "name": "フーリエ変換"
+        },
+        {
+          "@type": "Thing",
+          "name": "離散フーリエ変換"
+        },
+        {
+          "@type": "Thing",
+          "name": "エピサイクル"
+        },
+        {
+          "@type": "Thing",
+          "name": "JPEG"
+        },
+        {
+          "@type": "Thing",
+          "name": "ウェーブレット"
+        }
       ]
     },
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "FouriTre", "item": "https://fouritre.vercel.app/" },
-        { "@type": "ListItem", "position": 2, "name": "使い方ガイド", "item": "https://fouritre.vercel.app/guide/" }
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "FouriTre",
+          "item": "https://fouritre.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "使い方ガイド",
+          "item": "https://fouritre.vercel.app/guide/"
+        }
       ]
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "FouriTreは無料ですか？",
-          "acceptedAnswer": { "@type": "Answer", "text": "はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。" } },
-        { "@type": "Question", "name": "描いた絵や画像はサーバーに送信されますか？",
-          "acceptedAnswer": { "@type": "Answer", "text": "いいえ。フーリエ変換や輪郭抽出はすべてブラウザ内で計算され、描いた線や読み込んだ画像がサーバーに送られることはありません。" } },
-        { "@type": "Question", "name": "円の数を増やすと何が変わりますか？",
-          "acceptedAnswer": { "@type": "Answer", "text": "円の数は使用する周波数成分の数です。少ないと形が丸くぼやけ、増やすほど角や細部まで元の線に近づきます。最大2000個まで設定できます。" } },
-        { "@type": "Question", "name": "スマートフォンでも使えますか？",
-          "acceptedAnswer": { "@type": "Answer", "text": "使えます。指でキャンバスに描けます。設定は右上のボタンで開くパネルから変更できます。" } },
-        { "@type": "Question", "name": "作ったアニメーションを保存できますか？",
-          "acceptedAnswer": { "@type": "Answer", "text": "書き出しメニューから PNG・背景透過PNG・JPEG の画像、WebM 形式の動画、再編集できる JSON プロジェクトファイルとして保存できます。" } }
+        {
+          "@type": "Question",
+          "name": "FouriTre は無料ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "描いた絵や画像・動画・3Dモデルはサーバーに送られますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。フーリエ変換、輪郭の検出、動画の解析、3Dの処理、体験ラボはすべてブラウザの中で計算され、ファイルがサーバーに送られることはありません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "円の数を増やすと何が変わりますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大2000個まで使えます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "どんな動画や3Dファイルが使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "スマホでも使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。指でキャンバスに描けます。設定は右上のボタンからパネルを開いて変更します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "作ったアニメーションは保存できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "「書き出し」から PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを保存できます。"
+          }
+        }
       ]
     }
   ]
@@ -85,172 +144,230 @@
 <link rel="stylesheet" href="/guide/guide.css">
 </head>
 <body>
-<nav class="nav"><div class="in">
-  <a class="brand" href="/?lang=ja"><span class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#3b4a7a" stroke-width="1.4"/><line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#6d8cff" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="2.2" fill="#fcd34d"/></svg></span>FouriTre</a>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="nav"><div class="in">
+  <a class="brand" href="/?lang=ja"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#3b4a7a" stroke-width="1.4"/><line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#6d8cff" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="2.2" fill="#f5c451"/></svg></span>FouriTre</a>
   <a class="lk" href="#quickstart">はじめかた</a>
-  <a class="lk" href="#math">仕組み</a>
+  <a class="lk" href="#labs">体験ラボ</a>
+  <a class="lk" href="#math">しくみ</a>
   <a class="lk" href="#faq">FAQ</a>
   <a class="cta" href="/?lang=ja">アプリを開く</a>
-</div></nav>
+</div></header>
 
-<header class="hero">
+<section class="hero" aria-labelledby="top-h">
   <div>
-    <div class="eyebrow">How to use FouriTre</div>
-    <h1><span>描いた線を、<br>回転する円で描き直す。</span></h1>
-    <p class="lead"><b>FouriTre（フーリトレ）</b>は、手描きの線・画像・文字を<b>フーリエ変換</b>し、たくさんの回転する円（<b>エピサイクル</b>）をつなげて元の形を描き直すWebツールです。このページでは操作方法と、その裏側にある数学をまとめて紹介します。</p>
-    <a class="cta lg" href="/?lang=ja">今すぐ描いてみる →</a>
-    <div class="badges"><span>無料</span><span>登録・インストール不要</span><span>PC / スマホ / タブレット</span><span>5か国語に対応</span></div>
-    <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja" aria-current="page">日本語</a></div>
+    <p class="eyebrow">How to use FouriTre</p>
+    <h1 id="top-h"><span>回る円で、<br>なんでも描き直す。</span></h1>
+    <p class="lead"><b>FouriTre</b>（フーリトレ）は、手描きの線・画像・文字・<b>動画</b>・<b>3Dモデル</b>を<b>フーリエ変換</b>し、回転する円（<b>エピサイクル</b>）の連なりで描き直すWebアプリです。このページでは全機能の使い方と、背景にある数学を紹介します。</p>
+    <a class="cta lg" href="/?lang=ja">さっそく描いてみる →</a>
+    <div class="badges"><span>無料</span><span>登録・インストール不要</span><span>PC / スマホ / タブレット</span><span>5言語対応</span></div>
+    <nav class="langs" aria-label="Language"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja" aria-current="page">日本語</a></nav>
   </div>
-  <img src="/assets/screenshot-app.jpg" width="1400" height="860" alt="FouriTreの画面。フーリエの肖像画像から抽出した輪郭を、色とりどりのエピサイクルの軌跡で描き直している" fetchpriority="high">
-</header>
+  <img src="/assets/screenshot-app-ja.jpg" width="1400" height="860" alt="FouriTre がフーリエの肖像の輪郭をカラフルなエピサイクルで描き直している画面" fetchpriority="high">
+</section>
 
 <div class="wrap">
-  <aside class="toc">
+  <nav class="toc" aria-label="目次">
     <p>目次</p>
-    <a href="#what">FouriTreとは</a>
+    <a href="#what">FouriTre とは</a>
     <a href="#quickstart">3ステップで始める</a>
-    <a href="#modes">4つの入力モード</a>
-    <a href="#settings">エピサイクルの設定</a>
+    <a href="#ui">かんたん と くわしく</a>
+    <a href="#modes">6つの入力モード</a>
+    <a href="#video">動画</a>
+    <a href="#model3d">3Dモデル</a>
+    <a href="#settings">円の設定</a>
     <a href="#effects">エフェクト</a>
-    <a href="#edit">編集操作</a>
+    <a href="#edit">編集</a>
     <a href="#export">保存と書き出し</a>
-    <a href="#mobile">スマホで使う</a>
-    <a href="#math">フーリエ変換の仕組み</a>
+    <a href="#labs">体験ラボ</a>
+    <a href="#mobile">スマホ・タブレット</a>
+    <a href="#math">フーリエ変換のしくみ</a>
     <a href="#faq">よくある質問</a>
-  </aside>
-  <main>
+  </nav>
+  <main id="main">
     <section id="what">
-      <h2><small>About</small>FouriTreとは</h2>
-      <p>どんな閉じた曲線も、「回転速度の違う円をたくさんつなげたもの」の先端の軌跡として表せます。これは<b>フーリエ級数</b>の考え方で、FouriTre はそれを目で見て、手で触って体験できるようにしたビジュアライザです。</p>
-      <p>キャンバスに一筆書きをすると、その線が<b>離散フーリエ変換（DFT）</b>で周波数成分に分解されます。成分ひとつがひとつの円になり、円を大きい順に連結した先端が、元の線をなぞり直します。円の数を減らすと形が丸くぼやけ、増やすと細部まで再現される様子がリアルタイムで確かめられます。</p>
-      <p>数学の授業の教材、フーリエ変換の直感的な理解、ちょっと不思議なアニメーション作りなどに使えます。</p>
+      <h2><small>About</small>FouriTre とは？</h2>
+      <p>どんな閉じた曲線も、違う速さで回る円をつなげた先端の軌跡として表せます。これが<b>フーリエ級数</b>の考え方で、FouriTre はそれを目で見て、手でさわって確かめられるビジュアルツールです。</p>
+      <p>キャンバスに線を描くと、<b>離散フーリエ変換（DFT）</b>で周波数ごとの成分に分解されます。成分ひとつがひとつの円になり、大きい順につなげると最後の先端があなたの線をなぞり直します。円が少ないと丸くぼやけた形に、増やすと細部が戻ってきます。すべてリアルタイムです。</p>
+      <p>動画や3Dモデルも描けるほか、<b>体験ラボ</b>では同じ考え方が JPEG や MP3 の圧縮でどう使われているかを試せます。フーリエ変換の教材にも、楽しいアニメーションづくりにも使えます。</p>
     </section>
 
     <section id="quickstart">
       <h2><small>Quick start</small>3ステップで始める</h2>
       <ol class="steps">
-        <li><b>アプリを開く</b><br><a href="/?lang=ja">fouritre.vercel.app</a> をブラウザで開きます。最初は「描画」モードです。</li>
-        <li><b>キャンバスに一筆書きする</b><br>マウスや指でドラッグして線を描き、離すと変換が始まります。円の連鎖が現れて、あなたの線を描き直します。</li>
-        <li><b>円の数や速さを調整する</b><br>右側のパネル（スマホは右上の設定ボタン）で「円の数」や「描画時間」を変えてみましょう。気に入ったら「書き出し」で画像や動画にできます。</li>
+        <li><b>アプリを開く</b><br>ブラウザで <a href="/?lang=ja">fouritre.vercel.app</a> を開きます。最初は「手描き」モードです。</li>
+        <li><b>一筆書きする</b><br>マウスか指でドラッグして離すと、回る円が現れて線をなぞり直します。</li>
+        <li><b>円の数を変える</b><br>パネルの「円の数」スライダーを動かします（スマホは右上の設定ボタンから）。気に入ったら「書き出し」で保存しましょう。</li>
       </ol>
-      <figure class="demo"><video poster="/assets/demo/quickstart-ja.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="一筆書きすると、円の連鎖がその線を描き直します。「円の数」を減らすと形が丸くなります。"><source src="/assets/demo/quickstart-ja.webm" type="video/webm"><source src="/assets/demo/quickstart-ja.mp4" type="video/mp4"></video><figcaption>一筆書きすると、円の連鎖がその線を描き直します。「円の数」を減らすと形が丸くなります。</figcaption></figure>
-      <div class="note">ヒント：描くのが面倒なら「テンプレ」タブのハートや星、または画面下の「自動生成」ボタンを押すだけでも動きを楽しめます。</div>
+      <figure class="demo"><video poster="/assets/demo/quickstart-ja.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="一筆書きした線を回る円がなぞり直します。円の数を減らすと形が丸くなります。"><source src="/assets/demo/quickstart-ja.webm" type="video/webm"><source src="/assets/demo/quickstart-ja.mp4" type="video/mp4"></video><figcaption>一筆書きした線を回る円がなぞり直します。円の数を減らすと形が丸くなります。</figcaption></figure>
+      <div class="note">ヒント：描くのが面倒なら「お手本」でハートや星を選ぶか、画面下の「おまかせ」を押してみてください。</div>
+    </section>
+
+    <section id="ui">
+      <h2><small>Simple / Detailed</small>「かんたん」と「くわしく」</h2>
+      <p>画面左上で表示を2種類に切り替えられます。<b>かんたん</b>は、何を描くか・円の数・描く時間・3つのエフェクトだけを表示します。最初はこちらなので、説明を読まなくてもすぐ始められます。</p>
+      <p><b>くわしく</b>にすると、手ブレ補正やなめらかさ、輪郭の感度、色と背景、追加のエフェクト、移動・コピー・削除の道具、作品の保存、動画や3Dの細かい設定まですべて表示されます。選んだ表示は次回も覚えています。</p>
     </section>
 
     <section id="modes">
-      <h2><small>Input modes</small>4つの入力モード</h2>
-      <p>パネル上部のタブで、何をエピサイクルにするかを選びます。</p>
+      <h2><small>Input modes</small>6つの入力モード</h2>
+      <p>「何を描く？」で、エピサイクルにするものを選びます。</p>
       <div class="cards">
-        <div class="card"><h3>描画</h3><p>マウスや指で自由に描きます。「安定化」で手ぶれを抑え、「平滑化」で描き終わった線をなめらかにします。</p></div>
-        <div class="card"><h3>画像</h3><p>写真やイラストを読み込み、エッジ（輪郭）を検出して複数の線に変換します。「閾値」で検出の感度、「輪郭数」で使う線の本数を決めます。</p></div>
-        <div class="card"><h3>テキスト</h3><p>文字や絵文字の輪郭を描きます。複数行にも対応し、手持ちのフォントファイル（TTF / OTF / WOFF）も読み込めます。</p></div>
-        <div class="card"><h3>テンプレ</h3><p>星・ハート・無限大・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像を、ワンクリックで呼び出せます。</p></div>
+        <div class="card"><h3>手描き</h3><p>マウスや指で自由に描きます。「くわしく」では「手ブレ補正」で震えを抑え、「仕上げのなめらかさ」で描き終えた線の角を丸められます。</p></div>
+        <div class="card"><h3>画像</h3><p>写真やイラストを読み込むと、輪郭を自動で見つけて線にします。「フーリエの肖像」でも試せます。「くわしく」では輪郭の感度や線の本数を調整できます。</p></div>
+        <div class="card"><h3>文字</h3><p>文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。</p></div>
+        <div class="card"><h3>お手本</h3><p>星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。</p></div>
+        <div class="card"><h3>動画 <span class="new">NEW</span></h3><p>動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。</p></div>
+        <div class="card"><h3>3D <span class="new">NEW</span></h3><p>3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。</p></div>
       </div>
-      <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="画像から抽出した輪郭をエピサイクルで描く様子（テンプレの「フーリエ」）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>画像から抽出した輪郭をエピサイクルで描く様子（テンプレの「フーリエ」）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="テキスト「Fourier ♥」を輪郭に変換。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>テキスト「Fourier ♥」を輪郭に変換。</figcaption></figure></div>
+      <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="「Fourier ♥」の文字を輪郭に変換。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>「Fourier ♥」の文字を輪郭に変換。</figcaption></figure></div>
       <h3>画像をきれいに変換するコツ</h3>
       <ul>
-        <li>背景が単色で、輪郭のはっきりした画像ほど結果が安定します。</li>
-        <li>線が多すぎてごちゃつくときは「閾値」を上げるか「輪郭数」を減らします。</li>
-        <li>設定を変えたら「再検出」で同じ画像を処理し直せます。「単色」でトレースを1色にまとめることもできます。</li>
+        <li>背景が無地で、輪郭がはっきりした画像ほどきれいに描けます。</li>
+        <li>線がごちゃごちゃするときは「輪郭の感度」を上げるか「線の本数」を減らします（「くわしく」表示）。</li>
+        <li>設定を変えたら「この設定で作り直す」で同じ画像を処理し直せます。線の本数を1にすると全体を一筆書きにします。</li>
       </ul>
-      <h3>線の始点と終点が離れていても大丈夫</h3>
-      <p>フーリエ級数は「一周して元に戻る」形を前提とするため、開いた線をそのまま変換すると端と端が直線で結ばれ、そこに波打ち（ギブス現象）が出てしまいます。FouriTre は開いた線を内部で往復の経路として計算し、描画は終点で止めるので、描いたとおりの開いた線として再現されます。</p>
+      <h3>始点と終点がつながっていない線もOK</h3>
+      <p>フーリエ級数は形が始点に戻ってくることを前提にしているため、開いた線をそのまま変換すると両端が直線で結ばれ、そこに波打ち（ギブズ現象）が出ます。FouriTre は開いた線を「行って戻ってくる」道として計算し、終点で描くのを止めるので、描いたとおりの開いた線が再現されます。</p>
+    </section>
+
+    <section id="video">
+      <h2><small>Video</small><span class="new">NEW</span>動画をエピサイクルにする</h2>
+      <p><b>動画</b>モードで動画ファイルを選ぶ（または「サンプル動画」を押す）と、1コマずつ輪郭を見つけて一本の線につなぎ、フーリエ変換します。再生中は各コマが円の連鎖で描き直されます。</p>
+      <p><b>再生しながら円の数を変えられます</b>。円が少ないと全体が丸いかたまりに溶け、増やすと元の動きが浮かび上がります。下のバーで一時停止やシークもできます。</p>
+      <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。"><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。</figcaption></figure>
+      <ul>
+        <li>シルエット・アニメ・線画など、シンプルでコントラストの強い動画ほどきれいに描けます。</li>
+        <li>「くわしく」では、1秒あたりのコマ数、使う長さ（最大30秒）、輪郭の感度、1コマの点の数、再生速度を変えられます。</li>
+        <li>動画はこの端末の中だけで処理され、アップロードされません。長い動画や大きな動画は少し時間がかかります。</li>
+      </ul>
+    </section>
+
+    <section id="model3d">
+      <h2><small>3D</small><span class="new">NEW</span>3Dモデルをフーリエ級数で描く</h2>
+      <p><b>3D</b>モードでは、モデルを輪切り（等高線）にするか、とがった辺を拾い出して、一本の3Dの線にまとめます。x・y・z それぞれのフーリエ級数で、項のペアが<b>3D空間の楕円</b>になり、楕円の連鎖がモデルを描きます。</p>
+      <p>ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。ドーナツ・結び目・花びん・多面体の4つのサンプルがあります。</p>
+      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。</figcaption></figure>
+      <ul>
+        <li>対応形式：OBJ、STL（バイナリ / ASCII）、GLB。Draco などで圧縮された GLB には対応していないので、OBJ か STL で書き出してください。</li>
+        <li>丸い形は「輪切り」、角ばった形は「とがった辺」がおすすめです（「くわしく」表示）。輪切りの枚数も変えられます。</li>
+        <li>モデルはこの端末の中だけで処理され、アップロードされません。</li>
+      </ul>
     </section>
 
     <section id="settings">
-      <h2><small>Settings</small>エピサイクルの設定</h2>
+      <h2><small>Settings</small>円の設定</h2>
       <table>
-        <tr><th>円の数（1〜2000）</th><td>使う周波数成分の数です。少ないほど丸く単純な形に、多いほど元の線に忠実になります。値を変えると描画がやり直されます。</td></tr>
-        <tr><th>描画時間（0.5〜60秒）</th><td>線を1周描き終えるまでの秒数です。画面のリフレッシュレート（60Hz / 120Hz）に関係なく同じ速さで動きます。</td></tr>
-        <tr><th>線幅（0.5〜16）</th><td>軌跡の線の太さです。</td></tr>
-        <tr><th>カラー</th><td>軌跡・円・背景・グリッドの色を自由に変えられます。背景は「グリッド」「ドット」「なし」から選べ、隣のスライダーで間隔を調整します。</td></tr>
+        <tr><th scope="row">円の数（1〜2000）</th><td>使う周波数成分の数です。少ないほど丸くシンプルに、多いほど元の線に近づきます。スライダー、− / + ボタン、↑ ↓ キーで変えられます。</td></tr>
+        <tr><th scope="row">1個から増やして見る</th><td>円1個から始めて少しずつ増やし、形が近づいていく様子を見せます。</td></tr>
+        <tr><th scope="row">描く時間（0.5〜30秒）</th><td>1周を描くのにかかる秒数です。60Hz でも 120Hz の画面でも同じ速さになります。</td></tr>
+        <tr><th scope="row">線の太さ（くわしく）</th><td>なぞる線の太さです。</td></tr>
+        <tr><th scope="row">色（くわしく）</th><td>線・円・背景・模様の色を変えられます。背景は方眼・ドット・なしから選べ、模様の間隔も調整できます。</td></tr>
       </table>
     </section>
 
     <section id="effects">
       <h2><small>Effects</small>エフェクト</h2>
-      <figure class="demo"><video poster="/assets/demo/effects.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="鏡像＋虹色＋キラキラを組み合わせた例。"><source src="/assets/demo/effects.webm" type="video/webm"><source src="/assets/demo/effects.mp4" type="video/mp4"></video><figcaption>鏡像＋虹色＋キラキラを組み合わせた例。</figcaption></figure>
+      <figure class="demo"><video poster="/assets/demo/effects.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="鏡 + 虹色 + キラキラ。"><source src="/assets/demo/effects.webm" type="video/webm"><source src="/assets/demo/effects.mp4" type="video/mp4"></video><figcaption>鏡 + 虹色 + キラキラ。</figcaption></figure>
       <table>
-        <tr><th>虹色</th><td>軌跡を虹色のグラデーションで描きます。</td></tr>
-        <tr><th>残画</th><td>描き終わった軌跡を画面に残します。オフにすると同じ形を繰り返し描き続けます。</td></tr>
-        <tr><th>漸出</th><td>円を1個から少しずつ増やしていき、形がだんだん元の線に近づく様子を見せます。フーリエ級数の収束を体感するのにおすすめです。</td></tr>
-        <tr><th>鏡像</th><td>軸に対して線対称な軌跡も同時に描きます。軸の角度と位置を調整でき、軸の表示も切り替えられます。</td></tr>
-        <tr><th>キラキラ</th><td>ペン先から光の粒が飛び散ります。</td></tr>
-        <tr><th>同期描画</th><td>複数の輪郭があるとき、すべてが同じ時間で描き終わるようにそろえます。オフでは、細かい輪郭ほど早く描き終わります。</td></tr>
+        <tr><th scope="row">虹色</th><td>線を虹色のグラデーションで描きます。</td></tr>
+        <tr><th scope="row">キラキラ</th><td>ペン先からキラキラした粒が飛び散ります。</td></tr>
+        <tr><th scope="row">鏡</th><td>軸で反転した線も同時に描きます。鏡の角度と位置を変えたり、軸を表示・非表示にしたりできます。</td></tr>
+        <tr><th scope="row">円を表示（くわしく）</th><td>回る円の表示・非表示を切り替えます。</td></tr>
+        <tr><th scope="row">くり返す（くわしく）</th><td>描き終えた線を残さず、同じ形を何度も描き直します。</td></tr>
+        <tr><th scope="row">同時に描く（くわしく）</th><td>輪郭が複数あるとき、全部を同時に描き終えます。オフにすると小さい輪郭ほど早く描き終わります。</td></tr>
       </table>
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>編集操作</h2>
+      <h2><small>Editing</small>編集（「くわしく」表示）</h2>
       <ul>
         <li><b>移動</b>：オンにして図形の近くをドラッグすると、その図形を動かせます。</li>
-        <li><b>コピー / ペースト</b>：「コピー」を押してから図形をクリックすると複製元に登録され、「ペースト」で少しずらして貼り付けます。ヘッダーのサムネイルに今コピーしている形が表示されます。</li>
-        <li><b>選択削除</b>：オンにしてクリックすると、いちばん近い図形を削除します。「全削除」ですべて消去します。</li>
-        <li><b>元に戻す / やり直し</b>：30ステップまで履歴をたどれます。</li>
+        <li><b>コピー / 貼り付け</b>：「コピー」をオンにして図形をクリックし、「貼り付け」を押すと少しずらして複製します。</li>
+        <li><b>選んで消す</b>：オンにしてクリックすると、いちばん近い図形を消します。「ぜんぶ消す」はすべて消します（元に戻せます）。</li>
+        <li><b>元に戻す / やり直す</b>：40手前までさかのぼれます。スマホでは画面下のバーにあります。</li>
+        <li><b>作品を保存 / 開く</b>：線と設定をファイルに保存して、あとで続きから編集できます。</li>
       </ul>
       <h3>キーボードショートカット</h3>
       <table>
-        <tr><th><kbd>Ctrl</kbd> + <kbd>Z</kbd></th><td>元に戻す</td></tr>
-        <tr><th><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></th><td>やり直し</td></tr>
-        <tr><th><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></th><td>マウス位置の図形をコピー / ペースト</td></tr>
+        <tr><th scope="row"><kbd>Space</kbd></th><td>再生 / 一時停止</td></tr>
+        <tr><th scope="row"><kbd>R</kbd></th><td>最初から</td></tr>
+        <tr><th scope="row"><kbd>↑</kbd> / <kbd>↓</kbd></th><td>円を増やす / 減らす</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Z</kbd></th><td>元に戻す</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Y</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></th><td>やり直す</td></tr>
+        <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></th><td>最後の図形をコピー / 貼り付け（くわしく表示）</td></tr>
+        <tr><th scope="row"><kbd>Esc</kbd></th><td>ダイアログや体験ラボを閉じる</td></tr>
       </table>
-      <p>Mac では <kbd>Ctrl</kbd> の代わりに <kbd>⌘</kbd> を使います。テキスト入力欄で入力しているあいだは、通常の文字のコピー・貼り付けとして動作します。</p>
+      <p>Mac では <kbd>Ctrl</kbd> のかわりに <kbd>⌘</kbd> を使います。テキスト入力中は、これらのキーはふつうに文字の操作になります。</p>
     </section>
 
     <section id="export">
       <h2><small>Export</small>保存と書き出し</h2>
-      <p>ヘッダーの「書き出し」から、ファイル名を付けて保存できます。</p>
+      <p>ヘッダーの「書き出し」から、形式とファイル名を選んで保存できます。</p>
       <ul>
-        <li><b>PNG / JPEG</b>：今のキャンバスを画像として保存します。</li>
-        <li><b>PNG（透明）</b>：背景を透過した画像です。動画編集やデザインの素材にどうぞ。</li>
-        <li><b>WebM 動画</b>：最初から描き終わるまでのアニメーションを録画します。</li>
-        <li><b>JSON プロジェクト</b>：線のデータと設定を保存します。画面下の「読込」で開けば、続きから編集できます。</li>
+        <li><b>PNG / JPEG</b>：いまのキャンバスを画像として保存します。</li>
+        <li><b>PNG（背景透過）</b>：背景が透明な画像です。動画編集やデザインの素材に便利です。</li>
+        <li><b>動画（WebM）</b>：アニメーションを最初から録画します。</li>
+        <li><b>GIFアニメ</b>：SNS やスライドなど、どこでも再生できるループ GIF です。</li>
+        <li><b>作品データ（JSON）</b>：線と設定を保存します。あとで「作品を開く」から読み込めば続きを編集できます。</li>
       </ul>
+    </section>
+
+    <section id="labs">
+      <h2><small>Labs</small><span class="new">NEW</span>体験ラボ：身近な技術の中のフーリエ</h2>
+      <p>パネルの「体験ラボ」から、「大きい成分だけ残して小さい成分を捨てる」という考え方が、毎日使っている圧縮技術でどう働いているかをさわって確かめられます。すべてブラウザの中で動きます。</p>
+      <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。"><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。</figcaption></figure>
+      <div class="cards">
+        <div class="card"><h3>画像の圧縮（JPEG）</h3><p>写真を8×8のマスに分け、マスごとに「模様の成分」（DCT）に分解します。画質を下げるとブロックが現れていく様子を、推定ファイルサイズや画質の数値と一緒に確かめられます。画像全体の強い周波数だけを残す実験や、スペクトルの表示もできます。</p></div>
+        <div class="card"><h3>音の圧縮（MP3）</h3><p>音を短い区間に区切って、区間ごとにフーリエ変換します。強い成分だけを残したり、ビットレートを選ぶ簡易的な MP3 風の圧縮を試したりして、元の音と加工後の音をスペクトログラムで聞き比べられます。サンプル曲か手持ちの音声ファイルで試せます。</p></div>
+        <div class="card"><h3>周波数解析いろいろ・おまけ</h3><p>ひとつの信号を、フーリエ変換・短時間フーリエ変換・ウェーブレット変換・ラプラス変換の4つの見方で比べます。それぞれの得意・不得意がわかる、おまけのコーナーです。</p></div>
+      </div>
+      <div class="note">音のラボは学習用に簡略化した再現で、本物の MP3 エンコーダーではありません。各ラボにも「かんたん」と「くわしく」があります。</div>
     </section>
 
     <section id="mobile">
       <h2><small>Mobile</small>スマホ・タブレットで使う</h2>
       <div class="mob">
         <div>
-          <p>スマホでは、キャンバスを画面いっぱいに使えるよう設定パネルが隠れています。<b>右上の設定ボタン</b>を押すと、下からパネルが出てきます。キャンバスに触れるとパネルは自動で閉じるので、すぐに描き始められます。</p>
-          <p>指1本でなぞるとそのまま線になります。細かい線を描きたいときは、タブレットとスタイラスペンの組み合わせがおすすめです。</p>
+          <p>スマホではキャンバスを広く使えるよう、設定パネルは隠れています。<b>右上の設定ボタン</b>をタップするとパネルが下からせり上がります。キャンバスに触れると自動で閉じるので、すぐ描き始められます。</p>
+          <p>再生・最初から・元に戻す・やり直すは画面下のバーにあります。指1本でなぞると線が描けます。細かい線を描くならタブレットとペンがおすすめです。</p>
         </div>
-        <img src="/assets/screenshot-mobile.jpg" width="780" height="1600" alt="スマートフォンでFouriTreの設定パネルを開いた画面" loading="lazy">
+        <img src="/assets/screenshot-mobile-ja.jpg" width="780" height="1600" alt="スマートフォンで FouriTre の設定パネルを開いた画面" loading="lazy">
       </div>
     </section>
 
     <section id="math">
-      <h2><small>Math</small>フーリエ変換の仕組み</h2>
+      <h2><small>Math</small>フーリエ変換のしくみ</h2>
       <h3>1. 線を複素数の列にする</h3>
-      <p>描いた線を、長さが等しくなるように N 個の点に打ち直します。各点の座標 (x, y) を複素数 <b>z = x + iy</b> とみなすと、線は複素数の列 z[0], z[1], …, z[N−1] になります。</p>
-      <h3>2. 離散フーリエ変換で周波数に分解する</h3>
+      <p>線を等間隔の N 個の点に取り直します。各点の座標 (x, y) を複素数 <b>z = x + iy</b> とみなすと、線は複素数の列 z[0], z[1], …, z[N−1] になります。</p>
+      <h3>2. 離散フーリエ変換で周波数に分ける</h3>
       <div class="fm">X[k] = (1/N) · Σ<sub>n=0..N−1</sub> z[n] · e<sup>−i2πkn/N</sup></div>
-      <p>得られた X[k] のひとつひとつが1個の円に対応します。円の性質は次の3つで決まります。</p>
+      <p>得られたひとつの X[k] がひとつの円で、次の3つで決まります（FouriTre は高速フーリエ変換 FFT で計算しています）：</p>
       <table>
-        <tr><th>振幅 |X[k]|</th><td>円の半径</td></tr>
-        <tr><th>周波数 k</th><td>1周するあいだに何回転するか（マイナスは逆回転）</td></tr>
-        <tr><th>位相 arg X[k]</th><td>回転を始める角度</td></tr>
+        <tr><th scope="row">振幅 |X[k]|</th><td>円の半径</td></tr>
+        <tr><th scope="row">周波数 k</th><td>1周期に何回まわるか（負なら逆回転）</td></tr>
+        <tr><th scope="row">位相 arg X[k]</th><td>回り始めの角度</td></tr>
       </table>
-      <h3>3. 円をつなげて描き直す</h3>
+      <h3>3. 円をつなげて線を描き直す</h3>
       <div class="fm">z(t) = Σ<sub>k</sub> X[k] · e<sup>ikt</sup>　(0 ≤ t &lt; 2π)</div>
-      <p>半径の大きい順に円の中心を前の円の先端に置いていくと、最後の円の先端が z(t) を描きます。これが<b>エピサイクル</b>（周転円）です。半径の大きい成分ほど形への影響が大きいので、上位の数個だけでも大まかな形が現れ、円を増やすほど細部が加わります。<b>JPEG 画像の圧縮</b>も、同じように「影響の小さい周波数成分を捨てる」という考え方に基づいています。</p>
-      <figure class="demo"><video poster="/assets/demo/converge.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="円の数 n を増やすほど、元の形（猫）に近づいていきます。"><source src="/assets/demo/converge.webm" type="video/webm"><source src="/assets/demo/converge.mp4" type="video/mp4"></video><figcaption>円の数 n を増やすほど、元の形（猫）に近づいていきます。</figcaption></figure>
-      <div class="note">エピサイクルは、もともと古代ギリシャの天文学で惑星の動きを説明するために考えられたものです。フーリエ級数の視点から見ると、円を十分に重ねればどんな周期的な軌道でも表せることになります。</div>
+      <p>半径の大きい順に、前の円の先端に次の円の中心を置いていくと、最後の先端が z(t) を描きます。これが<b>エピサイクル</b>です。大きい成分ほど形への影響が大きいので、少しの円でもおおまかな形が見え、円を増やすと細部が加わります。<b>JPEG や MP3 の圧縮</b>も、影響の小さい周波数成分を捨てるという同じ考え方にもとづいています。</p>
+      <figure class="demo"><video poster="/assets/demo/converge.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="「1個から増やして見る」：円が増えるほど元の猫に近づきます。"><source src="/assets/demo/converge.webm" type="video/webm"><source src="/assets/demo/converge.mp4" type="video/mp4"></video><figcaption>「1個から増やして見る」：円が増えるほど元の猫に近づきます。</figcaption></figure>
+      <div class="note">エピサイクル（周転円）は、もともと古代ギリシャの天文学で惑星の動きを説明するために使われました。フーリエ級数の立場から見ると、円を十分たくさん使えば、どんな周期的な軌跡も表せます。</div>
     </section>
 
     <section id="faq">
       <h2><small>FAQ</small>よくある質問</h2>
-      <details open><summary>FouriTreは無料ですか？</summary><p>はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。</p></details>
-      <details><summary>描いた絵や画像はサーバーに送信されますか？</summary><p>いいえ。フーリエ変換や輪郭抽出はすべてブラウザ内で計算され、描いた線や読み込んだ画像がサーバーに送られることはありません。</p></details>
-      <details><summary>円の数を増やすと何が変わりますか？</summary><p>円の数は使用する周波数成分の数です。少ないと形が丸くぼやけ、増やすほど角や細部まで元の線に近づきます。最大2000個まで設定できます。</p></details>
-      <details><summary>スマートフォンでも使えますか？</summary><p>使えます。指でキャンバスに描けます。設定は右上のボタンで開くパネルから変更できます。</p></details>
-      <details><summary>作ったアニメーションを保存できますか？</summary><p>書き出しメニューから PNG・背景透過PNG・JPEG の画像、WebM 形式の動画、再編集できる JSON プロジェクトファイルとして保存できます。</p></details>
+      <details open><summary>FouriTre は無料ですか？</summary><p>はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。</p></details>
+      <details><summary>描いた絵や画像・動画・3Dモデルはサーバーに送られますか？</summary><p>いいえ。フーリエ変換、輪郭の検出、動画の解析、3Dの処理、体験ラボはすべてブラウザの中で計算され、ファイルがサーバーに送られることはありません。</p></details>
+      <details><summary>円の数を増やすと何が変わりますか？</summary><p>円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大2000個まで使えます。</p></details>
+      <details><summary>どんな動画や3Dファイルが使えますか？</summary><p>動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。</p></details>
+      <details><summary>スマホでも使えますか？</summary><p>はい。指でキャンバスに描けます。設定は右上のボタンからパネルを開いて変更します。</p></details>
+      <details><summary>作ったアニメーションは保存できますか？</summary><p>「書き出し」から PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを保存できます。</p></details>
     </section>
 
     <div class="end">
-      <h2>さっそく描いてみよう</h2>
-      <p>一筆書きひとつで、フーリエ変換がぐっと身近になります。</p>
+      <h2>さっそく試してみよう</h2>
+      <p>一筆書くだけで、フーリエ変換がぐっと身近になります。</p>
       <a class="cta lg" href="/?lang=ja">FouriTre を開く →</a>
     </div>
   </main>
@@ -258,7 +375,7 @@
 
 <footer>
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja" aria-current="page">日本語</a></div>
-  <p>&copy; Ike mfr ・ <a href="/?lang=ja">FouriTre</a> ・ <a href="https://buymeacoffee.com/ike_mfr">Buy Me a Coffee</a></p>
+  <p><a href="/?lang=ja">FouriTre</a> ・ <a href="https://buymeacoffee.com/ike_mfr">Buy Me a Coffee</a></p>
 </footer>
 <script>
 (function () {
