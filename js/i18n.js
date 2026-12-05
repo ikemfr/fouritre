@@ -29,6 +29,7 @@ export function apply(root = document) {
   root.querySelectorAll('[data-i-aria]').forEach(el => { el.setAttribute('aria-label', T(el.dataset.iAria)); });
   root.querySelectorAll('[data-i-title]').forEach(el => { el.title = T(el.dataset.iTitle); });
   root.querySelectorAll('[data-i-ph]').forEach(el => { el.placeholder = T(el.dataset.iPh); });
+  root.querySelectorAll('[data-i-label]').forEach(el => { el.label = T(el.dataset.iLabel); });
 }
 export function setLang(l) { cur = l; document.documentElement.lang = HTML_LANG[l]; apply(); }
 
@@ -41,7 +42,7 @@ add({
   detailedTip: ['すべての設定を表示', 'Show every setting', 'Mostrar todos los ajustes', 'Mostrar todas as opções', '显示全部设置'],
   undo: ['元に戻す', 'Undo', 'Deshacer', 'Desfazer', '撤销'],
   redo: ['やり直す', 'Redo', 'Rehacer', 'Refazer', '重做'],
-  export: ['書き出し', 'Export', 'Exportar', 'Exportar', '导出'],
+  export: ['保存・共有', 'Save & share', 'Guardar y compartir', 'Salvar e compartilhar', '保存与分享'],
   guide: ['使い方', 'Guide', 'Guía', 'Guia', '使用指南'],
   about: ['このアプリについて', 'About', 'Acerca de', 'Sobre', '关于'],
   settings: ['設定パネル', 'Settings panel', 'Panel de ajustes', 'Painel de ajustes', '设置面板'],
@@ -67,7 +68,7 @@ add({
   hSmooth: ['描き終えた線の角を丸めます', 'Rounds off corners after you finish', 'Redondea las esquinas al terminar', 'Arredonda os cantos ao terminar', '画完后把棱角磨圆'],
   chooseImg: ['画像を選ぶ', 'Choose an image', 'Elegir imagen', 'Escolher imagem', '选择图片'],
   sampleFourier: ['フーリエの肖像で試す', 'Try the Fourier portrait', 'Probar con el retrato de Fourier', 'Testar com o retrato de Fourier', '用傅里叶肖像试试'],
-  hImage: ['写真やイラストの輪郭を見つけて、円でなぞります。', 'Finds the outlines in a photo or drawing and traces them with circles.', 'Encuentra los contornos de una foto o dibujo y los traza con círculos.', 'Encontra os contornos de uma foto ou desenho e os traça com círculos.', '找出照片或插画的轮廓，再用圆描出来。'],
+  hImage: ['写真やイラストの輪郭を見つけて、円でなぞります。設定を変えるとその場で作り直します。', 'Finds the outlines in a photo or drawing and traces them with circles. Changing a setting rebuilds it right away.', 'Encuentra los contornos de una foto o dibujo y los traza con círculos. Al cambiar un ajuste se rehace al instante.', 'Encontra os contornos de uma foto ou desenho e os traça com círculos. Mudar um ajuste refaz na hora.', '找出照片或插画的轮廓，再用圆描出来。修改设置会立即重新生成。'],
   localOnly: ['ファイルはこの端末の中だけで処理され、どこにも送信されません。', 'Files are processed on this device only and never uploaded.', 'Los archivos se procesan solo en este dispositivo y nunca se suben.', 'Os arquivos são processados só neste aparelho e nunca são enviados.', '文件只在本设备上处理，不会上传到任何地方。'],
   lThresh: ['輪郭の感度', 'Edge threshold', 'Umbral de bordes', 'Limiar de bordas', '边缘阈值'],
   hThresh: ['小さいほど細かい線まで拾います', 'Lower picks up finer lines', 'Más bajo capta líneas más finas', 'Menor capta linhas mais finas', '越小越能捕捉细线'],
@@ -76,7 +77,7 @@ add({
   mono: ['単色', 'Single colour', 'Un color', 'Uma cor', '单色'],
   redetect: ['この設定で作り直す', 'Rebuild with these settings', 'Rehacer con estos ajustes', 'Refazer com estes ajustes', '用此设置重新生成'],
   lTxtIn: ['文字・絵文字', 'Text or emoji', 'Texto o emoji', 'Texto ou emoji', '文字或表情'],
-  hText: ['輪郭をなぞります。改行もできます。', 'The outline is traced. Line breaks work.', 'Se traza el contorno. Admite saltos de línea.', 'O contorno é traçado. Aceita quebras de linha.', '描出轮廓，支持换行。'],
+  hText: ['輪郭をなぞります。改行や絵文字（😀🐱🌸 など）もOK。設定を変えるとその場で描き直します。', 'The outline is traced. Line breaks and emoji (😀🐱🌸…) work. Changing a setting redraws it right away.', 'Se traza el contorno. Admite saltos de línea y emojis (😀🐱🌸…). Al cambiar un ajuste se redibuja al instante.', 'O contorno é traçado. Aceita quebras de linha e emojis (😀🐱🌸…). Mudar um ajuste redesenha na hora.', '描出轮廓，支持换行和表情符号（😀🐱🌸 等）。修改设置会立即重新绘制。'],
   convert: ['円で描く', 'Draw it', 'Dibujarlo', 'Desenhar', '开始描绘'],
   lFont: ['フォント', 'Font', 'Fuente', 'Fonte', '字体'],
   loadFont: ['フォント読込', 'Load font', 'Cargar fuente', 'Carregar fonte', '载入字体'],
@@ -170,7 +171,7 @@ add({
   labAna: ['周波数解析いろいろ', 'More frequency analysis', 'Más análisis de frecuencia', 'Mais análise de frequência', '更多频率分析'],
   bonus: ['おまけ', 'Bonus', 'Extra', 'Extra', '彩蛋'],
   // export dialog
-  expTitle: ['書き出し', 'Export', 'Exportar', 'Exportar', '导出'],
+  expTitle: ['保存・共有', 'Save & share', 'Guardar y compartir', 'Salvar e compartilhar', '保存与分享'],
   lExpName: ['ファイル名', 'File name', 'Nombre del archivo', 'Nome do arquivo', '文件名'],
   expImg: ['画像', 'Image', 'Imagen', 'Imagem', '图片'],
   expAnim: ['アニメーション', 'Animation', 'Animación', 'Animação', '动画'],
@@ -224,7 +225,7 @@ add({
   m3slice: ['輪切り（等高線）', 'Slices (contours)', 'Cortes (curvas de nivel)', 'Fatias (curvas de nível)', '切片（等高线）'],
   m3edge: ['とがった辺', 'Sharp edges', 'Aristas marcadas', 'Arestas vivas', '锐利的边'],
   h3method: ['丸い形は輪切り、角ばった形はとがった辺がおすすめ', 'Slices suit round shapes, sharp edges suit boxy ones', 'Cortes para formas redondas, aristas para formas angulosas', 'Fatias para formas redondas, arestas para formas angulosas', '圆润的形状适合切片，棱角分明的适合锐利的边'],
-  l3slices: ['輪切りの枚数', 'Number of slices', 'Número de cortes', 'Número de fatias', '切片数量'],
+  l3slices: ['輪切りの枚数（線の密度）', 'Slices (line density)', 'Cortes (densidad de líneas)', 'Fatias (densidade das linhas)', '切片数量（线的密度）'],
   autoRot: ['自動で回す', 'Auto-rotate', 'Girar solo', 'Girar sozinho', '自动旋转'],
   showMesh: ['元のモデルを表示', 'Show model', 'Mostrar modelo', 'Mostrar modelo', '显示原模型'],
   h3drag: ['ドラッグで回転、ホイール・ピンチで拡大縮小、ダブルクリックで元に戻ります。', 'Drag to rotate, wheel or pinch to zoom, double-click to reset.', 'Arrastra para girar, rueda o pellizco para zoom, doble clic para restablecer.', 'Arraste para girar, roda ou pinça para zoom, clique duplo para redefinir.', '拖动旋转，滚轮或双指缩放，双击复位。'],
@@ -264,7 +265,7 @@ add({
   bLaplace: ['ラプラス（らせん）', 'Laplace (spirals)', 'Laplace (espirales)', 'Laplace (espirais)', '拉普拉斯（螺旋）'],
   hBasis: ['一定の速さで回り続ける円（e^{iωt}）を重ねて描きます', 'Stacks circles that keep turning at steady speeds (e^{iωt})', 'Apila círculos que giran a velocidad constante (e^{iωt})', 'Empilha círculos que giram em velocidade constante (e^{iωt})', '叠加以恒定速度旋转的圆（e^{iωt}）'],
   hBasisL: ['回りながら伸び縮みする腕（e^{st}、s=σ+iω）で描きます。σ<0 は縮むらせん、σ>0 は広がるらせん。同じ項数ならフーリエより誤差は大きくなりません（最大64項）', 'Arms that turn while growing or shrinking (e^{st}, s = σ + iω): σ < 0 is a shrinking spiral, σ > 0 a growing one. With the same number of terms the error is never larger than Fourier\'s (up to 64 terms)', 'Brazos que giran mientras crecen o se encogen (e^{st}, s = σ + iω): σ < 0 espiral que se encoge, σ > 0 que crece. Con el mismo número de términos el error nunca supera al de Fourier (hasta 64 términos)', 'Braços que giram enquanto crescem ou encolhem (e^{st}, s = σ + iω): σ < 0 espiral que encolhe, σ > 0 que cresce. Com o mesmo número de termos o erro nunca é maior que o de Fourier (até 64 termos)', '一边旋转一边伸缩的臂（e^{st}，s=σ+iω）：σ<0 是收缩的螺旋，σ>0 是扩张的螺旋。项数相同时误差不会大于傅里叶（最多 64 项）'],
-  lapOnly2d: ['ラプラスは手描き・画像・文字・お手本で使えます', 'Laplace works with drawing, images, text and templates', 'Laplace funciona con dibujo, imágenes, texto y plantillas', 'Laplace funciona com desenho, imagens, texto e modelos', '拉普拉斯可用于手绘、图像、文字和模板'],
+  revealEmpty: ['先に絵・動画・3Dモデルを用意してください', 'Add a drawing, video or 3D model first', 'Primero añade un dibujo, un vídeo o un modelo 3D', 'Primeiro adicione um desenho, um vídeo ou um modelo 3D', '请先准备图画、视频或 3D 模型'],
   spTitle: ['s 平面（各項の s = σ + iω）', 's-plane (each term\'s s = σ + iω)', 'Plano s (s = σ + iω de cada término)', 'Plano s (s = σ + iω de cada termo)', 's 平面（各项的 s = σ + iω）'],
   spDecay: ['← 縮む σ<0', '← shrinks σ<0', '← encoge σ<0', '← encolhe σ<0', '← 收缩 σ<0'],
   spGrow: ['σ>0 広がる →', 'σ>0 grows →', 'σ>0 crece →', 'σ>0 cresce →', 'σ>0 扩张 →'],
@@ -303,4 +304,35 @@ add({
   cnPink: ['ピンク', 'Pink', 'Rosa', 'Rosa', '粉色'],
   cnGray: ['灰色', 'Grey', 'Gris', 'Cinza', '灰色'],
   cnBlack: ['黒', 'Black', 'Negro', 'Preto', '黑色'],
+});
+
+// ---- tools, panel, s-plane
+add({
+  toolOff: ['手描きに戻りました', 'Back to drawing', 'De vuelta a dibujar', 'De volta ao desenho', '已返回手绘'],
+  moveHint: ['図形をドラッグで移動。何もない所を描くと手描きに戻ります', 'Drag a shape to move it. Draw on empty space to go back to drawing', 'Arrastra una forma para moverla. Dibuja en un espacio vacío para volver a dibujar', 'Arraste uma forma para movê-la. Desenhe num espaço vazio para voltar a desenhar', '拖动图形即可移动。在空白处画即可返回手绘'],
+  delHint: ['消したい図形をタップ。何もない所を描くと手描きに戻ります', 'Tap a shape to delete it. Draw on empty space to go back to drawing', 'Toca una forma para borrarla. Dibuja en un espacio vacío para volver a dibujar', 'Toque numa forma para apagá-la. Desenhe num espaço vazio para voltar a desenhar', '点击要删除的图形。在空白处画即可返回手绘'],
+  panelTip: ['設定パネルの表示・非表示', 'Show / hide the settings panel', 'Mostrar / ocultar el panel de ajustes', 'Mostrar / ocultar o painel de ajustes', '显示 / 隐藏设置面板'],
+  panelHidden: ['設定パネルを隠しました（右上のボタンで戻せます）', 'Settings panel hidden (the top-right button brings it back)', 'Panel oculto (el botón de arriba a la derecha lo muestra)', 'Painel oculto (o botão no canto superior direito o mostra)', '已隐藏设置面板（右上角按钮可恢复）'],
+  panelShown: ['設定パネルを表示しました', 'Settings panel shown', 'Panel de ajustes visible', 'Painel de ajustes visível', '已显示设置面板'],
+  showSPlane: ['s平面の図を表示', 'Show the s-plane chart', 'Mostrar el plano s', 'Mostrar o plano s', '显示 s 平面图'],
+});
+
+// ---- reveal everywhere, 3D surface lines, fonts, sharing
+add({
+  m3surf: ['面を埋める線（全面をおおう）', 'Surface-filling line (covers everything)', 'Línea que cubre la superficie', 'Linha que cobre a superfície', '铺满表面的线'],
+  webFonts: ['無料フォント（Google Fonts）', 'Free fonts (Google Fonts)', 'Fuentes gratuitas (Google Fonts)', 'Fontes gratuitas (Google Fonts)', '免费字体（Google Fonts）'],
+  shTitle: ['共有', 'Share', 'Compartir', 'Compartilhar', '分享'],
+  shLink: ['共有リンク', 'Share link', 'Enlace para compartir', 'Link para compartilhar', '分享链接'],
+  shCopy: ['コピー', 'Copy', 'Copiar', 'Copiar', '复制'],
+  shNative: ['アプリで共有', 'Share via app', 'Compartir con una app', 'Compartilhar por app', '通过应用分享'],
+  shImg: ['画像で共有', 'Share as image', 'Compartir imagen', 'Compartilhar imagem', '以图片分享'],
+  shGif: ['GIFで共有', 'Share as GIF', 'Compartir GIF', 'Compartilhar GIF', '以 GIF 分享'],
+  shSns: ['SNSに投稿', 'Post to social media', 'Publicar en redes', 'Publicar nas redes', '发布到社交平台'],
+  shMail: ['メール', 'Email', 'Correo', 'E-mail', '邮件'],
+  shNote: ['リンクには絵そのものが入っていて、開くと同じ絵がその場で描かれます（サーバーには保存されません）。動画・3Dはモードへのリンクになります。', 'The link holds the drawing itself; opening it draws the same picture (nothing is stored on a server). For video and 3D it links to the mode.', 'El enlace contiene el dibujo; al abrirlo se dibuja lo mismo (no se guarda nada en un servidor). Para vídeo y 3D enlaza al modo.', 'O link contém o próprio desenho; ao abrir, o mesmo desenho é feito (nada fica salvo em servidor). Para vídeo e 3D, leva ao modo.', '链接里包含图画本身，打开即可重新绘制同样的图（不会保存到服务器）。视频和 3D 则链接到对应模式。'],
+  shText: ['フーリエ級数で描いてみた #FouriTre', 'Drawn with Fourier series #FouriTre', 'Dibujado con series de Fourier #FouriTre', 'Desenhado com séries de Fourier #FouriTre', '用傅里叶级数画的 #FouriTre'],
+  shCopied: ['リンクをコピーしました', 'Link copied', 'Enlace copiado', 'Link copiado', '已复制链接'],
+  shCopyFail: ['コピーできませんでした。欄から手動でコピーしてください', 'Couldn\'t copy. Please copy it from the box', 'No se pudo copiar. Cópialo del cuadro', 'Não foi possível copiar. Copie da caixa', '无法复制，请从输入框手动复制'],
+  shSaved: ['この端末では直接共有できないため保存しました', 'Saved (direct sharing isn\'t available here)', 'Guardado (aquí no se puede compartir directamente)', 'Salvo (compartilhar direto não está disponível aqui)', '此设备无法直接分享，已保存文件'],
+  shOpened: ['共有された絵を開きました', 'Opened the shared drawing', 'Se abrió el dibujo compartido', 'O desenho compartilhado foi aberto', '已打开分享的图画'],
 });

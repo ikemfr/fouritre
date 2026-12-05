@@ -2,14 +2,15 @@
 // its own chain of circles (Fourier series). The sound plays in sync and drives the clock.
 import { TAU, spectrum, rebuild, smooth } from './fourier.js';
 import { canny, trace, chain, joinResample } from './edges.js';
+import { evalLap, lapFitPath } from './laplace.js';
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, groups: 6, bg: 'amb', vcol: true, sound: true };
+  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, groups: 6, bg: 'orig', vcol: true, sound: true };
   const AMB_W = 48;
   let frames = [], thumbs = [], amb = [], aw = 0, ah = 0, ambH = 30, fps = 12, t = 0, playing = true, job = null, source = null;
-  let everLoaded = false, cacheN = -1;
+  let everLoaded = false, gen = 0;
   // sound: a media element for real videos, synthesized effects for the sample
   let au = null, ac = null, lastT = 0, warned = false;
   const ambC = document.createElement('canvas'), ambX = ambC.getContext('2d');
@@ -75,10 +76,26 @@ export function create(api) {
   /** Split chained paths into k groups at the widest gaps (keeps the paths, so jumps stay hidden). */
   function split(paths, k) {
     const { order, gaps } = chain(paths);
-    if (order.length <= 1 || k <= 1) return [order];
+    if (!order.length || k <= 1) return [order];
     const cut = new Set(gaps.map((g, i) => [g, i]).sort((a, b) => b[0] - a[0]).slice(0, k - 1).map(x => x[1]));
     const out = [[order[0]]];
     for (let i = 1; i < order.length; i++) { if (cut.has(i - 1)) out.push([]); out[out.length - 1].push(order[i]); }
+    // fewer outlines than groups: cut the longest runs in two until there are enough
+    const size = (g) => g.reduce((s, p) => s + p.length, 0);
+    while (out.length < k) {
+      let bi = 0; out.forEach((g, i) => { if (size(g) > size(out[bi])) bi = i; });
+      const g = out[bi], tot = size(g);
+      if (tot < 48) break;
+      let a, b;
+      if (g.length > 1) {
+        let acc = 0, j = 0; while (j < g.length - 1 && acc + g[j].length < tot / 2) acc += g[j++].length;
+        a = g.slice(0, Math.max(1, j)); b = g.slice(Math.max(1, j));
+      } else {
+        const p = g[0], h = p.length >> 1;
+        a = [p.slice(0, h + 1)]; b = [p.slice(h)];
+      }
+      out.splice(bi, 1, a, b);
+    }
     return out;
   }
   function vivid(r, g, b) {
@@ -100,7 +117,7 @@ export function create(api) {
     const n = Math.max(1, Math.min(Math.floor(Math.min(src.dur, P.sec) * fps), 720));
     const c = document.createElement('canvas'); c.width = aw; c.height = ah;
     const x = c.getContext('2d', { willReadFrequently: true });
-    const out = [], th = [], am = [], keepThumbs = n <= 360;
+    const out = [], th = [], am = [], tk = n <= 360 ? 2 : 3;
     $('vProg').hidden = false; $('b-vRe').disabled = true;
     for (let i = 0; i < n; i++) {
       if (my.cancel) break;
@@ -125,21 +142,21 @@ export function create(api) {
           }
           mx /= M; mY /= M;
           for (let m = 0; m < M; m++) { jr.xs[m] -= mx; jr.ys[m] -= mY; }
-          groups.push({ sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY, col: vivid(cr / M, cg / M, cb / M), rec: null });
+          groups.push({ sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY, col: vivid(cr / M, cg / M, cb / M), rec: null, recN: -1, lp: null });
         });
       }
       out.push(groups);
-      if (keepThumbs) { const tc = document.createElement('canvas'); tc.width = Math.round(aw / 2); tc.height = Math.round(ah / 2); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); th.push(tc); }
+      { const tc = document.createElement('canvas'); tc.width = Math.round(aw / tk); tc.height = Math.round(ah / tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); th.push(tc); }
       ambX.drawImage(c, 0, 0, AMB_W, ambH); am.push(ambX.getImageData(0, 0, AMB_W, ambH));
       $('vProgBar').style.width = ((i + 1) / n * 100) + '%';
       $('vProgTxt').textContent = T('vAnalyzing', { i: i + 1, n });
       if (i === 0 || i % 2 === 1) await new Promise(r => setTimeout(r, 0));
-      if (i === 0 && api.active('video')) { frames = out; thumbs = th; amb = am; cacheN = -1; }
+      if (i === 0 && api.active('video')) { frames = out; thumbs = th; amb = am; gen++; }
     }
     if (job === my) job = null;
     $('vProg').hidden = true; $('b-vRe').disabled = false;
     if (my.cancel && !out.length) return;
-    frames = out; thumbs = th; amb = am; t = 0; cacheN = -1; everLoaded = true;
+    frames = out; thumbs = th; amb = am; t = 0; gen++; pending.clear(); everLoaded = true;
     setupBar(); setupAudio();
     if (!my.cancel) toast(T('vReady'), true);
   }
@@ -240,11 +257,56 @@ export function create(api) {
     const r = $(id), o = $('o-' + id.slice(2));
     const u = () => { api.fill(r); if (o) o.value = fmt ? fmt(+r.value) : r.value; };
     r.addEventListener('input', () => { P[k] = +r.value; u(); });
-    if (live) r.addEventListener('change', () => { if (source && !job) run(source); });
+    if (live) r.addEventListener('change', rerun);
     u();
   };
-  bind('r-vfps', 'fps'); bind('r-vsec', 'sec'); bind('r-vth', 'thr'); bind('r-vspd', 'speed', v => v.toFixed(1) + '×'); bind('r-vgrp', 'groups', null, true);
-  $('s-vpts').onchange = (e) => { P.pts = +e.target.value; };
+  // analysis settings take effect right away (a short pause lets several changes land together)
+  let rt = 0;
+  function rerun() { clearTimeout(rt); rt = setTimeout(() => { if (source) run(source); }, 350); }
+  bind('r-vfps', 'fps', null, true); bind('r-vsec', 'sec', null, true); bind('r-vth', 'thr', null, true); bind('r-vspd', 'speed', v => v.toFixed(1) + '×'); bind('r-vgrp', 'groups', null, true);
+  $('s-vpts').onchange = (e) => { P.pts = +e.target.value; rerun(); };
+
+  // ---------- Laplace: fitted in a worker, frame by frame from the one on screen
+  const pending = new Set();
+  let worker = null, noWorker = false, inflight = 0;
+  const lapK = () => Math.min(S.N, api.LAPMAX);
+  function samples(g) {
+    const M = g.sp.M, full = rebuild(g.sp, M), n = Math.min(128, M), st = M / n, xs = new Float64Array(n), ys = new Float64Array(n);
+    for (let i = 0; i < n; i++) { xs[i] = full[2 * i * st]; ys[i] = full[2 * i * st + 1]; }
+    return { xs, ys };
+  }
+  function store(r) {
+    const g = frames[r.f] && frames[r.f][r.g];
+    pending.delete(r.f + ':' + r.g);
+    if (g && r.K === lapK()) g.lp = { K: r.K, fit: r.fit, mx: r.mx, my: r.my, recK: -1, rec: null };
+  }
+  function lapPump(i0) {
+    const K = lapK();
+    if (!worker && !noWorker) {
+      try {
+        worker = new Worker(new URL('./lapworker.js', import.meta.url), { type: 'module' });
+        worker.onmessage = (e) => { inflight--; if (e.data.gen === gen) for (const r of e.data.out) store(r); };
+        worker.onerror = () => { worker = null; noWorker = true; inflight = 0; pending.clear(); };
+      } catch (e) { noWorker = true; }
+    }
+    if (inflight > 1) return;
+    const jobs = [], F = frames.length, want = worker ? 8 : 1, t0 = performance.now();
+    for (let d = 0; d < F && jobs.length < want; d++) {
+      const f = (i0 + d) % F;
+      frames[f].forEach((g, gi) => {
+        if (jobs.length >= want || (g.lp && g.lp.K === K) || pending.has(f + ':' + gi)) return;
+        jobs.push({ f, g: gi, K, ...samples(g) });
+      });
+    }
+    if (!jobs.length) return;
+    if (worker) { for (const j of jobs) pending.add(j.f + ':' + j.g); inflight++; worker.postMessage({ gen, jobs }); return; }
+    for (const j of jobs) { if (performance.now() - t0 > 12) break; const { fit, mx, my } = lapFitPath((k) => [j.xs[k], j.ys[k]], j.xs.length, K, 128, 4); store({ f: j.f, g: j.g, K, fit, mx, my }); }
+  }
+  function lapLeft() {
+    const K = lapK(); let n = 0;
+    for (const f of frames) for (const g of f) if (!g.lp || g.lp.K !== K) n++;
+    return n;
+  }
 
   // ---------- drawing
   function drawAmbient(ctx, W, H, i) {
@@ -279,14 +341,26 @@ export function create(api) {
     if (!frames.length) return;
     const s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2;
     if (P.bg === 'orig' && thumbs[i] && opts.bg !== false) { ctx.save(); ctx.globalAlpha = .45; ctx.drawImage(thumbs[i], ox, oy, aw * s, ah * s); ctx.restore(); }
-    const fr = frames[i];
-    if (cacheN !== S.N) { for (const f of frames) for (const g of f) g.rec = null; cacheN = S.N; }
+    const fr = frames[i], lapOn = S.basis === 'laplace', K = lapK(), N = api.effN();
+    if (lapOn) lapPump(i);
     ctx.lineWidth = Math.max(1, S.lw * .8); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const ph = ((t * fps) % 1) * TAU, glow = S.fx.glow;
     fr.forEach((g, gi) => {
-      const n = Math.min(S.N, g.sp.M);
-      if (!g.rec) g.rec = rebuild(g.sp, n);
-      const r = g.rec, M = g.sp.M, X = ox + g.mx * s, Y = oy + g.my * s;
+      const M = g.sp.M, L = lapOn && g.lp && g.lp.K === K ? g.lp : null;
+      const n = L ? Math.min(N, L.fit.terms.length) : Math.min(N, M);
+      let r;
+      if (L) {
+        if (L.recK !== n || !L.rec || L.rec.length !== 2 * M) {
+          L.rec = evalLap(L.fit, M, n);
+          for (let m = 0; m < M; m++) { L.rec[2 * m] += L.mx; L.rec[2 * m + 1] += L.my; }
+          L.recK = n;
+        }
+        r = L.rec;
+      } else {
+        if (g.recN !== n || !g.rec) { g.rec = rebuild(g.sp, n); g.recN = n; }
+        r = g.rec;
+      }
+      const X = ox + g.mx * s, Y = oy + g.my * s;
       const col = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
       if (glow) { ctx.shadowBlur = 12; ctx.shadowColor = col; }
       const segs = S.fx.rain ? 12 : 1;
@@ -302,13 +376,20 @@ export function create(api) {
       }
       if (glow) ctx.shadowBlur = 0;
       if (S.fx.circles) {
-        const sp = g.sp, nd = Math.min(n, 80);
+        const sp = g.sp, nd = Math.min(n, fr.length > 16 ? 24 : 80), u = ph / TAU;
         let x = X, y = Y;
+        if (L) { x += L.mx * s; y += L.my * s; }
         const circ = new Path2D(), arms = new Path2D();
         for (let k = 0; k < n; k++) {
-          const a = sp.F[k] * ph, co = Math.cos(a), si = Math.sin(a);
-          const nx = x + (sp.R[k] * co - sp.I[k] * si) * s, ny = y + (sp.R[k] * si + sp.I[k] * co) * s;
-          if (k < nd && sp.A[k] * s > .6) { circ.moveTo(x + sp.A[k] * s, y); circ.arc(x, y, sp.A[k] * s, 0, TAU); arms.moveTo(x, y); arms.lineTo(nx, ny); }
+          let nx, ny, rad;
+          if (L) {
+            const q = L.fit.terms[k], e = Math.exp(q.sr * u), a = q.si * u, co = Math.cos(a) * e, si = Math.sin(a) * e;
+            nx = x + (q.cr * co - q.ci * si) * s; ny = y + (q.cr * si + q.ci * co) * s; rad = q.amp * e * s;
+          } else {
+            const a = sp.F[k] * ph, co = Math.cos(a), si = Math.sin(a);
+            nx = x + (sp.R[k] * co - sp.I[k] * si) * s; ny = y + (sp.R[k] * si + sp.I[k] * co) * s; rad = sp.A[k] * s;
+          }
+          if (k < nd && rad > .6) { circ.moveTo(x + rad, y); circ.arc(x, y, rad, 0, TAU); arms.moveTo(x, y); arms.lineTo(nx, ny); }
           x = nx; y = ny;
         }
         ctx.lineWidth = .7;
@@ -329,7 +410,8 @@ export function create(api) {
     draw,
     activate() { setupBar(); api.heroVisible(false); const a = actx(); if (a && a.state === 'suspended') a.resume().catch(() => {}); if (!everLoaded && !job) run(sampleSource()); },
     deactivate() { $('vbar').hidden = true; if (au) au.pause(); },
-    setN() { cacheN = -1; },
+    setN() { pending.clear(); gen++; },
+    canReveal() { return !!frames.length; },
     setPlaying: setPlay,
     restart() { t = 0; lastT = 0; if (au) au.currentTime = 0; },
     seconds() { return frames.length ? Math.min(30, frames.length / fps / P.speed) : 3; },
@@ -337,7 +419,8 @@ export function create(api) {
     status() {
       if (!frames.length) return '';
       const f = frames[Math.min(frames.length - 1, Math.floor(t * fps))] || [];
-      return `${frames.length} ${T('stFrames')} · ${f.length} ${T('stGroups')} · ${S.N} ${T('stCircles')}`;
+      if (S.basis === 'laplace') { const left = lapLeft(); return `${frames.length} ${T('stFrames')} · ${f.length} ${T('stGroups')} · ${Math.min(api.effN(), lapK())} ${T('stSpirals')}${left ? ' · ' + T('stLapCalc', { n: left }) : ''}`; }
+      return `${frames.length} ${T('stFrames')} · ${f.length} ${T('stGroups')} · ${api.effN()} ${T('stCircles')}`;
     },
   };
 }

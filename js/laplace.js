@@ -2,7 +2,7 @@
 // rotations  z[n] ≈ Σ c_k · e^{s_k · n}  (Prony's method, least squares).
 // Fourier is the special case where every s_k lies on the imaginary axis (pure rotation);
 // here s_k = σ_k + iω_k may leave it, so each arm also grows or shrinks and draws a spiral.
-import { TAU } from './fourier.js';
+import { TAU, spectrum } from './fourier.js';
 
 const GMAX = 3;
 
@@ -135,4 +135,116 @@ export function evalLap(fit, M, n) {
     out[2 * m] = x; out[2 * m + 1] = y;
   }
   return out;
+}
+
+/**
+ * Convenience: fit K Laplace terms to a closed path given as M samples (interleaved Float32Array or
+ * separate arrays). Uses at most `N` evenly spaced samples. Returns { fit, mx, my }.
+ */
+export function lapFitPath(get, M, K, N = 256, rounds = 8) {
+  const n = Math.min(N, M), step = M / n, xs = new Float64Array(n), ys = new Float64Array(n);
+  let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { const [x, y] = get(Math.floor(i * step)); xs[i] = x; ys[i] = y; mx += x; my += y; }
+  mx /= n; my /= n;
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < n; i++) { xs[i] -= mx; ys[i] -= my; re[i] = xs[i]; im[i] = ys[i]; }
+  const sp = spectrum(re, im);
+  return { fit: laplaceFit(xs, ys, sp, K, rounds), mx, my };
+}
+
+// ---------- 3D: shared s per term, real amplitude vectors (damped ellipses in space)
+function solveReal(A, b, n, m) {
+  // A: n×n (row-major), b: n×m right-hand sides; Gaussian elimination with partial pivoting
+  for (let c = 0; c < n; c++) {
+    let p = c, pv = Math.abs(A[c * n + c]);
+    for (let r = c + 1; r < n; r++) { const v = Math.abs(A[r * n + c]); if (v > pv) { pv = v; p = r; } }
+    if (pv < 1e-300) continue;
+    if (p !== c) { for (let j = 0; j < n; j++) { const t = A[c * n + j]; A[c * n + j] = A[p * n + j]; A[p * n + j] = t; } for (let j = 0; j < m; j++) { const t = b[c * m + j]; b[c * m + j] = b[p * m + j]; b[p * m + j] = t; } }
+    const d = A[c * n + c];
+    for (let r = c + 1; r < n; r++) {
+      const f = A[r * n + c] / d; if (!f) continue;
+      for (let j = c; j < n; j++) A[r * n + j] -= f * A[c * n + j];
+      for (let j = 0; j < m; j++) b[r * m + j] -= f * b[c * m + j];
+    }
+  }
+  const x = new Float64Array(n * m);
+  for (let r = n - 1; r >= 0; r--) for (let j = 0; j < m; j++) {
+    let s = b[r * m + j];
+    for (let k = r + 1; k < n; k++) s -= A[r * n + k] * x[k * m + j];
+    x[r * m + j] = A[r * n + r] ? s / A[r * n + r] : 0;
+  }
+  return x;
+}
+/**
+ * Fit a 3D closed curve (X, Y, Z of length N) with K damped ellipses e^{σu}(A cos ωu + B sin ωu),
+ * ω = 2πk for the given starting frequencies ks (the strongest Fourier terms), u in [0, 1).
+ * Only σ moves (ω stays on the harmonics), the vectors A, B are re-solved by least squares,
+ * so the error is never worse than the Fourier series with the same terms.
+ */
+export function laplaceFit3(X, Y, Z, ks, rounds = 8) {
+  const N = X.length, K = ks.length, P = 2 * K + 1, D = [X, Y, Z];
+  const sg = new Float64Array(K);
+  const bas = new Float64Array(P * N); // basis rows: 1, e cos, e sin per term
+  const fill1 = (k) => { for (let n = 0; n < N; n++) { const u = n / N, e = Math.exp(sg[k] * u), a = TAU * ks[k] * u; bas[(1 + 2 * k) * N + n] = e * Math.cos(a); bas[(2 + 2 * k) * N + n] = e * Math.sin(a); } };
+  for (let n = 0; n < N; n++) bas[n] = 1;
+  for (let k = 0; k < K; k++) fill1(k);
+  let C = null; const R = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  const amps = () => {
+    const A = new Float64Array(P * P), b = new Float64Array(P * 3);
+    for (let i = 0; i < P; i++) {
+      for (let j = i; j < P; j++) { let s = 0; for (let n = 0; n < N; n++) s += bas[i * N + n] * bas[j * N + n]; A[i * P + j] = A[j * P + i] = s; }
+      for (let a = 0; a < 3; a++) { let s = 0; for (let n = 0; n < N; n++) s += bas[i * N + n] * D[a][n]; b[i * 3 + a] = s; }
+    }
+    let tr = 0; for (let i = 0; i < P; i++) tr += A[i * P + i];
+    for (let i = 0; i < P; i++) A[i * P + i] += 1e-12 * tr / P;
+    C = solveReal(A, b, P, 3);
+  };
+  const resid = () => {
+    let e = 0;
+    for (let a = 0; a < 3; a++) {
+      const r = R[a]; r.set(D[a]);
+      for (let i = 0; i < P; i++) { const c = C[i * 3 + a]; if (!c) continue; for (let n = 0; n < N; n++) r[n] -= c * bas[i * N + n]; }
+      for (let n = 0; n < N; n++) e += r[n] * r[n];
+    }
+    return e;
+  };
+  amps(); let err = resid();
+  const err0 = err, lim = 6, tmp = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  for (let it = 0; it < rounds; it++) {
+    for (let k = 0; k < K; k++) {
+      // g = d(term)/dσ = u · term
+      let num = 0, den = 0;
+      const ic = 1 + 2 * k, is = 2 + 2 * k;
+      for (let a = 0; a < 3; a++) {
+        const ca = C[ic * 3 + a], sa = C[is * 3 + a];
+        for (let n = 1; n < N; n++) { const g = n / N * (ca * bas[ic * N + n] + sa * bas[is * N + n]); num += g * R[a][n]; den += g * g; }
+      }
+      if (den < 1e-300) continue;
+      let d = num / den; const s0 = sg[k];
+      for (let h = 0; h < 4; h++, d /= 2) {
+        sg[k] = Math.max(-lim, Math.min(lim, s0 + d));
+        let e = 0;
+        for (let a = 0; a < 3; a++) {
+          const ca = C[ic * 3 + a], sa = C[is * 3 + a], r = R[a], t = tmp[a];
+          for (let n = 0; n < N; n++) {
+            const u = n / N, ex = Math.exp(sg[k] * u), an = TAU * ks[k] * u;
+            const v = r[n] + ca * (bas[ic * N + n] - ex * Math.cos(an)) + sa * (bas[is * N + n] - ex * Math.sin(an));
+            t[n] = v; e += v * v;
+          }
+        }
+        if (e < err) { err = e; for (let a = 0; a < 3; a++) R[a].set(tmp[a]); fill1(k); break; }
+        sg[k] = s0;
+      }
+    }
+    amps(); err = resid();
+    if (err < 1e-9 * err0) break;
+  }
+  const terms = [];
+  for (let k = 0; k < K; k++) {
+    const A = [0, 1, 2].map(a => C[(1 + 2 * k) * 3 + a]), B = [0, 1, 2].map(a => C[(2 + 2 * k) * 3 + a]);
+    const g = sg[k], rms = Math.abs(g) < 1e-6 ? 1 : Math.sqrt((Math.exp(2 * g) - 1) / (2 * g));
+    terms.push({ k: ks[k], sg: g, A, B, mag: Math.hypot(...A, ...B), w: Math.hypot(...A, ...B) * rms });
+  }
+  terms.sort((a, b) => b.w - a.w);
+  return { c0: [C[0], C[1], C[2]], terms, err: Math.sqrt(err / N), err0: Math.sqrt(err0 / N) };
 }

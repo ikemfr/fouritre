@@ -121,7 +121,7 @@ export function buildContour(pts, color) {
     const a = pts[0], z = pts[pts.length - 1];
     if ((a.x - z.x) ** 2 + (a.y - z.y) ** 2 > 100) { open = true; src = pts.concat(pts.slice(1, -1).reverse()); }
   }
-  const M = Math.min(2048, Math.max(64, nextPow2(src.length)));
+  const M = Math.min(4096, Math.max(64, nextPow2(src.length)));
   const s = resample(src, M);
   let ox = 0, oy = 0;
   for (const p of s) { ox += p.x; oy += p.y; }

@@ -878,3 +878,97 @@ _upd('zh',
       ('频率分析 · 彩蛋', '用同一个信号比较傅里叶变换（窗函数、频谱泄漏、分辨率）、短时傅里叶变换（窗口长度与不确定性）、小波变换和拉普拉斯变换（s 平面、极点、收敛域、稳定性）。')],
      '每个实验室都有分步讲解、术语表和一键体验的“试试看”。声音实验室的压缩是为学习而简化的再现，并不是真正的 MP3 编码器。',
      ('拉普拉斯画法和傅里叶画法有什么不同？', '傅里叶只用大小不变的圆。拉普拉斯中每个圆可以一边旋转一边变大或变小，因此用同样数量的圆就能更接近原来的形状。'))
+
+
+def _upd2(code, n_title, n_desc, reveal, img_card, img_tip, text_card, video_add, m3d_add, export_h, export_intro, share, faq_n, faq_save, faq_fast):
+    t = T[code]
+    t['settings'][0] = (n_title, n_desc)
+    t['settings'][1] = (t['settings'][1][0], reveal)
+    t['modes_cards'][1] = (t['modes_cards'][1][0], img_card)
+    t['img_tips'][2] = img_tip
+    t['modes_cards'][2] = (t['modes_cards'][2][0], text_card)
+    t['video'].append(video_add)
+    t['m3d_tips'].append(m3d_add)
+    t['export_h'] = export_h
+    t['toc'][9] = export_h
+    t['export_intro'] = export_intro
+    t['export'][0:0] = share
+    t['faq'][2] = (t['faq'][2][0], faq_n)
+    t['faq'][-1] = (t['faq'][-1][0], faq_save)
+    t['faq'].append(faq_fast)
+
+
+_upd2('ja',
+      '円の数（1〜5000）', '使う周波数成分の数です。少ないほど丸くシンプルに、多いほど元の線に近づきます。スライダー、− / + ボタン、↑ ↓ キーで変えられます。',
+      '円1個から始めて少しずつ増やし、形が近づいていく様子を見せます。手描き・画像・文字・お手本だけでなく、<b>動画と3D</b>でも使えます。ラプラスの描き方でも動きます。',
+      '写真やイラストを読み込むと、輪郭を自動で見つけて線にします。「フーリエの肖像」でも試せます。輪郭の感度や線の本数、白黒を変えると<b>その場で描き直します</b>。',
+      '設定を変えると同じ画像がすぐに処理し直されます。線の本数を1にすると全体を一筆書きにします。',
+      '文字や<b>絵文字</b>（😀🐱🌸 など）の輪郭をなぞります。絵文字は目や口などの内側の線も拾います。フォントは標準のほか、丸ゴシック・手書き風・ドット文字・筆文字などの<b>無料フォント（Google Fonts）</b>を選べ、手持ちのフォント（TTF / OTF / WOFF）も読み込めます。文字・フォント・大きさを変えるとその場で描き直します。',
+      '<b>ラプラスの描き方は動画でも使えます</b>。らせんの計算はバックグラウンドで進み、終わったコマから順に切り替わります。円群は最大64まで増やせ、長い輪郭も分けて描きます。コマ数・長さ・感度・点の数を変えると自動で解析し直します。背景は最初「元の映像」で、元の音声も一緒に流れます。',
+      '「面を埋める線」は、モデルの表面全体に点をまんべんなく置き、近い順につないだ一本の線でおおいます。輪切りでは出ない面の広がりも描けます（「輪切りの枚数」で線の密度が変わります）。3Dでもラプラス（伸び縮みする楕円）を選べます。',
+      '保存と共有', 'ヘッダーの「保存・共有」から、共有リンクや画像、アニメーション、作品データを作れます。',
+      ['<b>共有リンク</b>：絵そのものをリンクの中に入れるので、開いた人の画面で同じ絵が描かれます（サーバーには保存されません）。コピー、スマホの共有メニュー、X・LINE・Facebook・Bluesky・Reddit・メールに対応。',
+       '<b>画像 / GIF で共有</b>：画像や GIF を作って、そのままアプリに送れます（直接送れない端末では保存します）。'],
+      '円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大5000個まで使えます。',
+      '「保存・共有」から、共有リンク、PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを作れます。',
+      ('動きが重いときは？', '描画が追いつかないときは、自動で描く細かさ（解像度）を少し下げてなめらかに動かします。円群の数や「ネオン」「残像」などのエフェクトを減らしても軽くなります。'))
+
+_upd2('en',
+      'Number of circles (1–5000)', 'How many frequency components are used. Fewer gives a simpler, rounder shape; more brings it closer to the original line. Use the slider, the − / + buttons or the ↑ ↓ keys.',
+      'Starts with one circle and adds more step by step, so you can watch the shape converge. Works not only for drawings, images, text and templates but also for <b>video and 3D</b>, and with the Laplace basis too.',
+      'Load a photo or drawing and its outlines are found and turned into lines. Try it with “Portrait of Fourier”. Changing the outline sensitivity, the number of lines or black-and-white <b>redraws it right away</b>.',
+      'Changing a setting reprocesses the same image immediately. “Number of lines: 1” joins everything into a single stroke.',
+      'Traces the outline of text and <b>emoji</b> (😀🐱🌸…); emoji keep their inner lines such as eyes and mouths. Besides the built-in fonts you can pick <b>free fonts (Google Fonts)</b> — rounded, handwritten, pixel, brush and more — or load your own (TTF / OTF / WOFF). Changing the text, font or size redraws it right away.',
+      '<b>The Laplace basis works in video too.</b> The spirals are computed in the background and each frame switches over as soon as it is ready. Up to 64 circle groups are available, and long outlines are split as well. Changing the frame rate, length, sensitivity or points re-analyses the video automatically. The background starts as “Original”, with the original sound playing along.',
+      '“Surface-filling line” scatters points evenly over the whole surface and joins them nearest-first into one line, so it shows the surface itself rather than slices (“Slices” sets the line density). 3D can also use Laplace (ellipses that grow or shrink).',
+      'Saving and sharing', 'Open “Save & share” in the header to make a share link, images, animations or project data.',
+      ['<b>Share link</b>: the drawing itself is packed into the link, so it is drawn again on the other person’s screen (nothing is stored on a server). Copy it, use your phone’s share menu, or post to X, LINE, Facebook, Bluesky, Reddit or email.',
+       '<b>Share as image / GIF</b>: makes an image or GIF and hands it straight to an app (devices that can’t do this save the file instead).'],
+      'The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 5000.',
+      '“Save & share” makes a share link, PNG, transparent PNG or JPEG images, WebM video, GIF animation, and JSON project data you can edit again later.',
+      ('What if it runs slowly?', 'When drawing can’t keep up, FouriTre automatically lowers the rendering resolution a little to keep the motion smooth. Fewer circle groups or turning off effects such as Neon and Afterimage also help.'))
+
+_upd2('es',
+      'Número de círculos (1–5000)', 'Cuántas componentes de frecuencia se usan. Con menos, la forma es más simple y redonda; con más, se acerca a la línea original. Usa el deslizador, los botones − / + o las teclas ↑ ↓.',
+      'Empieza con un círculo y añade más poco a poco para ver cómo converge la forma. Funciona con dibujos, imágenes, texto y plantillas, y también con <b>vídeo y 3D</b>, incluso con la base de Laplace.',
+      'Carga una foto o dibujo y sus contornos se convierten en líneas. Pruébalo con «Retrato de Fourier». Al cambiar la sensibilidad, el número de líneas o el blanco y negro, <b>se redibuja al instante</b>.',
+      'Al cambiar un ajuste, la misma imagen se procesa de nuevo enseguida. «Número de líneas: 1» lo une todo en un solo trazo.',
+      'Traza el contorno de texto y <b>emojis</b> (😀🐱🌸…); los emojis conservan líneas interiores como ojos y boca. Además de las fuentes del sistema puedes elegir <b>fuentes gratuitas (Google Fonts)</b> —redondeadas, manuscritas, de píxeles, de pincel…— o cargar la tuya (TTF / OTF / WOFF). Al cambiar el texto, la fuente o el tamaño se redibuja al instante.',
+      '<b>La base de Laplace también funciona en vídeo.</b> Las espirales se calculan en segundo plano y cada fotograma cambia en cuanto está listo. Hay hasta 64 grupos de círculos y los contornos largos también se dividen. Al cambiar fotogramas por segundo, duración, sensibilidad o puntos, el vídeo se analiza de nuevo automáticamente. El fondo empieza en «Original» y suena el audio original.',
+      '«Línea que cubre la superficie» reparte puntos por toda la superficie y los une por cercanía en una sola línea, así se ve la superficie y no solo cortes («Cortes» ajusta la densidad). En 3D también puedes usar Laplace (elipses que crecen o se encogen).',
+      'Guardar y compartir', 'Abre «Guardar y compartir» en la cabecera para crear un enlace, imágenes, animaciones o datos del proyecto.',
+      ['<b>Enlace para compartir</b>: el dibujo va dentro del enlace, así que se vuelve a dibujar en la pantalla de quien lo abre (no se guarda nada en un servidor). Cópialo, usa el menú de compartir del móvil o publícalo en X, LINE, Facebook, Bluesky, Reddit o por correo.',
+       '<b>Compartir imagen / GIF</b>: crea una imagen o un GIF y lo pasa directamente a una app (si el dispositivo no puede, se guarda el archivo).'],
+      'El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 5000.',
+      '«Guardar y compartir» crea un enlace, imágenes PNG, PNG transparente o JPEG, vídeo WebM, animación GIF y datos del proyecto en JSON para editarlos después.',
+      ('¿Y si va lento?', 'Cuando el dibujo no da abasto, FouriTre baja un poco la resolución automáticamente para que el movimiento siga fluido. Usar menos grupos de círculos o quitar efectos como Neón o Estela también ayuda.'))
+
+_upd2('pt',
+      'Número de círculos (1–5000)', 'Quantas componentes de frequência são usadas. Com menos, a forma fica mais simples e redonda; com mais, fica perto da linha original. Use o controle deslizante, os botões − / + ou as teclas ↑ ↓.',
+      'Começa com um círculo e adiciona outros aos poucos, para ver a forma convergir. Funciona com desenhos, imagens, texto e modelos, e também com <b>vídeo e 3D</b>, inclusive com a base de Laplace.',
+      'Carregue uma foto ou desenho e os contornos viram linhas. Experimente com “Retrato de Fourier”. Mudar a sensibilidade, o número de linhas ou o preto e branco <b>redesenha na hora</b>.',
+      'Ao mudar um ajuste, a mesma imagem é processada de novo na hora. “Número de linhas: 1” junta tudo em um só traço.',
+      'Traça o contorno de texto e <b>emojis</b> (😀🐱🌸…); os emojis mantêm linhas internas como olhos e boca. Além das fontes do sistema, você pode escolher <b>fontes gratuitas (Google Fonts)</b> — arredondadas, manuscritas, pixel, pincel e outras — ou carregar a sua (TTF / OTF / WOFF). Mudar o texto, a fonte ou o tamanho redesenha na hora.',
+      '<b>A base de Laplace também funciona em vídeo.</b> As espirais são calculadas em segundo plano e cada quadro troca assim que fica pronto. Há até 64 grupos de círculos, e contornos longos também são divididos. Mudar quadros por segundo, duração, sensibilidade ou pontos reanalisa o vídeo automaticamente. O fundo começa como “Original”, com o som original tocando junto.',
+      '“Linha que cobre a superfície” espalha pontos por toda a superfície e os liga por proximidade em uma só linha, mostrando a superfície e não só fatias (“Fatias” ajusta a densidade). No 3D também dá para usar Laplace (elipses que crescem ou encolhem).',
+      'Salvar e compartilhar', 'Abra “Salvar e compartilhar” no cabeçalho para criar um link, imagens, animações ou dados do projeto.',
+      ['<b>Link para compartilhar</b>: o próprio desenho vai dentro do link, então ele é desenhado de novo na tela de quem abrir (nada fica salvo em servidor). Copie, use o menu de compartilhar do celular ou publique no X, LINE, Facebook, Bluesky, Reddit ou e-mail.',
+       '<b>Compartilhar imagem / GIF</b>: cria uma imagem ou GIF e envia direto para um app (se o aparelho não permitir, o arquivo é salvo).'],
+      'O número de círculos é o número de componentes de frequência. Com poucos, a forma fica redonda e borrada; com mais, cantos e detalhes ficam iguais ao original. Dá para usar até 5000.',
+      '“Salvar e compartilhar” cria um link, imagens PNG, PNG transparente ou JPEG, vídeo WebM, animação GIF e dados do projeto em JSON para editar depois.',
+      ('E se ficar lento?', 'Quando o desenho não acompanha, o FouriTre reduz um pouco a resolução automaticamente para manter o movimento suave. Usar menos grupos de círculos ou desligar efeitos como Neon e Rastro também ajuda.'))
+
+_upd2('zh',
+      '圆的数量（1–5000）', '使用的频率分量个数。越少形状越简单、越圆；越多越接近原来的线条。可以用滑块、− / + 按钮或 ↑ ↓ 键调整。',
+      '从 1 个圆开始逐渐增加，观察形状如何逐步接近。不仅适用于手绘、图像、文字和示例，也适用于<b>视频和 3D</b>，拉普拉斯画法同样可用。',
+      '载入照片或插画后，会自动找出轮廓并变成线条。可以用“傅里叶肖像”试试。修改轮廓灵敏度、线条数量或黑白设置后会<b>立即重新绘制</b>。',
+      '修改设置后会立即重新处理同一张图片。把线条数量设为 1，就会把全部连成一笔画。',
+      '描出文字和<b>表情符号</b>（😀🐱🌸 等）的轮廓，表情符号还会保留眼睛、嘴巴等内部线条。除了系统字体，还可以选择圆体、手写、像素、毛笔等<b>免费字体（Google Fonts）</b>，也可以载入自己的字体（TTF / OTF / WOFF）。修改文字、字体或大小会立即重新绘制。',
+      '<b>拉普拉斯画法也能用于视频。</b>螺旋在后台计算，算好的帧会依次切换。圆组最多可增加到 64 个，较长的轮廓也会被拆分。修改每秒帧数、时长、灵敏度或点数后会自动重新分析。背景默认为“原视频”，并同时播放原声。',
+      '“铺满表面的线”会在模型整个表面均匀撒点，再按远近连成一条线，因此能画出表面本身而不只是切片（“切片数量”控制线的密度）。3D 也可以使用拉普拉斯（会伸缩的椭圆）。',
+      '保存与分享', '点击顶部的“保存与分享”，可以生成分享链接、图片、动画或作品数据。',
+      ['<b>分享链接</b>：图画本身被放进链接里，对方打开时会在自己的屏幕上重新绘制（不会保存到服务器）。可以复制、使用手机的分享菜单，或发布到 X、LINE、Facebook、Bluesky、Reddit 和邮件。',
+       '<b>以图片 / GIF 分享</b>：生成图片或 GIF 并直接交给应用（无法直接分享的设备会保存文件）。'],
+      '圆的数量就是使用的频率分量个数。圆少时形状又圆又模糊；圆越多，棱角和细节越接近原样。最多可以使用 5000 个。',
+      '在“保存与分享”中可以生成分享链接、PNG、透明 PNG、JPEG 图片、WebM 视频、GIF 动画，以及之后可以继续编辑的 JSON 作品数据。',
+      ('运行卡顿怎么办？', '当绘制跟不上时，FouriTre 会自动稍微降低绘制分辨率，让动画保持流畅。减少圆组数量或关闭“霓虹”“残影”等效果也会更轻快。'))

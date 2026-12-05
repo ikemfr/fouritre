@@ -109,7 +109,7 @@
           "name": "¿Qué cambia al añadir más círculos?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 2000."
+            "text": "El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 5000."
           }
         },
         {
@@ -141,7 +141,15 @@
           "name": "¿Puedo guardar mi animación?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Desde Exportar puedes guardar imágenes PNG, PNG transparente y JPEG, un vídeo WebM, un GIF animado y un proyecto JSON que puedes volver a editar más tarde."
+            "text": "«Guardar y compartir» crea un enlace, imágenes PNG, PNG transparente o JPEG, vídeo WebM, animación GIF y datos del proyecto en JSON para editarlos después."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Y si va lento?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Cuando el dibujo no da abasto, FouriTre baja un poco la resolución automáticamente para que el movimiento siga fluido. Usar menos grupos de círculos o quitar efectos como Neón o Estela también ayuda."
           }
         }
       ]
@@ -186,7 +194,7 @@
     <a href="#settings">Ajustes de los círculos</a>
     <a href="#effects">Efectos</a>
     <a href="#edit">Edición</a>
-    <a href="#export">Guardar y exportar</a>
+    <a href="#export">Guardar y compartir</a>
     <a href="#labs">Laboratorios</a>
     <a href="#mobile">En móviles y tabletas</a>
     <a href="#math">Cómo funciona la transformada de Fourier</a>
@@ -222,8 +230,8 @@
       <p>Elige qué convertir en epiciclos en “¿Qué dibujar?”.</p>
       <div class="cards">
         <div class="card"><h3>Dibujar</h3><p>Dibuja libremente con el ratón o el dedo. En la vista Detallado, el “Estabilizador” reduce el temblor y el “Suavizado” redondea el trazo terminado.</p></div>
-        <div class="card"><h3>Imagen</h3><p>Carga una foto o ilustración; sus contornos se detectan automáticamente y se convierten en líneas. Prueba con el retrato de Fourier incluido. En Detallado puedes ajustar el umbral de bordes y el número de líneas.</p></div>
-        <div class="card"><h3>Texto</h3><p>Traza el contorno de texto o emojis. Dibuja cada carácter con su propia cadena de círculos (un grupo de círculos), uno por contorno, o todo en una sola línea. Admite varias líneas y tu propia fuente (TTF / OTF / WOFF).</p></div>
+        <div class="card"><h3>Imagen</h3><p>Carga una foto o dibujo y sus contornos se convierten en líneas. Pruébalo con «Retrato de Fourier». Al cambiar la sensibilidad, el número de líneas o el blanco y negro, <b>se redibuja al instante</b>.</p></div>
+        <div class="card"><h3>Texto</h3><p>Traza el contorno de texto y <b>emojis</b> (😀🐱🌸…); los emojis conservan líneas interiores como ojos y boca. Además de las fuentes del sistema puedes elegir <b>fuentes gratuitas (Google Fonts)</b> —redondeadas, manuscritas, de píxeles, de pincel…— o cargar la tuya (TTF / OTF / WOFF). Al cambiar el texto, la fuente o el tamaño se redibuja al instante.</p></div>
         <div class="card"><h3>Ejemplos</h3><p>Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.</p></div>
         <div class="card"><h3>Vídeo</h3><p>Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.</p></div>
         <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.</p></div>
@@ -233,7 +241,7 @@
       <ul>
         <li>Las imágenes con fondo liso y contornos claros dan los mejores resultados.</li>
         <li>Si salen demasiadas líneas desordenadas, sube el “Umbral de bordes” o baja el “Número de líneas” (vista Detallado).</li>
-        <li>Después de cambiar un ajuste, pulsa “Rehacer con estos ajustes” para procesar de nuevo la misma imagen. Con “Número de líneas: 1” todo se une en un solo trazo.</li>
+        <li>Al cambiar un ajuste, la misma imagen se procesa de nuevo enseguida. «Número de líneas: 1» lo une todo en un solo trazo.</li>
       </ul>
       <h3>Las líneas que no se cierran también valen</h3>
       <p>Una serie de Fourier supone que la forma vuelve a su punto de partida, así que una línea abierta normalmente se uniría con un segmento recto y ondularía ahí (el fenómeno de Gibbs). FouriTre trata la línea abierta como un camino de ida y vuelta y deja de dibujar al final, de modo que la línea abierta aparece tal como la dibujaste.</p>
@@ -244,6 +252,7 @@
       <p>En el modo <b>Vídeo</b>, elige un archivo de vídeo (o pulsa “Vídeo de ejemplo”). Se detecta el contorno de cada fotograma, los contornos se unen en una sola línea y esa línea se transforma con Fourier. Durante la reproducción, cada fotograma lo redibuja una cadena de círculos.</p>
       <p>Puedes <b>cambiar el número de círculos mientras el vídeo se reproduce</b>: con pocos círculos todo se funde en manchas redondeadas; con muchos aparece el movimiento original. La barra inferior permite pausar y buscar.</p>
       <p>El vídeo se divide en partes, cada una dibujada por su <b>propio grupo de círculos</b> (puedes cambiar cuántos). El <b>sonido original suena sincronizado</b>, los colores de las líneas salen de la imagen y el fondo puede seguir los colores del vídeo («ambiente»), mostrar el original tenue o usar el color del tema.</p>
+      <p><b>La base de Laplace también funciona en vídeo.</b> Las espirales se calculan en segundo plano y cada fotograma cambia en cuanto está listo. Hay hasta 64 grupos de círculos y los contornos largos también se dividen. Al cambiar fotogramas por segundo, duración, sensibilidad o puntos, el vídeo se analiza de nuevo automáticamente. El fondo empieza en «Original» y suena el audio original.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce.</figcaption></figure>
       <ul>
         <li>Los vídeos sencillos y con mucho contraste (siluetas, animación, dibujos de línea) dan los resultados más limpios.</li>
@@ -262,14 +271,15 @@
         <li>Formatos: OBJ, STL (binario / ASCII) y GLB. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos como OBJ o STL.</li>
         <li>Las formas redondeadas quedan bien con «Cortes» y las angulosas con «Aristas». Puedes elegir la dirección de los cortes (arriba–abajo, izquierda–derecha, delante–detrás) o una «Retícula» en las tres direcciones. Más grupos dibujan cada parte con su propia cadena de elipses.</li>
         <li>Los modelos se procesan en tu dispositivo y nunca se suben.</li>
+        <li>«Línea que cubre la superficie» reparte puntos por toda la superficie y los une por cercanía en una sola línea, así se ve la superficie y no solo cortes («Cortes» ajusta la densidad). En 3D también puedes usar Laplace (elipses que crecen o se encogen).</li>
       </ul>
     </section>
 
     <section id="settings">
       <h2><small>Settings</small>Ajustes de los círculos</h2>
       <table>
-        <tr><th scope="row">Círculos (1–2000)</th><td>Cuántos componentes de frecuencia se usan. Menos da una forma más simple y redonda; más se acerca al original. Cámbialo con el control, los botones − / + o las teclas ↑ ↓.</td></tr>
-        <tr><th scope="row">Crecer desde 1 círculo</th><td>Empieza con un solo círculo y va añadiendo más, para que veas cómo converge la forma.</td></tr>
+        <tr><th scope="row">Número de círculos (1–5000)</th><td>Cuántas componentes de frecuencia se usan. Con menos, la forma es más simple y redonda; con más, se acerca a la línea original. Usa el deslizador, los botones − / + o las teclas ↑ ↓.</td></tr>
+        <tr><th scope="row">Crecer desde 1 círculo</th><td>Empieza con un círculo y añade más poco a poco para ver cómo converge la forma. Funciona con dibujos, imágenes, texto y plantillas, y también con <b>vídeo y 3D</b>, incluso con la base de Laplace.</td></tr>
         <tr><th scope="row">Método: Fourier / Laplace</th><td><b>Fourier</b> dibuja con círculos de tamaño fijo; <b>Laplace</b> usa «círculos en espiral» que crecen o se encogen al girar. Con Laplace, un gráfico del plano s muestra dónde está cada componente.</td></tr>
         <tr><th scope="row">Grupos de círculos</th><td>Imágenes, texto, vídeo y 3D se dividen en partes, cada una dibujada a la vez por su propia cadena de círculos.</td></tr>
         <tr><th scope="row">Tiempo de dibujo (0,5–30 s)</th><td>Segundos para dibujar una vuelta completa. La velocidad es la misma en pantallas de 60 Hz y de 120 Hz.</td></tr>
@@ -320,9 +330,11 @@
     </section>
 
     <section id="export">
-      <h2><small>Export</small>Guardar y exportar</h2>
-      <p>Pulsa “Exportar” en la cabecera para elegir el formato y el nombre del archivo.</p>
+      <h2><small>Export</small>Guardar y compartir</h2>
+      <p>Abre «Guardar y compartir» en la cabecera para crear un enlace, imágenes, animaciones o datos del proyecto.</p>
       <ul>
+        <li><b>Enlace para compartir</b>: el dibujo va dentro del enlace, así que se vuelve a dibujar en la pantalla de quien lo abre (no se guarda nada en un servidor). Cópialo, usa el menú de compartir del móvil o publícalo en X, LINE, Facebook, Bluesky, Reddit o por correo.</li>
+        <li><b>Compartir imagen / GIF</b>: crea una imagen o un GIF y lo pasa directamente a una app (si el dispositivo no puede, se guarda el archivo).</li>
         <li><b>PNG / JPEG</b>: guarda el lienzo actual como imagen.</li>
         <li><b>PNG (transparente)</b>: una imagen con fondo transparente, útil para edición de vídeo y diseño.</li>
         <li><b>Vídeo (WebM)</b>: graba la animación desde el principio.</li>
@@ -377,11 +389,12 @@
       <h2><small>FAQ</small>Preguntas frecuentes</h2>
       <details open><summary>¿FouriTre es gratis?</summary><p>Sí. No hace falta registrarse ni instalar nada: basta con abrirlo en el navegador.</p></details>
       <details><summary>¿Se suben mis dibujos, imágenes, vídeos o modelos a un servidor?</summary><p>No. La transformada de Fourier, la detección de bordes, el análisis de vídeo, el procesamiento 3D y los Laboratorios se ejecutan en tu navegador, y tus archivos nunca se envían a un servidor.</p></details>
-      <details><summary>¿Qué cambia al añadir más círculos?</summary><p>El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 2000.</p></details>
+      <details><summary>¿Qué cambia al añadir más círculos?</summary><p>El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 5000.</p></details>
       <details><summary>¿En qué se diferencia dibujar con Laplace y con Fourier?</summary><p>Fourier usa solo círculos de tamaño fijo. Con Laplace cada círculo puede crecer o encogerse al girar, así que con el mismo número de círculos se acerca más a la forma original.</p></details>
       <details><summary>¿Qué formatos de vídeo y 3D puedo usar?</summary><p>Cualquier vídeo que tu navegador pueda reproducir (por ejemplo MP4 o WebM). Para modelos 3D: OBJ, STL y GLB (sin compresión Draco).</p></details>
       <details><summary>¿Funciona en el móvil?</summary><p>Sí. Dibuja en el lienzo con el dedo y abre el panel de ajustes con el botón de arriba a la derecha.</p></details>
-      <details><summary>¿Puedo guardar mi animación?</summary><p>Desde Exportar puedes guardar imágenes PNG, PNG transparente y JPEG, un vídeo WebM, un GIF animado y un proyecto JSON que puedes volver a editar más tarde.</p></details>
+      <details><summary>¿Puedo guardar mi animación?</summary><p>«Guardar y compartir» crea un enlace, imágenes PNG, PNG transparente o JPEG, vídeo WebM, animación GIF y datos del proyecto en JSON para editarlos después.</p></details>
+      <details><summary>¿Y si va lento?</summary><p>Cuando el dibujo no da abasto, FouriTre baja un poco la resolución automáticamente para que el movimiento siga fluido. Usar menos grupos de círculos o quitar efectos como Neón o Estela también ayuda.</p></details>
     </section>
 
     <div class="end">

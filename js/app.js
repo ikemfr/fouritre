@@ -1,13 +1,14 @@
 // FouriTre main: 2D epicycle scene, UI, input, export.
 import { TAU, resample, smooth, buildContour, rebuild, spectrum } from './fourier.js';
 import { canny, boundary, trace, group, startTopLeft } from './edges.js';
-import { laplaceFit, evalLap } from './laplace.js';
+import { evalLap, lapFitPath } from './laplace.js';
 import * as I18N from './i18n.js';
+import { pack, unpack, compact, expand, shareFile, snsLinks } from './share.js';
 
 const { T } = I18N;
 const $ = (id) => document.getElementById(id);
 const PAL = ['#f5c451', '#34d399', '#a78bfa', '#60a5fa', '#f87171', '#38bdf8', '#a3e635', '#fb923c', '#e879f9', '#22d3ee', '#facc15', '#4ade80', '#818cf8', '#f472b6', '#2dd4bf'];
-const NMAX = 2000, LAPMAX = 64, LAPN = 256;
+const NMAX = 5000, LAPMAX = 64, LAPN = 256;
 const SWATCH = [['#f5c451', 'cnGold'], ['#ffffff', 'cnWhite'], ['#ff5a6e', 'cnRed'], ['#ff9f43', 'cnOrange'], ['#ffe066', 'cnYellow'], ['#34d399', 'cnGreen'], ['#22d3ee', 'cnCyan'], ['#6d8cff', 'cnBlue'], ['#a78bfa', 'cnViolet'], ['#f472b6', 'cnPink'], ['#8b96b3', 'cnGray'], ['#000000', 'cnBlack']];
 const THEMES = {
   night: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' },
@@ -36,6 +37,7 @@ const S = {
   mir: { ang: 90, pos: 50, axis: true },
   col: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' }, bgStyle: 'grid', gsp: 40,
   tool: null, // 'move' | 'copy' | 'del'
+  splane: true,
 };
 let layers = [], undoStack = [], redoStack = [], clipboard = null, lastImg = null, reveal = null;
 let particles = [], stroke = null, stab = [], dragging = null;
@@ -43,15 +45,21 @@ const scenes = {};
 
 // ---------------------------------------------------------------- canvas
 const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
-let W = 0, H = 0, dp = 1;
+let W = 0, H = 0, dp = 1, quality = 1;
 const fz = document.createElement('canvas'), fzx = fz.getContext('2d');
 const tl = document.createElement('canvas'), tlx = tl.getContext('2d'); // afterimage of the circles
+// Static parts live on their own layers under the main canvas, so a frame only redraws what moves.
+// For pictures and recordings everything is flattened back into the main canvas (flatMode).
+const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+for (const c of [bgc, tl, fz]) { c.className = 'layer'; c.setAttribute('aria-hidden', 'true'); stage.insertBefore(c, cv); }
+let flatMode = false, bgKey = '';
+const setVis = (el, v) => { const d = v ? '' : 'hidden'; if (el.style.visibility !== d) el.style.visibility = d; };
 let fzDirty = true, stars = [];
 function resize() {
-  dp = Math.min(window.devicePixelRatio || 1, 2);
+  dp = Math.max(.75, Math.min(window.devicePixelRatio || 1, 2) * quality);
   W = stage.clientWidth; H = stage.clientHeight;
   cv.width = Math.round(W * dp); cv.height = Math.round(H * dp);
-  fz.width = cv.width; fz.height = cv.height; tl.width = cv.width; tl.height = cv.height;
+  fz.width = cv.width; fz.height = cv.height; tl.width = cv.width; tl.height = cv.height; bgKey = '';
   cx.setTransform(dp, 0, 0, dp, 0, 0); tlx.setTransform(dp, 0, 0, dp, 0, 0);
   fzDirty = true;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -82,7 +90,7 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 const isMobile = () => matchMedia('(max-width: 880px)').matches;
-function closeSheet() { $('ctrl').classList.remove('open'); $('b-panel').setAttribute('aria-expanded', 'false'); }
+function closeSheet() { if (!isMobile()) return; $('ctrl').classList.remove('open'); $('b-panel').setAttribute('aria-expanded', 'false'); }
 function heroVisible(v) { $('hero').classList.toggle('h', !v); }
 const effN = () => (reveal ? Math.round(reveal.n) : S.N);
 
@@ -96,39 +104,56 @@ function prep(c) {
 function make(pts, color) { return prep(buildContour(pts, color)); }
 const lapK = () => Math.min(S.N, LAPMAX);
 const useLap = (c) => S.basis === 'laplace' && c.lp && c.lp.K === lapK();
-/** Fit the Laplace (damped spiral) model for contour c with the current number of terms. */
-function fitLap(c) {
-  const K = lapK();
+/** Samples of contour c for the Laplace (damped spiral) fit, relative to its anchor. */
+function lapSamples(c) {
   let src = c.pts;
   if (c.te < TAU) src = c.pts.concat(c.pts.slice(1, -1).reverse());
   const r = resample(src, LAPN), xs = new Float64Array(LAPN), ys = new Float64Array(LAPN);
   for (let i = 0; i < LAPN; i++) { xs[i] = r[i].x - c.ox; ys[i] = r[i].y - c.oy; }
-  // spectrum of the same samples (cheap) gives the Fourier starting point
-  const re = Float64Array.from(xs), im = Float64Array.from(ys);
-  let mx = 0, my = 0; for (let i = 0; i < LAPN; i++) { mx += xs[i]; my += ys[i]; }
-  mx /= LAPN; my /= LAPN; for (let i = 0; i < LAPN; i++) { xs[i] -= mx; ys[i] -= my; re[i] = xs[i]; im[i] = ys[i]; }
-  const sp = spectrum(re, im);
-  c.lp = { K, fit: laplaceFit(xs, ys, sp, K), mx, my, recM: -1, rec: null };
+  return { xs, ys };
 }
-/** Fit a few contours per frame so big images don't freeze the page. */
+// fitted in a worker (falls back to small slices on this thread)
+let lapW = null, lapNoW = false, lapGen = 0, lapBusy = 0, lapSeq = 0;
+const lapPend = new Map();
+function lapWorker() {
+  if (lapW || lapNoW) return lapW;
+  try {
+    lapW = new Worker(new URL('./lapworker.js', import.meta.url), { type: 'module' });
+    lapW.onmessage = (e) => {
+      lapBusy--;
+      for (const r of e.data.out) {
+        const c = lapPend.get(r.id); lapPend.delete(r.id);
+        if (c && e.data.gen === lapGen && r.K === lapK()) { c.lp = { K: r.K, fit: r.fit, mx: r.mx, my: r.my, recM: -1, rec: null }; c.recN = -1; fzDirty = true; }
+      }
+    };
+    lapW.onerror = () => { lapW = null; lapNoW = true; lapBusy = 0; lapPend.clear(); };
+  } catch (e) { lapNoW = true; }
+  return lapW;
+}
 function lapWork() {
   if (S.basis !== 'laplace' || S.scene !== '2d') return 0;
-  const t0 = performance.now(), K = lapK();
+  const K = lapK(), w = lapWorker(), t0 = performance.now(), pending = new Set(lapPend.values());
   let left = 0;
+  const jobs = [];
   for (const l of layers) for (const c of l) {
     if (c.lp && c.lp.K === K) continue;
-    if (performance.now() - t0 > 12) { left++; continue; }
-    fitLap(c); c.recN = -1; fzDirty = true;
+    left++;
+    if (pending.has(c)) continue;
+    if (w) { if (lapBusy < 2 && jobs.length < 6) { const id = ++lapSeq; lapPend.set(id, c); jobs.push({ id, K, n: LAPN, rounds: 10, ...lapSamples(c) }); } continue; }
+    if (performance.now() - t0 > 12) continue;
+    const { xs, ys } = lapSamples(c), { fit, mx, my } = lapFitPath((i) => [xs[i], ys[i]], LAPN, K, LAPN, 10);
+    c.lp = { K, fit, mx, my, recM: -1, rec: null }; c.recN = -1; fzDirty = true; left--;
   }
+  if (jobs.length) { lapBusy++; w.postMessage({ gen: lapGen, jobs }); }
   return left;
 }
 function recOf(c) {
   if (useLap(c)) {
-    const L = c.lp;
-    if (L.recM !== c.sp.M) {
-      const r = evalLap(L.fit, c.sp.M, L.K);
+    const L = c.lp, k = Math.min(effN(), L.K);
+    if (L.recM !== c.sp.M || L.recK !== k) {
+      const r = evalLap(L.fit, c.sp.M, k);
       for (let m = 0; m < c.sp.M; m++) { r[2 * m] += L.mx; r[2 * m + 1] += L.my; }
-      L.rec = r; L.recM = c.sp.M;
+      L.rec = r; L.recM = c.sp.M; L.recK = k;
     }
     c.rec = L.rec; c.recN = -2;
     return c.rec;
@@ -163,11 +188,21 @@ function restartAll() {
 
 // ---------------------------------------------------------------- rendering
 function drawBg(ctx, w, h, opts = {}) {
+  if (ctx === cx && !flatMode && opts.bg !== false) {
+    ctx.clearRect(0, 0, w, h);
+    const key = [W, H, dp, S.col.bg, S.col.gr, S.bgStyle, S.gsp].join();
+    if (key !== bgKey) { bgKey = key; bgc.width = cv.width; bgc.height = cv.height; bgx.setTransform(dp, 0, 0, dp, 0, 0); paintBg(bgx, W, H, {}); }
+    if (S.fx.stars) drawStars(ctx);
+    return;
+  }
+  paintBg(ctx, w, h, opts);
+  if (S.fx.stars) drawStars(ctx);
+}
+function paintBg(ctx, w, h, opts) {
   if (opts.bg !== false) {
     if (alphaOf(S.col.bg) < 1) ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = S.col.bg; ctx.fillRect(0, 0, w, h);
   } else ctx.clearRect(0, 0, w, h);
-  if (S.fx.stars) drawStars(ctx);
   if (S.bgStyle === 'none' || opts.bg === false) return;
   const g = S.gsp;
   if (S.bgStyle === 'grid') {
@@ -281,7 +316,7 @@ function rebuildFz() {
 function drawEpi(ctx, c, t, n) {
   const sp = c.sp, X = c.ox + c.dx, Y = c.oy + c.dy;
   const lap = useLap(c), L = c.lp;
-  n = lap ? L.K : Math.min(n, sp.M);
+  n = lap ? Math.min(n, L.K) : Math.min(n, sp.M);
   const nDraw = S.fx.circles ? Math.min(n, layersCount > 12 ? 80 : 500) : 0;
   const cc = rgb(S.col.ci), ca = cc[3], B = 4;
   const circ = [], arms = [], trail = S.fx.trail ? new Path2D() : null;
@@ -356,15 +391,21 @@ function drawMirAxis(ctx) {
   ctx.beginPath(); ctx.moveTo(ax - Math.cos(a) * L, ay - Math.sin(a) * L); ctx.lineTo(ax + Math.cos(a) * L, ay + Math.sin(a) * L); ctx.stroke(); ctx.restore();
 }
 let lapLeft = 0;
+/** "Start from one": the number of terms grows 1 → N on a log scale (all scenes). */
+function stepReveal(fdt) {
+  if (!reveal || !S.playing) return;
+  reveal.t += fdt;
+  const p = Math.min(1, reveal.t / reveal.T);
+  const n = Math.max(1, Math.round(Math.pow(reveal.to, p)));
+  if (n !== Math.round(reveal.n)) { reveal.n = n; $('o-nc').value = n; }
+  if (p >= 1) {
+    reveal = null; outN();
+    if (S.scene === '2d') { for (const l of layers) for (const c of l) { c.done = true; } fzDirty = true; }
+    else { const sc = scenes[S.scene]; if (sc && sc.revealEnd) sc.revealEnd(); }
+  }
+}
 function step2D(fdt) {
   lapLeft = lapWork();
-  if (reveal && S.playing) {
-    reveal.t += fdt;
-    const p = Math.min(1, reveal.t / reveal.T);
-    const n = Math.max(1, Math.round(Math.pow(reveal.to, p)));
-    if (n !== Math.round(reveal.n)) { reveal.n = n; $('o-nc').value = n; }
-    if (p >= 1) { reveal = null; for (const l of layers) for (const c of l) { c.done = true; } fzDirty = true; outN(); }
-  }
   let maxM = 1; layersCount = 0;
   for (const l of layers) for (const c of l) { if (c.sp.M > maxM) maxM = c.sp.M; layersCount++; }
   if (!S.playing) return;
@@ -391,14 +432,15 @@ function step2D(fdt) {
   }
 }
 function draw2D(ctx, opts = {}) {
+  const flat = ctx !== cx || flatMode;
   drawBg(ctx, W, H, opts);
   drawMirAxis(ctx);
   if (S.fx.trail) {
     if (S.playing && ctx === cx) { tlx.save(); tlx.setTransform(1, 0, 0, 1, 0, 0); tlx.globalCompositeOperation = 'destination-out'; tlx.fillStyle = 'rgba(0,0,0,.06)'; tlx.fillRect(0, 0, tl.width, tl.height); tlx.restore(); }
-    ctx.drawImage(tl, 0, 0, W, H);
+    if (flat) ctx.drawImage(tl, 0, 0, W, H);
   }
   if (fzDirty) rebuildFz();
-  ctx.drawImage(fz, 0, 0, W, H);
+  if (flat) ctx.drawImage(fz, 0, 0, W, H);
   const n = effN();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const l of layers) for (const c of l) {
@@ -420,7 +462,7 @@ function draw2D(ctx, opts = {}) {
     ctx.beginPath(); ctx.arc(tip0[0], tip0[1], 3, 0, TAU); ctx.fillStyle = c.color; ctx.fill();
     if (S.fx.spark && S.playing && Math.random() < .35) particles.push({ x: tip0[0], y: tip0[1], vx: (Math.random() - .5) * 2.2, vy: (Math.random() - .5) * 2.2, life: 1, color: S.fx.rain ? `hsl(${Math.random() * 360},90%,65%)` : c.color });
   }
-  if (S.basis === 'laplace' && opts.bg !== false && layers.length) drawSPlane(ctx);
+  if (S.basis === 'laplace' && S.splane && opts.bg !== false && layers.length) drawSPlane(ctx);
   if (stroke && stroke.length > 1) {
     ctx.beginPath(); ctx.moveTo(stroke[0].x, stroke[0].y);
     for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
@@ -447,13 +489,33 @@ function frame(ts) {
   const fdt = lastT ? Math.min((ts - lastT) / 1000, .1) : 1 / 60;
   lastT = ts;
   const sc = scenes[S.scene];
+  setVis(bgc, !flatMode); setVis(fz, !flatMode && S.scene === '2d'); setVis(tl, !flatMode && S.scene === '2d' && S.fx.trail);
+  stepReveal(fdt);
   if (S.scene === '2d') { step2D(fdt); draw2D(cx); }
   else if (sc) sc.draw(cx, fdt);
   else drawBg(cx, W, H);
   drawParticles(cx, fdt);
   if (capture) capture.tick(fdt);
   if ((statusT += fdt) > .25) { statusT = 0; updStatus(); }
+  adapt(fdt);
   requestAnimationFrame(frame);
+}
+// Adaptive resolution: when frames get slow, render fewer pixels (and go back up when there is room).
+let ema = 1 / 60, slowF = 0, fastF = 0, upAt = -1e9, noUp = false;
+function adapt(fdt) {
+  if (capture || flatMode || document.hidden || fdt >= .1) return;
+  ema += (fdt - ema) * .05;
+  const now = performance.now();
+  if (ema > 1 / 40) {
+    fastF = 0;
+    if (++slowF > 90 && quality > .5) {
+      if (now - upAt < 8000) noUp = true; // going up made it slow again: stay here
+      quality = quality > .8 ? .75 : .5; slowF = 0; ema = 1 / 60; resize();
+    }
+  } else {
+    slowF = Math.max(0, slowF - 1);
+    if (quality < 1 && !noUp && ema < 1 / 50 && ++fastF > 900) { quality = quality < .6 ? .75 : 1; fastF = 0; upAt = now; resize(); }
+  }
 }
 
 function updStatus() {
@@ -494,13 +556,18 @@ cv.addEventListener('pointerdown', (e) => {
   const p = pos(e);
   if (S.tool) {
     const i = hitLayer(p);
+    // pressing on empty space leaves the tool and starts a normal stroke, so drawing never gets "stuck"
+    if (i < 0 && S.tool !== 'copy') { setTool(null); toast(T('toolOff')); }
+    else {
     if (S.tool === 'move' && i >= 0) { pushUndo(); dragging = { i, x: p.x, y: p.y }; cv.style.cursor = 'grabbing'; }
     else if (S.tool === 'del' && i >= 0) { pushUndo(); layers.splice(i, 1); afterChange(); toast(T('deleted')); }
     else if (S.tool === 'copy' && i >= 0) {
       clipboard = layers[i].map(c => ({ pts: c.pts, color: c.color, dx: c.dx, dy: c.dy }));
       $('b-paste').disabled = false; setTool(null); toast(T('copied'));
     }
+    if (S.tool === 'del' && !layers.length) setTool(null);
     return;
+    }
   }
   heroVisible(false);
   stab = [p]; stroke = [p];
@@ -540,10 +607,10 @@ cv.addEventListener('wheel', (e) => { const sc = scenes[S.scene]; if (sc && sc.w
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 function cursorFor() { return S.scene === '3d' ? 'grab' : S.tool === 'move' ? 'grab' : S.tool === 'del' ? 'not-allowed' : S.tool === 'copy' ? 'copy' : 'crosshair'; }
 function setTool(t) {
-  S.tool = S.tool === t ? null : t;
+  S.tool = t && S.tool !== t ? t : null;
   for (const [id, k] of [['b-move', 'move'], ['b-copy', 'copy'], ['b-del', 'del']]) $(id).setAttribute('aria-pressed', String(S.tool === k));
   cv.style.cursor = cursorFor();
-  if (S.tool === 'copy') toast(T('tapShape'));
+  if (S.tool) toast(T({ copy: 'tapShape', move: 'moveHint', del: 'delHint' }[S.tool]));
 }
 function paste() {
   if (!clipboard) return;
@@ -601,8 +668,16 @@ function imageToLayer(canvas, offX, offY, opts) {
     const q = smooth(resample(p, Math.min(p.length, 1000)), 2).map(pt => ({ x: pt.x + offX, y: pt.y + offY }));
     return make(q, opts.colorful ? PAL[i % PAL.length] : S.col.tr);
   }).filter(c => c.pts.length > 2);
-  addLayer(cons);
-  return true;
+  return putLayer(cons, opts.replace);
+}
+/** Add a layer, or swap it in place of an earlier one (live re-detection when a setting changes). */
+function putLayer(cons, old) {
+  if (!cons.length) return false;
+  const i = old ? layers.indexOf(old) : -1;
+  if (i < 0) { addLayer(cons, true); return cons; }
+  if (S.scene !== '2d') selectMode('draw');
+  pushUndo(); layers[i] = cons; afterChange();
+  return cons;
 }
 function procImg(img, thr) {
   const mw = Math.min(W - 24, 640), mh = Math.min(H - 90, 520), sc = Math.min(mw / img.width, mh / img.height, 2.5); // small images are enlarged so they fill the canvas
@@ -610,27 +685,63 @@ function procImg(img, thr) {
   const oc = document.createElement('canvas'); oc.width = iw; oc.height = ih;
   const o = oc.getContext('2d', { willReadFrequently: true });
   o.fillStyle = '#fff'; o.fillRect(0, 0, iw, ih); o.drawImage(img, 0, 0, iw, ih);
-  lastImg = { canvas: oc, offX: (W - iw) / 2, offY: (H - ih) / 2 - 20, thr };
+  lastImg = { canvas: oc, offX: (W - iw) / 2, offY: (H - ih) / 2 - 20, thr, layer: null };
   $('b-redet').disabled = false;
   detect();
+  if (isMobile()) closeSheet();
 }
 function detect() {
   if (!lastImg) return;
-  imageToLayer(lastImg.canvas, lastImg.offX, lastImg.offY, { thr: lastImg.thr || S.img.thr, k: S.img.k, colorful: !S.img.mono });
+  const r = imageToLayer(lastImg.canvas, lastImg.offX, lastImg.offY, { thr: lastImg.thr || S.img.thr, k: S.img.k, colorful: !S.img.mono, replace: lastImg.layer });
+  if (r) lastImg.layer = r;
 }
+// settings changed after an image was converted: redo it (debounced so a slider drag runs once)
+let liveT = 0;
+function live(fn, ms = 200) { clearTimeout(liveT); liveT = setTimeout(fn, ms); }
 function loadImage(src, then) {
   const img = new Image();
   img.onload = () => then(img);
   img.onerror = () => toast(T('errImg'));
   img.src = src;
 }
-function textToEpi() {
+// ---- text: any font (built-in, free web fonts, or your own file) and emoji
+const GFONTS = ['Zen Maru Gothic', 'M PLUS Rounded 1c', 'Kosugi Maru', 'Yusei Magic', 'Klee One', 'Hachi Maru Pop', 'DotGothic16', 'Dela Gothic One', 'Reggae One', 'RocknRoll One', 'Train One', 'Kaisei Decol', 'Shippori Mincho', 'Noto Serif JP', 'ZCOOL KuaiLe', 'Ma Shan Zheng', 'Pacifico', 'Lobster', 'Caveat', 'Permanent Marker', 'Great Vibes', 'Bangers', 'Righteous', 'Fredoka', 'Press Start 2P', 'Bungee'];
+const gfReady = new Set();
+async function loadWebFont(font, txt) {
+  const fam = (font.match(/^'([^']+)'$/) || [])[1];
+  if (!fam || !GFONTS.includes(fam)) return;
+  if (!gfReady.has(fam)) {
+    // the whole family is requested (never the typed text); the browser then fetches only the glyph ranges it needs
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + fam.replace(/ /g, '+') + '&display=block';
+    await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); setTimeout(r, 6000); });
+    gfReady.add(fam);
+  }
+  try { await Promise.race([document.fonts.load(`80px "${fam}"`, txt), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* fall back to the default font */ }
+}
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const graphemes = (l) => (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(l)].map(x => x.segment) : [...l];
+/** Outlines of what `paint` draws: emoji keep their inner lines (edges of the colour picture), letters their outline. */
+function glyphPaths(paint, sz, emoji) {
+  const g = document.createElement('canvas'); g.width = sz; g.height = sz;
+  const x = g.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = emoji ? '#fff' : '#000'; x.fillRect(0, 0, sz, sz); x.fillStyle = emoji ? '#000' : '#fff';
+  paint(x);
+  const d = x.getImageData(0, 0, sz, sz).data;
+  return emoji ? trace(canny(d, sz, sz, 70), sz, sz, 4) : trace(boundary(d, sz, sz, 128), sz, sz, 8);
+}
+let lastTxt = null, txtBusy = 0;
+async function textToEpi(replace) {
   const txt = $('txtIn').value; if (!txt.trim()) return;
+  const my = ++txtBusy;
   const font = $('selFont').value, lines = txt.split('\n');
+  await loadWebFont(font, txt.replace(/\s/g, ''));
+  if (my !== txtBusy) return;
   const sz = Math.max(Math.min(W, H - 60) - 30, 200);
   const oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
   const o = oc.getContext('2d', { willReadFrequently: true });
-  o.fillStyle = '#000'; o.fillRect(0, 0, sz, sz); o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+  const hasEmoji = EMOJI.test(txt);
+  o.fillStyle = hasEmoji ? '#fff' : '#000'; o.fillRect(0, 0, sz, sz); o.fillStyle = hasEmoji ? '#000' : '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
   let fs = S.txt.sz * Math.min(1.6, sz / 420);
   o.font = `${fs}px ${font}`;
   let mw = 0; for (const l of lines) mw = Math.max(mw, o.measureText(l).width);
@@ -639,32 +750,35 @@ function textToEpi() {
   o.font = `${fs}px ${font}`;
   const lh = fs * 1.2, y0 = sz / 2 - lines.length * lh / 2 + lh / 2;
   lines.forEach((l, i) => o.fillText(l, sz / 2, y0 + i * lh));
-  const offX = (W - sz) / 2, offY = (H - sz) / 2 - 20;
-  if (S.txt.grp !== 'char') { imageToLayer(oc, offX, offY, { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one' }); return; }
-  // one circle group per character: trace each glyph on its own so close letters never merge
+  const offX = (W - sz) / 2, offY = (H - sz) / 2 - 20, old = replace ? lastTxt : null;
+  if (S.txt.grp !== 'char') {
+    const r = imageToLayer(oc, offX, offY, hasEmoji ? { thr: 70, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old } : { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old });
+    if (r) lastTxt = r;
+    return;
+  }
+  // one circle group per character (an emoji may give a few: its outline plus inner lines)
   const cons = [];
+  const add = (p) => {
+    const q = smooth(resample(startTopLeft(p), Math.min(p.length, 1000)), 2).map(pt => ({ x: pt.x + offX, y: pt.y + offY }));
+    if (q.length > 2) cons.push(make(q, PAL[cons.length % PAL.length]));
+  };
   lines.forEach((l, li) => {
-    const chars = [...l], lw = o.measureText(l).width;
+    o.textAlign = 'left';
+    const chars = graphemes(l), lw = o.measureText(l).width;
     let x = sz / 2 - lw / 2;
     for (const ch of chars) {
       const cw = o.measureText(ch).width;
       if (ch.trim()) {
-        const g = document.createElement('canvas'); g.width = sz; g.height = sz;
-        const gx = g.getContext('2d', { willReadFrequently: true });
-        gx.fillStyle = '#000'; gx.fillRect(0, 0, sz, sz); gx.fillStyle = '#fff'; gx.textAlign = 'left'; gx.textBaseline = 'middle'; gx.font = o.font;
-        gx.fillText(ch, x, y0 + li * lh);
-        const ps = trace(boundary(gx.getImageData(0, 0, sz, sz).data, sz, sz, 128), sz, sz, 8);
-        if (ps.length) {
-          const p = startTopLeft(group(ps, 1)[0]);
-          const q = smooth(resample(p, Math.min(p.length, 1000)), 2).map(pt => ({ x: pt.x + offX, y: pt.y + offY }));
-          if (q.length > 2) cons.push(make(q, PAL[cons.length % PAL.length]));
-        }
+        const emo = EMOJI.test(ch), x0 = x;
+        const ps = glyphPaths(gx => { gx.textAlign = 'left'; gx.textBaseline = 'middle'; gx.font = o.font; gx.fillText(ch, x0, y0 + li * lh); }, sz, emo);
+        if (ps.length) for (const p of group(ps, emo ? Math.min(4, ps.length) : 1)) add(p);
       }
       x += cw;
     }
   });
   if (!cons.length) { toast(T('noEdges')); return; }
-  addLayer(cons);
+  const r = putLayer(cons, old);
+  if (r) lastTxt = r;
 }
 function fontShape(ch, font, scale) {
   const sz = 220, oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
@@ -752,7 +866,7 @@ async function selectMode(m, focus) {
       try { const sc = await loadScene(want); if (S.scene === want) { sc.activate(); sc.setN(S.N); } }
       catch (err) { console.error(err); toast(T('errFile')); }
     } else heroVisible(!layers.length);
-    $('b-reveal').disabled = want !== '2d' || S.basis === 'laplace';
+    reveal = null; outN();
     cv.style.cursor = cursorFor();
     updStatus();
   }
@@ -762,9 +876,18 @@ const api = {
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
   drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
   active: (id) => S.scene === id,
+  effN, get revealing() { return !!reveal; }, LAPMAX,
 };
 
 // ---------------------------------------------------------------- export
+/** One flattened frame of the current scene as an image file. */
+function snapshot(cb, type = 'image/png') {
+  flatMode = true;
+  const sc = scenes[S.scene];
+  if (S.scene === '2d') draw2D(cx); else if (sc) sc.draw(cx, 0); else drawBg(cx, W, H);
+  cv.toBlob(cb, type, .93);
+  flatMode = false;
+}
 function pickMime() {
   for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
   return null;
@@ -774,11 +897,12 @@ function animSeconds() {
   if (S.scene !== '2d' && sc && sc.seconds) return sc.seconds();
   return S.dur + 1;
 }
-function exportAs(fmt) {
-  const name = ($('expName').value.trim() || 'fouritre').replace(/[\\/:*?"<>|]/g, '_');
+const fileName = () => ($('expName').value.trim() || 'fouritre').replace(/[\\/:*?"<>|]/g, '_');
+function exportAs(fmt, then) {
+  const name = fileName();
   $('dlgExport').close();
   if (fmt === 'json') return saveProject(name);
-  if (fmt === 'png' || fmt === 'jpeg') { cv.toBlob(b => { download(b, name + (fmt === 'png' ? '.png' : '.jpg')); toast(T('saved'), true); }, fmt === 'png' ? 'image/png' : 'image/jpeg', .93); return; }
+  if (fmt === 'png' || fmt === 'jpeg') { snapshot(b => { download(b, name + (fmt === 'png' ? '.png' : '.jpg')); toast(T('saved'), true); }, fmt === 'png' ? 'image/png' : 'image/jpeg'); return; }
   if (fmt === 'png-t') {
     const tc = document.createElement('canvas'); tc.width = cv.width; tc.height = cv.height;
     const t = tc.getContext('2d'); t.setTransform(dp, 0, 0, dp, 0, 0);
@@ -793,8 +917,9 @@ function exportAs(fmt) {
     const mime = pickMime();
     if (!mime || !cv.captureStream) { $('rec').hidden = true; toast(T('noRec')); return; }
     const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 8e6 }), chunks = [];
+    flatMode = true;
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    rec.onstop = () => { $('rec').hidden = true; download(new Blob(chunks, { type: mime }), name + (mime.includes('mp4') ? '.mp4' : '.webm')); toast(T('saved'), true); };
+    rec.onstop = () => { flatMode = false; $('rec').hidden = true; download(new Blob(chunks, { type: mime }), name + (mime.includes('mp4') ? '.mp4' : '.webm')); toast(T('saved'), true); };
     rec.start();
     setTimeout(() => rec.stop(), secs * 1000);
     return;
@@ -804,32 +929,42 @@ function exportAs(fmt) {
       const sc = Math.min(1, 520 / W), gw = Math.round(W * sc), gh = Math.round(H * sc);
       const g = new GifRecorder(gw, gh), fps = 15;
       let acc = 0, el = 0;
+      flatMode = true;
       capture = {
         tick(fdt) {
           el += fdt; acc += fdt;
           if (acc >= 1 / fps || g.frames.length === 0) { acc = 0; g.add(cv); }
           if (el >= Math.min(secs, 20)) {
-            capture = null; $('rec').hidden = true;
-            g.encode(1000 / fps, (p) => toast(T('encoding', { p: Math.round(p * 100) }))).then(b => { download(b, name + '.gif'); toast(T('saved'), true); });
+            capture = null; flatMode = false; $('rec').hidden = true;
+            g.encode(1000 / fps, (p) => toast(T('encoding', { p: Math.round(p * 100) }))).then(b => { if (then) then(b, name + '.gif'); else { download(b, name + '.gif'); toast(T('saved'), true); } });
           }
         },
       };
     });
   }
 }
+const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis });
 function saveProject(name) {
   const data = {
-    v: 6, app: 'FouriTre',
+    v: 7, app: 'FouriTre', w: Math.round(W), h: Math.round(H),
     layers: layers.map(l => ({ cons: l.map(c => ({ pts: c.pts.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })), color: c.color, dx: c.dx, dy: c.dy })) })),
-    settings: { N: S.N, dur: S.dur, lw: S.lw, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis },
+    settings: settingsData(),
   };
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), name + '.json');
   toast(T('saved'), true);
 }
 function loadProject(text) {
   let d;
-  try { d = JSON.parse(text); } catch (e) { toast(T('invalid')); return; }
+  try { d = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { toast(T('invalid')); return; }
   if (!d || !Array.isArray(d.layers)) { toast(T('invalid')); return; }
+  if (d.w > 0 && d.h > 0) {
+    // made on a screen of another size: scale to fit and centre
+    const k = Math.min(W / d.w, H / d.h), ox = W / 2 - d.w * k / 2, oy = H / 2 - d.h * k / 2;
+    for (const l of d.layers) for (const c of l.cons || []) {
+      if (Array.isArray(c.pts)) c.pts = c.pts.map(p => ({ x: ox + (+p.x || 0) * k, y: oy + (+p.y || 0) * k }));
+      c.dx = (+c.dx || 0) * k; c.dy = (+c.dy || 0) * k;
+    }
+  }
   const st = d.settings || {};
   if (st.N || st.mc) setN(st.N || st.mc);
   if (st.dur) setRange('r-dt', S.dur = st.dur);
@@ -880,10 +1015,14 @@ $('r-nc').setAttribute('aria-valuetext', '');
 $('nMinus').onclick = () => setN(Math.floor(S.N / 1.25));
 $('nPlus').onclick = () => setN(Math.ceil(S.N * 1.25 + .5));
 $('b-reveal').onclick = () => {
-  if (!layers.length || S.scene !== '2d' || S.basis === 'laplace') return;
-  reveal = { n: 1, t: 0, T: Math.min(7, 2.5 + Math.log2(S.N)), to: S.N };
-  for (const l of layers) for (const c of l) { c.done = false; c.tm = 0; }
-  fzDirty = true; announced = true; if (!S.playing) setPlaying(true);
+  const sc = scenes[S.scene];
+  if (S.scene === '2d' ? !layers.length : !sc || (sc.canReveal && !sc.canReveal())) { toast(T('revealEmpty')); return; }
+  const to = S.basis === 'laplace' ? Math.min(S.N, LAPMAX) : S.N;
+  reveal = { n: 1, t: 0, T: Math.min(8, 2.5 + Math.log2(to) * .9), to };
+  if (S.scene === '2d') { for (const l of layers) for (const c of l) { c.done = false; c.tm = 0; } fzDirty = true; announced = true; }
+  else if (sc.revealStart) sc.revealStart();
+  $('o-nc').value = 1;
+  if (!S.playing) setPlaying(true);
   if (isMobile()) closeSheet();
 };
 // ---- colours: target (line / circles / background / grid), one-click swatches, fine picker, opacity, themes
@@ -925,11 +1064,11 @@ function setBasis(b) {
   document.querySelectorAll('#basisSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === b)));
   $('h-basis').dataset.i = b === 'laplace' ? 'hBasisL' : 'hBasis'; $('h-basis').textContent = T($('h-basis').dataset.i);
   reveal = null; fzDirty = true; for (const l of layers) for (const c of l) c.recN = -1;
-  $('b-reveal').disabled = b === 'laplace' || S.scene !== '2d';
-  if (b === 'laplace' && S.scene !== '2d') toast(T('lapOnly2d'));
+  $('b-splane').hidden = b !== 'laplace';
+  const sc = scenes[S.scene]; if (sc && sc.setN) sc.setN(S.N);
 }
 document.querySelectorAll('#basisSeg button').forEach(b => { b.onclick = () => setBasis(b.dataset.v); });
-document.querySelectorAll('#txtGrp button').forEach(b => { b.onclick = () => { S.txt.grp = b.dataset.v; document.querySelectorAll('#txtGrp button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; });
+document.querySelectorAll('#txtGrp button').forEach(b => { b.onclick = () => { S.txt.grp = b.dataset.v; document.querySelectorAll('#txtGrp button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); txtLive(); }; });
 document.querySelectorAll('[data-fx]').forEach(b => { b.onclick = () => setFx(b.dataset.fx, !S.fx[b.dataset.fx]); });
 $('b-axis').onclick = () => { S.mir.axis = !S.mir.axis; $('b-axis').setAttribute('aria-pressed', String(S.mir.axis)); };
 
@@ -949,9 +1088,13 @@ modeTabs.forEach((b, i) => {
 $('b-img').onclick = () => $('f-img').click();
 $('f-img').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f); loadImage(u, (img) => { procImg(img); URL.revokeObjectURL(u); }); };
 $('b-fourier').onclick = () => preset('fourier');
-$('b-redet').onclick = () => { if (!lastImg) return; if (layers.length) { layers.pop(); } detect(); };
-$('b-mono').onclick = () => { S.img.mono = !S.img.mono; $('b-mono').setAttribute('aria-pressed', String(S.img.mono)); };
-$('b-txtGo').onclick = textToEpi;
+$('b-redet').onclick = detect;
+$('b-mono').onclick = () => { S.img.mono = !S.img.mono; $('b-mono').setAttribute('aria-pressed', String(S.img.mono)); if (lastImg) live(detect); };
+for (const id of ['r-th', 'r-cn']) $(id).addEventListener('change', () => { if (lastImg) live(detect); });
+const txtLive = () => { if (lastTxt && layers.includes(lastTxt)) live(() => textToEpi(true)); };
+$('r-tsz').addEventListener('change', txtLive); $('txtIn').addEventListener('input', () => { if (lastTxt && layers.includes(lastTxt) && $('txtIn').value.trim()) live(() => textToEpi(true), 700); }); $('selFont').addEventListener('change', txtLive);
+$('b-txtGo').onclick = async () => { await textToEpi(false); if (isMobile()) closeSheet(); };
+$('selFont').insertAdjacentHTML('beforeend', '<optgroup data-i-label="webFonts">' + GFONTS.map(f => `<option value="'${f}'">${f}</option>`).join('') + '</optgroup>');
 $('b-font').onclick = () => $('f-font').click();
 $('f-font').onchange = (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -989,8 +1132,68 @@ function toggleEdu(v) {
 $('b-edu').onclick = () => toggleEdu();
 $('eduX').onclick = () => { toggleEdu(false); $('b-edu').focus(); };
 $('b-edit').onclick = () => { const o = $('edbar').classList.toggle('open'); $('b-edit').setAttribute('aria-expanded', String(o)); };
-$('b-panel').onclick = () => { const o = $('ctrl').classList.toggle('open'); $('b-panel').setAttribute('aria-expanded', String(o)); };
-$('b-export').onclick = () => $('dlgExport').showModal();
+// settings panel: a bottom sheet on phones, a side panel that can be hidden on wider screens
+function syncPanel() { $('b-panel').setAttribute('aria-expanded', String(isMobile() ? $('ctrl').classList.contains('open') : !document.body.classList.contains('nopanel'))); }
+$('b-panel').onclick = () => {
+  if (isMobile()) $('ctrl').classList.toggle('open');
+  else { const hide = !document.body.classList.contains('nopanel'); document.body.classList.toggle('nopanel', hide); store.set('fouritre-panel', hide ? 'off' : 'on'); toast(T(hide ? 'panelHidden' : 'panelShown')); }
+  syncPanel();
+};
+if (store.get('fouritre-panel') === 'off') document.body.classList.add('nopanel');
+matchMedia('(max-width: 880px)').addEventListener('change', syncPanel);
+syncPanel();
+$('b-splane').onclick = () => { S.splane = !S.splane; $('b-splane').setAttribute('aria-pressed', String(S.splane)); $('b-splane').classList.toggle('on', S.splane); };
+$('b-export').onclick = () => { $('dlgExport').showModal(); prepShare(); };
+// ---- share
+let shareUrl = location.origin + location.pathname;
+async function makeLink() {
+  const base = location.origin + location.pathname;
+  if (S.scene !== '2d') return base + '?mode=' + S.scene;
+  if (!layers.length) return base;
+  const data = { w: Math.round(W), h: Math.round(H), s: settingsData(), L: compact(layers.map(l => ({ cons: l }))) };
+  return base + '#d=' + await pack(data);
+}
+async function prepShare() {
+  $('shUrl').value = '…';
+  try { shareUrl = await makeLink(); } catch (e) { shareUrl = location.origin + location.pathname; }
+  $('shUrl').value = shareUrl;
+  const L = snsLinks(shareUrl, T('shText'));
+  for (const k of ['x', 'line', 'fb', 'bsky', 'reddit', 'mail']) $('sh-' + k).href = L[k];
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const i = $('shUrl'); i.focus(); i.select();
+    try { return document.execCommand('copy'); } catch (e2) { return false; }
+  }
+}
+$('shCopy').onclick = async () => { toast(T(await copyText(shareUrl) ? 'shCopied' : 'shCopyFail'), true); };
+$('shUrl').addEventListener('focus', (e) => e.target.select());
+const shareBlob = async (b, name) => {
+  const r = await shareFile(b, name, T('shText') + ' ' + shareUrl, shareUrl, download);
+  if (r === 'saved') toast(T('shSaved'), true);
+};
+document.querySelectorAll('[data-sh]').forEach(b => {
+  b.onclick = async () => {
+    const k = b.dataset.sh;
+    if (k === 'native') {
+      if (navigator.share) { try { await navigator.share({ title: 'FouriTre', text: T('shText'), url: shareUrl }); } catch (e) { /* closed */ } }
+      else toast(T(await copyText(shareUrl) ? 'shCopied' : 'shCopyFail'), true);
+      return;
+    }
+    if (k === 'png') { $('dlgExport').close(); snapshot(bl => shareBlob(bl, fileName() + '.png')); return; }
+    if (k === 'gif') exportAs('gif', shareBlob);
+  };
+});
+async function openShared() {
+  const m = location.hash.match(/^#d=([\w-]+)$/);
+  if (!m) return;
+  try {
+    const d = await unpack(m[1]);
+    loadProject({ w: d.w, h: d.h, settings: d.s || {}, layers: expand(d.L || []) });
+    heroVisible(false);
+    toast(T('shOpened'), true);
+  } catch (e) { console.error(e); toast(T('invalid')); }
+}
 document.querySelectorAll('[data-exp]').forEach(b => { b.onclick = () => exportAs(b.dataset.exp); });
 $('b-about').onclick = $('brand').onclick = () => $('dlgAbout').showModal();
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
@@ -1039,5 +1242,6 @@ heroVisible(true);
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.dur = 8, setRange('r-dt', 8);
 const q = new URLSearchParams(location.search).get('mode');
 if (['image', 'text', 'preset', 'video', '3d'].includes(q)) selectMode(q);
+openShared();
 requestAnimationFrame(frame);
 window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol };

@@ -109,7 +109,7 @@
           "name": "What changes when I add more circles?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 2000."
+            "text": "The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 5000."
           }
         },
         {
@@ -141,7 +141,15 @@
           "name": "Can I save my animation?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "From Export you can save PNG, transparent PNG and JPEG images, a WebM video, an animated GIF, and a JSON project you can edit again later."
+            "text": "“Save & share” makes a share link, PNG, transparent PNG or JPEG images, WebM video, GIF animation, and JSON project data you can edit again later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if it runs slowly?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When drawing can’t keep up, FouriTre automatically lowers the rendering resolution a little to keep the motion smooth. Fewer circle groups or turning off effects such as Neon and Afterimage also help."
           }
         }
       ]
@@ -186,7 +194,7 @@
     <a href="#settings">Circle settings</a>
     <a href="#effects">Effects</a>
     <a href="#edit">Editing</a>
-    <a href="#export">Saving and exporting</a>
+    <a href="#export">Saving and sharing</a>
     <a href="#labs">Labs</a>
     <a href="#mobile">On phones and tablets</a>
     <a href="#math">How the Fourier transform works</a>
@@ -222,8 +230,8 @@
       <p>Choose what to turn into epicycles under “What to draw?”.</p>
       <div class="cards">
         <div class="card"><h3>Draw</h3><p>Draw freely with the mouse or a finger. In Detailed view, “Stabilizer” reduces shaky lines and “Smoothing” rounds off the finished stroke.</p></div>
-        <div class="card"><h3>Image</h3><p>Load a photo or illustration; its outlines are detected automatically and turned into lines. Try the built-in Fourier portrait. In Detailed view you can set the edge threshold and the number of lines.</p></div>
-        <div class="card"><h3>Text</h3><p>Trace the outline of text or emoji. Draw each character with its own chain of circles (a circle group), one per outline, or join everything into one line. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).</p></div>
+        <div class="card"><h3>Image</h3><p>Load a photo or drawing and its outlines are found and turned into lines. Try it with “Portrait of Fourier”. Changing the outline sensitivity, the number of lines or black-and-white <b>redraws it right away</b>.</p></div>
+        <div class="card"><h3>Text</h3><p>Traces the outline of text and <b>emoji</b> (😀🐱🌸…); emoji keep their inner lines such as eyes and mouths. Besides the built-in fonts you can pick <b>free fonts (Google Fonts)</b> — rounded, handwritten, pixel, brush and more — or load your own (TTF / OTF / WOFF). Changing the text, font or size redraws it right away.</p></div>
         <div class="card"><h3>Examples</h3><p>Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.</p></div>
         <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
         <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.</p></div>
@@ -233,7 +241,7 @@
       <ul>
         <li>Images with a plain background and clear outlines work best.</li>
         <li>If you get too many messy lines, raise the “Edge threshold” or lower the “Number of lines” (Detailed view).</li>
-        <li>After changing a setting, press “Rebuild with these settings” to process the same image again. “Number of lines: 1” joins everything into a single stroke.</li>
+        <li>Changing a setting reprocesses the same image immediately. “Number of lines: 1” joins everything into a single stroke.</li>
       </ul>
       <h3>Lines that don’t close are fine too</h3>
       <p>A Fourier series assumes the shape returns to where it started, so an open line would normally be joined by a straight segment and ripple there (the Gibbs phenomenon). FouriTre treats an open line as a path that goes there and back, and stops drawing at the end, so the open line comes back just as you drew it.</p>
@@ -244,6 +252,7 @@
       <p>In <b>Video</b> mode, pick a video file (or press “Sample video”). Each frame is outlined, the outlines are joined into one line, and that line is Fourier-transformed. During playback each frame is redrawn by a chain of circles.</p>
       <p>You can <b>change the number of circles while the video plays</b>: with few circles everything melts into rounded blobs, with many the original motion appears. The bar at the bottom lets you pause and seek.</p>
       <p>A video is split into parts, each drawn by its <b>own group of circles</b> (you can change how many). The <b>original sound plays in sync</b>, line colors are taken from the picture, and the background can follow the video’s colors (“ambient”), show the original faintly, or use the theme color.</p>
+      <p><b>The Laplace basis works in video too.</b> The spirals are computed in the background and each frame switches over as soon as it is ready. Up to 64 circle groups are available, and long outlines are split as well. Changing the frame rate, length, sensitivity or points re-analyses the video automatically. The background starts as “Original”, with the original sound playing along.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The sample video redrawn frame by frame. Changing the number of circles while it plays."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>The sample video redrawn frame by frame. Changing the number of circles while it plays.</figcaption></figure>
       <ul>
         <li>Simple, high-contrast videos (silhouettes, animation, line art) give the cleanest results.</li>
@@ -262,14 +271,15 @@
         <li>Supported formats: OBJ, STL (binary / ASCII) and GLB. Compressed GLB (such as Draco) is not supported; export as OBJ or STL instead.</li>
         <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.</li>
         <li>Models are processed on your device and never uploaded.</li>
+        <li>“Surface-filling line” scatters points evenly over the whole surface and joins them nearest-first into one line, so it shows the surface itself rather than slices (“Slices” sets the line density). 3D can also use Laplace (ellipses that grow or shrink).</li>
       </ul>
     </section>
 
     <section id="settings">
       <h2><small>Settings</small>Circle settings</h2>
       <table>
-        <tr><th scope="row">Circles (1–2000)</th><td>How many frequency components to use. Fewer gives a simpler, rounder shape; more gets closer to the original. Change it with the slider, the − / + buttons or the ↑ ↓ keys.</td></tr>
-        <tr><th scope="row">Grow from 1 circle</th><td>Starts from a single circle and adds more, so you can watch the shape converge.</td></tr>
+        <tr><th scope="row">Number of circles (1–5000)</th><td>How many frequency components are used. Fewer gives a simpler, rounder shape; more brings it closer to the original line. Use the slider, the − / + buttons or the ↑ ↓ keys.</td></tr>
+        <tr><th scope="row">Grow from 1 circle</th><td>Starts with one circle and adds more step by step, so you can watch the shape converge. Works not only for drawings, images, text and templates but also for <b>video and 3D</b>, and with the Laplace basis too.</td></tr>
         <tr><th scope="row">Method: Fourier / Laplace</th><td><b>Fourier</b> draws with circles spinning at a steady size; <b>Laplace</b> uses “spiral circles” that grow or shrink as they spin. With Laplace, an s-plane chart shows where each component sits.</td></tr>
         <tr><th scope="row">Circle groups</th><td>Images, text, video and 3D are split into several parts, each drawn at the same time by its own chain of circles.</td></tr>
         <tr><th scope="row">Drawing time (0.5–30 s)</th><td>Seconds to draw one full loop. The speed is the same on 60 Hz and 120 Hz screens.</td></tr>
@@ -320,9 +330,11 @@
     </section>
 
     <section id="export">
-      <h2><small>Export</small>Saving and exporting</h2>
-      <p>Press “Export” in the header to choose a format and file name.</p>
+      <h2><small>Export</small>Saving and sharing</h2>
+      <p>Open “Save & share” in the header to make a share link, images, animations or project data.</p>
       <ul>
+        <li><b>Share link</b>: the drawing itself is packed into the link, so it is drawn again on the other person’s screen (nothing is stored on a server). Copy it, use your phone’s share menu, or post to X, LINE, Facebook, Bluesky, Reddit or email.</li>
+        <li><b>Share as image / GIF</b>: makes an image or GIF and hands it straight to an app (devices that can’t do this save the file instead).</li>
         <li><b>PNG / JPEG</b>: saves the current canvas as an image.</li>
         <li><b>PNG (transparent)</b>: an image with a transparent background, handy for video editing and design.</li>
         <li><b>Video (WebM)</b>: records the animation from the start.</li>
@@ -377,11 +389,12 @@
       <h2><small>FAQ</small>FAQ</h2>
       <details open><summary>Is FouriTre free?</summary><p>Yes. There is nothing to sign up for or install; just open it in your browser.</p></details>
       <details><summary>Are my drawings, images, videos or models uploaded to a server?</summary><p>No. The Fourier transform, edge detection, video analysis, 3D processing and the Labs all run in your browser, and your files are never sent to a server.</p></details>
-      <details><summary>What changes when I add more circles?</summary><p>The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 2000.</p></details>
+      <details><summary>What changes when I add more circles?</summary><p>The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 5000.</p></details>
       <details><summary>How is Laplace drawing different from Fourier?</summary><p>Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape.</p></details>
       <details><summary>Which video and 3D formats can I use?</summary><p>Any video your browser can play (for example MP4 or WebM). For 3D models: OBJ, STL and GLB (not Draco-compressed).</p></details>
       <details><summary>Does it work on phones?</summary><p>Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right.</p></details>
-      <details><summary>Can I save my animation?</summary><p>From Export you can save PNG, transparent PNG and JPEG images, a WebM video, an animated GIF, and a JSON project you can edit again later.</p></details>
+      <details><summary>Can I save my animation?</summary><p>“Save & share” makes a share link, PNG, transparent PNG or JPEG images, WebM video, GIF animation, and JSON project data you can edit again later.</p></details>
+      <details><summary>What if it runs slowly?</summary><p>When drawing can’t keep up, FouriTre automatically lowers the rendering resolution a little to keep the motion smooth. Fewer circle groups or turning off effects such as Neon and Afterimage also help.</p></details>
     </section>
 
     <div class="end">
