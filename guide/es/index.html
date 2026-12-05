@@ -114,6 +114,14 @@
         },
         {
           "@type": "Question",
+          "name": "¿En qué se diferencia dibujar con Laplace y con Fourier?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Fourier usa solo círculos de tamaño fijo. Con Laplace cada círculo puede crecer o encogerse al girar, así que con el mismo número de círculos se acerca más a la forma original."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "¿Qué formatos de vídeo y 3D puedo usar?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -206,7 +214,7 @@
     <section id="ui">
       <h2><small>Simple / Detailed</small>Sencillo y Detallado</h2>
       <p>Hay dos vistas, que se cambian arriba a la izquierda. <b>Sencillo</b> muestra solo lo esencial: qué dibujar, el número de círculos, el tiempo de dibujo y tres efectos. Es la vista inicial, así que puedes empezar sin leer nada.</p>
-      <p><b>Detallado</b> muestra todos los ajustes: estabilizador y suavizado, umbral de bordes, colores y fondo, efectos extra, herramientas para mover / copiar / borrar, guardar proyectos y los ajustes finos de vídeo y 3D. Tu elección se recuerda para la próxima vez.</p>
+      <p><b>Detallado</b> muestra todos los ajustes: estabilizador y suavizado, umbral de bordes, colores y opacidad, efectos extra, guardar proyectos y los ajustes finos de vídeo y 3D. Las herramientas de edición (deshacer, mover, copiar, borrar) están en la barra superior en ambas vistas. Tu elección se recuerda la próxima vez.</p>
     </section>
 
     <section id="modes">
@@ -215,10 +223,10 @@
       <div class="cards">
         <div class="card"><h3>Dibujar</h3><p>Dibuja libremente con el ratón o el dedo. En la vista Detallado, el “Estabilizador” reduce el temblor y el “Suavizado” redondea el trazo terminado.</p></div>
         <div class="card"><h3>Imagen</h3><p>Carga una foto o ilustración; sus contornos se detectan automáticamente y se convierten en líneas. Prueba con el retrato de Fourier incluido. En Detallado puedes ajustar el umbral de bordes y el número de líneas.</p></div>
-        <div class="card"><h3>Texto</h3><p>Traza el contorno de un texto o emoji. Admite varias líneas y puedes cargar tu propia fuente (TTF / OTF / WOFF).</p></div>
+        <div class="card"><h3>Texto</h3><p>Traza el contorno de texto o emojis. Dibuja cada carácter con su propia cadena de círculos (un grupo de círculos), uno por contorno, o todo en una sola línea. Admite varias líneas y tu propia fuente (TTF / OTF / WOFF).</p></div>
         <div class="card"><h3>Ejemplos</h3><p>Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.</p></div>
-        <div class="card"><h3>Vídeo <span class="new">NEW</span></h3><p>Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.</p></div>
-        <div class="card"><h3>3D <span class="new">NEW</span></h3><p>Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.</p></div>
+        <div class="card"><h3>Vídeo</h3><p>Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.</p></div>
+        <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El texto “Fourier ♥” convertido en contornos."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>El texto “Fourier ♥” convertido en contornos.</figcaption></figure></div>
       <h3>Consejos para convertir mejor las imágenes</h3>
@@ -232,25 +240,27 @@
     </section>
 
     <section id="video">
-      <h2><small>Video</small><span class="new">NEW</span>Convierte un vídeo en epiciclos</h2>
+      <h2><small>Video</small>Convierte un vídeo en epiciclos</h2>
       <p>En el modo <b>Vídeo</b>, elige un archivo de vídeo (o pulsa “Vídeo de ejemplo”). Se detecta el contorno de cada fotograma, los contornos se unen en una sola línea y esa línea se transforma con Fourier. Durante la reproducción, cada fotograma lo redibuja una cadena de círculos.</p>
       <p>Puedes <b>cambiar el número de círculos mientras el vídeo se reproduce</b>: con pocos círculos todo se funde en manchas redondeadas; con muchos aparece el movimiento original. La barra inferior permite pausar y buscar.</p>
+      <p>El vídeo se divide en partes, cada una dibujada por su <b>propio grupo de círculos</b> (puedes cambiar cuántos). El <b>sonido original suena sincronizado</b>, los colores de las líneas salen de la imagen y el fondo puede seguir los colores del vídeo («ambiente»), mostrar el original tenue o usar el color del tema.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce.</figcaption></figure>
       <ul>
         <li>Los vídeos sencillos y con mucho contraste (siluetas, animación, dibujos de línea) dan los resultados más limpios.</li>
         <li>En la vista Detallado puedes ajustar los fotogramas por segundo, la duración a usar (hasta 30 s), el umbral de bordes, los puntos por fotograma y la velocidad.</li>
         <li>El vídeo se procesa en tu dispositivo y nunca se sube. Los vídeos largos o grandes tardan un poco más.</li>
+        <li>Si no hay sonido, toca la pantalla (los navegadores bloquean la reproducción automática con sonido). Puedes silenciarlo en la barra inferior.</li>
       </ul>
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small><span class="new">NEW</span>Dibuja modelos 3D con series de Fourier</h2>
+      <h2><small>3D</small>Dibuja modelos 3D con series de Fourier</h2>
       <p>En el modo <b>3D</b>, el modelo se corta en capas (curvas de nivel) o se extraen sus aristas marcadas, y esas líneas se unen en un solo camino 3D. Las series de Fourier en x, y y z convierten cada par de términos en una <b>elipse en el espacio 3D</b>, y la cadena de elipses dibuja el modelo.</p>
       <p>Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay cuatro ejemplos: dona, nudo, jarrón y poliedro.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Un nudo dibujado con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>Un nudo dibujado con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.</figcaption></figure>
       <ul>
         <li>Formatos: OBJ, STL (binario / ASCII) y GLB. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos como OBJ o STL.</li>
-        <li>Las formas redondeadas quedan bien con “Cortes”, y las angulosas con “Aristas marcadas” (vista Detallado). También puedes cambiar el número de cortes.</li>
+        <li>Las formas redondeadas quedan bien con «Cortes» y las angulosas con «Aristas». Puedes elegir la dirección de los cortes (arriba–abajo, izquierda–derecha, delante–detrás) o una «Retícula» en las tres direcciones. Más grupos dibujan cada parte con su propia cadena de elipses.</li>
         <li>Los modelos se procesan en tu dispositivo y nunca se suben.</li>
       </ul>
     </section>
@@ -260,9 +270,11 @@
       <table>
         <tr><th scope="row">Círculos (1–2000)</th><td>Cuántos componentes de frecuencia se usan. Menos da una forma más simple y redonda; más se acerca al original. Cámbialo con el control, los botones − / + o las teclas ↑ ↓.</td></tr>
         <tr><th scope="row">Crecer desde 1 círculo</th><td>Empieza con un solo círculo y va añadiendo más, para que veas cómo converge la forma.</td></tr>
+        <tr><th scope="row">Método: Fourier / Laplace</th><td><b>Fourier</b> dibuja con círculos de tamaño fijo; <b>Laplace</b> usa «círculos en espiral» que crecen o se encogen al girar. Con Laplace, un gráfico del plano s muestra dónde está cada componente.</td></tr>
+        <tr><th scope="row">Grupos de círculos</th><td>Imágenes, texto, vídeo y 3D se dividen en partes, cada una dibujada a la vez por su propia cadena de círculos.</td></tr>
         <tr><th scope="row">Tiempo de dibujo (0,5–30 s)</th><td>Segundos para dibujar una vuelta completa. La velocidad es la misma en pantallas de 60 Hz y de 120 Hz.</td></tr>
         <tr><th scope="row">Grosor (Detallado)</th><td>Grosor de la línea trazada.</td></tr>
-        <tr><th scope="row">Colores (Detallado)</th><td>Cambia los colores de la línea, los círculos, el fondo y el patrón. El fondo puede ser rejilla, puntos o nada, y el espaciado del patrón se puede ajustar.</td></tr>
+        <tr><th scope="row">Colores</th><td>Una paleta de colores comunes con un clic, un selector fino y <b>opacidad</b>. Cambia los colores de línea, círculos, fondo y patrón, o todo a la vez con un tema (Noche, Pizarra, Papel, Neón, Océano, Atardecer).</td></tr>
       </table>
     </section>
 
@@ -273,6 +285,12 @@
         <tr><th scope="row">Arcoíris</th><td>Dibuja la línea con los colores del arcoíris.</td></tr>
         <tr><th scope="row">Destellos</th><td>De la punta del lápiz salen partículas brillantes.</td></tr>
         <tr><th scope="row">Espejo</th><td>Dibuja también el reflejo respecto a un eje. Puedes cambiar el ángulo y la posición del espejo y mostrar u ocultar el eje.</td></tr>
+        <tr><th scope="row">Brillo</th><td>La línea brilla suavemente.</td></tr>
+        <tr><th scope="row">Caleidoscopio</th><td>Dibuja copias giradas alrededor del centro; el número de segmentos es ajustable.</td></tr>
+        <tr><th scope="row">Cometa</th><td>Una cabeza brillante sigue a la punta.</td></tr>
+        <tr><th scope="row">Estela</th><td>El movimiento deja un rastro que se desvanece.</td></tr>
+        <tr><th scope="row">Cielo estrellado</th><td>Estrellas que titilan en el fondo.</td></tr>
+        <tr><th scope="row">Trazo afinado</th><td>La línea se afina al principio y al final.</td></tr>
         <tr><th scope="row">Mostrar círculos (Detallado)</th><td>Muestra u oculta los círculos giratorios.</td></tr>
         <tr><th scope="row">Repetir (Detallado)</th><td>Redibuja la misma forma una y otra vez en lugar de dejar la línea terminada.</td></tr>
         <tr><th scope="row">A la vez (Detallado)</th><td>Con varios contornos, todos terminan al mismo tiempo. Si está desactivado, los contornos pequeños terminan antes.</td></tr>
@@ -280,9 +298,9 @@
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>Edición (vista Detallado)</h2>
+      <h2><small>Editing</small>Edición (barra superior)</h2>
       <ul>
-        <li><b>Mover</b>: actívalo y arrastra cerca de una figura para moverla.</li>
+        <li><b>Mover</b>: actívalo en la barra superior y arrastra cerca de una forma para moverla.</li>
         <li><b>Copiar / Pegar</b>: activa Copiar y haz clic en una figura; luego pulsa Pegar para añadir una copia ligeramente desplazada.</li>
         <li><b>Tocar para borrar</b>: actívalo y haz clic para borrar la figura más cercana. “Borrar todo” lo elimina todo (se puede deshacer).</li>
         <li><b>Deshacer / Rehacer</b>: hasta 40 pasos. En el móvil los botones están en la barra inferior.</li>
@@ -314,15 +332,15 @@
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small><span class="new">NEW</span>Laboratorios: Fourier en la tecnología diaria</h2>
+      <h2><small>Labs</small>Laboratorios: Fourier en la tecnología diaria</h2>
       <p>Abre los Laboratorios desde el panel para comprobar, con tus propias manos, cómo la idea de “conservar lo grande y descartar lo pequeño” hace posible la compresión que usas cada día. Todo se ejecuta en tu navegador.</p>
       <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Laboratorio de imagen: bajando la calidad JPEG y luego conservando solo las frecuencias más fuertes de toda la imagen."><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>Laboratorio de imagen: bajando la calidad JPEG y luego conservando solo las frecuencias más fuertes de toda la imagen.</figcaption></figure>
       <div class="cards">
-        <div class="card"><h3>Compresión de imagen (JPEG)</h3><p>Divide una imagen en bloques de 8×8 y descompone cada uno en “ingredientes” de frecuencia (la DCT). Baja la calidad y mira cómo aparecen los bloques, junto con el tamaño estimado y una puntuación de calidad. También puedes conservar solo las frecuencias más fuertes de toda la imagen y ver su espectro.</p></div>
-        <div class="card"><h3>Compresión de audio (MP3)</h3><p>Corta un sonido en trozos cortos y aplica Fourier a cada uno. Conserva solo unos pocos componentes fuertes o prueba una compresión simplificada al estilo MP3 según la tasa de bits, y compara el sonido original y el procesado con espectrogramas. Usa la melodía de ejemplo o tu propio archivo de audio.</p></div>
-        <div class="card"><h3>Más análisis de frecuencia · Extra</h3><p>Una señal vista de cuatro maneras: la transformada de Fourier, la transformada de Fourier de tiempo corto, la transformada de ondículas y la transformada de Laplace. Un extra para ver en qué es bueno cada método.</p></div>
+        <div class="card"><h3>Compresión de imágenes</h3><p>Recorre JPEG paso a paso: conversión de color (YCbCr, submuestreo de croma) → DCT → cuantización → codificación (zigzag, longitud de serie, Huffman). Mira dentro de un bloque 8×8 y la tabla de cuantización con el tamaño estimado, bpp y PSNR, y prueba Fourier 2D de toda la imagen con filtros paso bajo y paso alto.</p></div>
+        <div class="card"><h3>Sonido y filtros</h3><p>Escucha filtros paso bajo, paso alto, paso banda, rechazo de banda y de pico mientras mueves la frecuencia de corte y Q (o arrastra sobre la gráfica). Baja la frecuencia de muestreo y los bits para oír aliasing y ruido de cuantización, y prueba una compresión tipo MP3.</p></div>
+        <div class="card"><h3>Análisis de frecuencia · Extra</h3><p>Compara la transformada de Fourier (ventanas, fuga, resolución), la de tiempo corto (longitud de ventana e incertidumbre), la de ondículas y la de Laplace (plano s, polos, región de convergencia, estabilidad) con la misma señal.</p></div>
       </div>
-      <div class="note">El laboratorio de MP3 es una recreación simplificada para aprender, no un codificador MP3 real. Cada laboratorio también tiene vista Sencilla y Detallada.</div>
+      <div class="note">Cada laboratorio tiene explicaciones paso a paso, un glosario y ajustes «Prueba esto» con un toque. La compresión del laboratorio de sonido es una recreación simplificada para aprender, no un codificador MP3 real.</div>
     </section>
 
     <section id="mobile">
@@ -360,6 +378,7 @@
       <details open><summary>¿FouriTre es gratis?</summary><p>Sí. No hace falta registrarse ni instalar nada: basta con abrirlo en el navegador.</p></details>
       <details><summary>¿Se suben mis dibujos, imágenes, vídeos o modelos a un servidor?</summary><p>No. La transformada de Fourier, la detección de bordes, el análisis de vídeo, el procesamiento 3D y los Laboratorios se ejecutan en tu navegador, y tus archivos nunca se envían a un servidor.</p></details>
       <details><summary>¿Qué cambia al añadir más círculos?</summary><p>El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 2000.</p></details>
+      <details><summary>¿En qué se diferencia dibujar con Laplace y con Fourier?</summary><p>Fourier usa solo círculos de tamaño fijo. Con Laplace cada círculo puede crecer o encogerse al girar, así que con el mismo número de círculos se acerca más a la forma original.</p></details>
       <details><summary>¿Qué formatos de vídeo y 3D puedo usar?</summary><p>Cualquier vídeo que tu navegador pueda reproducir (por ejemplo MP4 o WebM). Para modelos 3D: OBJ, STL y GLB (sin compresión Draco).</p></details>
       <details><summary>¿Funciona en el móvil?</summary><p>Sí. Dibuja en el lienzo con el dedo y abre el panel de ajustes con el botón de arriba a la derecha.</p></details>
       <details><summary>¿Puedo guardar mi animación?</summary><p>Desde Exportar puedes guardar imágenes PNG, PNG transparente y JPEG, un vídeo WebM, un GIF animado y un proyecto JSON que puedes volver a editar más tarde.</p></details>

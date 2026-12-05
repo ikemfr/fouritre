@@ -1,12 +1,13 @@
-// 3D mode: mesh -> one 3D line (slices or sharp edges) -> real Fourier series per axis.
+// 3D mode: mesh -> 3D lines (slices along X/Y/Z, a lattice of all three, or sharp edges),
+// split into several groups -> real Fourier series per axis for each group.
 // Each frequency k is an ellipse in space: A_k cos(kt) + B_k sin(kt).
 import { TAU, fft } from './fourier.js';
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { method: 'slice', slices: 22, pts: 2048, rot: true, mesh: false };
-  let mesh = null, curve = null, fr = null, rec = null, recN = -1, tm = 0, done = false, pause = 0;
+  const P = { method: 'y', slices: 22, pts: 2048, rot: true, mesh: false, groups: 4 };
+  let mesh = null, groups = [], fr = null, tm = 0, done = false, pause = 0;
   let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, lastName = 'torus', loaded = false;
   const ptrs = new Map();
 
@@ -133,10 +134,10 @@ export function create(api) {
   };
 
   // ---------- lines from a mesh
-  function slices(m, K) {
+  function slices(m, K, ax = 1) {
     const V = m.V, F = m.F;
     let lo = Infinity, hi = -Infinity;
-    for (let i = 1; i < V.length; i += 3) { lo = Math.min(lo, V[i]); hi = Math.max(hi, V[i]); }
+    for (let i = ax; i < V.length; i += 3) { lo = Math.min(lo, V[i]); hi = Math.max(hi, V[i]); }
     const out = [];
     for (let k = 0; k < K; k++) {
       const h = lo + (k + .5) / K * (hi - lo) + 1e-7;
@@ -144,11 +145,11 @@ export function create(api) {
       const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
       const cross = (a, b) => {
         const key = ekey(a, b);
-        if (!pt.has(key)) { const ya = V[3 * a + 1] - h, yb = V[3 * b + 1] - h, t = ya / (ya - yb); pt.set(key, [V[3 * a] + (V[3 * b] - V[3 * a]) * t, h, V[3 * a + 2] + (V[3 * b + 2] - V[3 * a + 2]) * t]); }
+        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); pt.set(key, [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t)); }
         return key;
       };
       for (let f = 0; f < F.length; f += 3) {
-        const ids = [F[f], F[f + 1], F[f + 2]], s = ids.map(i => V[3 * i + 1] > h);
+        const ids = [F[f], F[f + 1], F[f + 2]], s = ids.map(i => V[3 * i + ax] > h);
         if (s[0] === s[1] && s[1] === s[2]) continue;
         const ks = [];
         for (let e = 0; e < 3; e++) { const a = ids[e], b = ids[(e + 1) % 3]; if (s[e] !== s[(e + 1) % 3]) ks.push(cross(a, b)); }
@@ -251,7 +252,7 @@ export function create(api) {
     terms.sort((a, b) => b.mag - a.mag);
     return { c0: spec.map(([re]) => re[0] / M), terms, spec, M };
   }
-  function rebuild3(n) {
+  function rebuild3(fr, n) {
     const M = fr.M, keep = new Uint8Array(M / 2 + 1);
     for (let i = 0; i < Math.min(n, fr.terms.length); i++) keep[fr.terms[i].k] = 1;
     const out = [];
@@ -264,20 +265,39 @@ export function create(api) {
     }
     return out;
   }
+  /** Cut the ordered polylines into k runs of about the same number of points. */
+  function chunks(order, k) {
+    const tot = order.reduce((a, l) => a + l.length, 0), out = [[]];
+    let acc = 0;
+    for (const l of order) {
+      if (acc >= tot * out.length / k && out[out.length - 1].length && out.length < k) out.push([]);
+      out[out.length - 1].push(l); acc += l.length;
+    }
+    return out;
+  }
   function build(m) {
     mesh = m;
     let order = P.method === 'edge' ? sharpEdges(m) : null;
-    if (!order) order = slices(m, P.slices);
+    if (!order) {
+      if (P.method === 'grid') { const k = Math.max(4, Math.round(P.slices * .6)); order = [0, 1, 2].flatMap(ax => slices(m, k, ax)); }
+      else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[P.method] ?? 1);
+    }
     if (!order.length) { toast(T('m3Err')); return; }
-    curve = resample3(order, P.pts);
-    fr = fourier3(curve); recN = -1; tm = 0; done = false; loaded = true;
+    const parts = chunks(order, P.groups), tot = order.reduce((a, l) => a + l.length, 0);
+    groups = parts.filter(g => g.length).map((g, gi) => {
+      const len = g.reduce((a, l) => a + l.length, 0);
+      let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2;
+      const curve = resample3(g, M);
+      return { curve, fr: fourier3(curve), rec: null, recN: -1, color: gi ? api.PAL[gi % api.PAL.length] : null };
+    });
+    fr = groups[0].fr; tm = 0; done = false; loaded = true;
     // sample mesh vertices for the faint model view
     const nv = m.V.length / 3, step = Math.max(1, Math.floor(nv / 3000));
     mesh.dots = []; for (let i = 0; i < nv; i += step) mesh.dots.push([m.V[3 * i], m.V[3 * i + 1], m.V[3 * i + 2]]);
   }
   function loadSample(name) {
     lastName = name;
-    if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'slice'; $('s-3m').value = 'slice'; }
+    if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'y'; $('s-3m').value = 'y'; }
     srcFile = null;
     build(weld(SAMPLES[name]()));
   }
@@ -300,7 +320,10 @@ export function create(api) {
   $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
   const r = $('r-3sl'), o = $('o-3sl');
   const ur = () => { api.fill(r); o.value = r.value; };
-  r.addEventListener('input', ur); r.addEventListener('change', () => { P.slices = +r.value; if (mesh && P.method === 'slice') build(mesh); }); ur();
+  r.addEventListener('input', ur); r.addEventListener('change', () => { P.slices = +r.value; if (mesh && P.method !== 'edge') build(mesh); }); ur();
+  const rg = $('r-3grp'), og = $('o-3grp');
+  const ug = () => { api.fill(rg); og.value = rg.value; };
+  rg.addEventListener('input', ug); rg.addEventListener('change', () => { P.groups = +rg.value; if (mesh) build(mesh); }); ug();
   const tog = (id, k) => { $(id).onclick = () => { P[k] = !P[k]; $(id).setAttribute('aria-pressed', String(P[k])); $(id).classList.toggle('on', P[k]); }; };
   tog('b-3rot', 'rot'); tog('b-3mesh', 'mesh');
   api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { yaw = .6; pitch = .35; zoom = 1; } });
@@ -318,17 +341,21 @@ export function create(api) {
     api.drawBg(ctx, W, H, opts);
     if (!fr) return;
     if (P.rot && !drag && !pinch && S.playing) yaw += .35 * fdt;
-    const n = Math.min(S.N, fr.terms.length);
-    if (recN !== n) { rec = rebuild3(n); recN = n; }
     if (S.playing) {
       if (!done) { tm += TAU * fdt / S.dur; if (tm >= TAU) { tm = TAU; done = true; pause = 1; } }
       else if (S.fx.loop) { pause -= fdt; if (pause <= 0) { done = false; tm = 0; } }
     }
-    const pr = proj(W, H), M = fr.M;
+    const pr = proj(W, H);
     if (P.mesh && mesh && mesh.dots) {
       ctx.fillStyle = 'rgba(160,175,220,.28)';
       for (const d of mesh.dots) { const q = pr(d[0], d[1], d[2]); ctx.fillRect(q[0], q[1], 1.3, 1.3); }
     }
+    for (const g of groups) drawGroup(ctx, g, pr);
+  }
+  function drawGroup(ctx, g, pr) {
+    const fr = g.fr, curve = g.curve, M = fr.M, n = Math.min(S.N, fr.terms.length);
+    if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; }
+    const rec = g.rec, col = g.color || S.col.tr;
     // curve, bucketed by depth for a 3D feel
     const kEnd = done ? M : Math.floor(tm / TAU * M), B = 8, paths = Array.from({ length: B }, () => new Path2D());
     const Q = new Float32Array((kEnd + 1) * 3);
@@ -339,15 +366,17 @@ export function create(api) {
       paths[b].moveTo(Q[3 * m], Q[3 * m + 1]); paths[b].lineTo(Q[3 * m + 3], Q[3 * m + 4]);
     }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, S.lw * .85);
+    if (S.fx.glow) { ctx.shadowBlur = 10; ctx.shadowColor = col; }
     for (let b = B - 1; b >= 0; b--) {
       const a = 1 - b / B * .75;
-      ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.S.col.tr.length === 7 ? hexA(S.col.tr, a) : S.col.tr;
+      ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.rgba(col, a);
       ctx.stroke(paths[b]);
     }
+    ctx.shadowBlur = 0;
     // ellipse chain
     if (!done && S.fx.circles) {
       let c = fr.c0.slice();
-      const nd = Math.min(n, 70), circ = new Path2D(), arms = new Path2D();
+      const nd = Math.min(n, groups.length > 6 ? 30 : 70), circ = new Path2D(), arms = new Path2D();
       for (let i = 0; i < n; i++) {
         const tr = fr.terms[i], co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
         const nx = [0, 1, 2].map(a => c[a] + tr.A[a] * co + tr.B[a] * si);
@@ -365,20 +394,19 @@ export function create(api) {
         c = nx;
       }
       ctx.lineWidth = .8;
-      ctx.strokeStyle = hexA(S.col.ci, .22); ctx.stroke(circ);
-      ctx.strokeStyle = hexA(S.col.ci, .6); ctx.stroke(arms);
+      ctx.strokeStyle = api.rgba(S.col.ci, .22); ctx.stroke(circ);
+      ctx.strokeStyle = api.rgba(S.col.ci, .6); ctx.stroke(arms);
       const tp = pr(c[0], c[1], c[2]);
-      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.2, 0, TAU); ctx.fillStyle = S.col.tr; ctx.fill();
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.2, 0, TAU); ctx.fillStyle = col; ctx.fill();
     }
   }
-  function hexA(h, a) { return `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`; }
 
   // ---------- pointer: orbit and pinch
   return {
     draw,
     activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
-    setN() { recN = -1; },
+    setN() { for (const g of groups) g.recN = -1; },
     restart() { tm = 0; done = false; },
     seconds() { return S.dur + 1.5; },
     down(e, p) {
@@ -395,6 +423,6 @@ export function create(api) {
     },
     up(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { drag = null; api.cv.style.cursor = 'grab'; } },
     wheel(e) { zoom = Math.max(.3, Math.min(4, zoom * Math.exp(-e.deltaY * .0012))); },
-    status() { return fr ? `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${fr.M} ${T('stPts')} · ${Math.min(S.N, fr.terms.length)} ${T('stEll')}` : ''; },
+    status() { return fr ? `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${groups.length} ${T('stGroups')} · ${Math.min(S.N, fr.terms.length)} ${T('stEll')}` : ''; },
   };
 }

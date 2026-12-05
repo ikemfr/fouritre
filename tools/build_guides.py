@@ -138,7 +138,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="video">
-      <h2><small>Video</small><span class="new">NEW</span>{video_h}</h2>
+      <h2><small>Video</small>{video_h}</h2>
 {video}
       {demo_video}
       <ul>
@@ -147,7 +147,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small><span class="new">NEW</span>{m3d_h}</h2>
+      <h2><small>3D</small>{m3d_h}</h2>
 {m3d}
       {demo_3d}
       <ul>
@@ -191,7 +191,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small><span class="new">NEW</span>{labs_h}</h2>
+      <h2><small>Labs</small>{labs_h}</h2>
       <p>{labs_intro}</p>
       {demo_lab}
       <div class="cards">

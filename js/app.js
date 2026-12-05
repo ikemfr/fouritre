@@ -1,12 +1,23 @@
 // FouriTre main: 2D epicycle scene, UI, input, export.
-import { TAU, resample, smooth, buildContour, rebuild, tipAt } from './fourier.js';
+import { TAU, resample, smooth, buildContour, rebuild, spectrum } from './fourier.js';
 import { canny, boundary, trace, group, startTopLeft } from './edges.js';
+import { laplaceFit, evalLap } from './laplace.js';
 import * as I18N from './i18n.js';
 
 const { T } = I18N;
 const $ = (id) => document.getElementById(id);
 const PAL = ['#f5c451', '#34d399', '#a78bfa', '#60a5fa', '#f87171', '#38bdf8', '#a3e635', '#fb923c', '#e879f9', '#22d3ee', '#facc15', '#4ade80', '#818cf8', '#f472b6', '#2dd4bf'];
-const NMAX = 2000;
+const NMAX = 2000, LAPMAX = 64, LAPN = 256;
+const SWATCH = [['#f5c451', 'cnGold'], ['#ffffff', 'cnWhite'], ['#ff5a6e', 'cnRed'], ['#ff9f43', 'cnOrange'], ['#ffe066', 'cnYellow'], ['#34d399', 'cnGreen'], ['#22d3ee', 'cnCyan'], ['#6d8cff', 'cnBlue'], ['#a78bfa', 'cnViolet'], ['#f472b6', 'cnPink'], ['#8b96b3', 'cnGray'], ['#000000', 'cnBlack']];
+const THEMES = {
+  night: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' },
+  chalk: { tr: '#f4f1e4', ci: '#9fd8a6', bg: '#1d3a2e', gr: '#2b5040' },
+  paper: { tr: '#1f2937', ci: '#e0567acc', bg: '#f6f1e7', gr: '#e3d9c5' },
+  neon: { tr: '#ff3df0', ci: '#22d3ee', bg: '#05010f', gr: '#1f0b40' },
+  ocean: { tr: '#7df9ff', ci: '#3b82f6', bg: '#04172b', gr: '#0d2c4d' },
+  sunset: { tr: '#ffd166', ci: '#ef476f', bg: '#2b0f2e', gr: '#4a1d4d' },
+};
+const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
@@ -18,8 +29,10 @@ const S = {
   mode: 'draw', scene: '2d', playing: true,
   N: 400, dur: 5, lw: 2, wt: 6, sm: 3,
   img: { thr: 60, k: 100, mono: false },
-  txt: { sz: 160, k: 1 },
-  fx: { rain: false, spark: false, mirror: false, circles: true, loop: false, sync: false },
+  txt: { sz: 160, grp: 'char' },
+  basis: 'fourier',
+  fx: { rain: false, spark: false, mirror: false, glow: false, kaleido: false, comet: false, trail: false, stars: false, taper: false, circles: true, loop: false, sync: false },
+  kal: 6, colTgt: 'tr',
   mir: { ang: 90, pos: 50, axis: true },
   col: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' }, bgStyle: 'grid', gsp: 40,
   tool: null, // 'move' | 'copy' | 'del'
@@ -32,14 +45,17 @@ const scenes = {};
 const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
 let W = 0, H = 0, dp = 1;
 const fz = document.createElement('canvas'), fzx = fz.getContext('2d');
-let fzDirty = true;
+const tl = document.createElement('canvas'), tlx = tl.getContext('2d'); // afterimage of the circles
+let fzDirty = true, stars = [];
 function resize() {
   dp = Math.min(window.devicePixelRatio || 1, 2);
   W = stage.clientWidth; H = stage.clientHeight;
   cv.width = Math.round(W * dp); cv.height = Math.round(H * dp);
-  fz.width = cv.width; fz.height = cv.height;
-  cx.setTransform(dp, 0, 0, dp, 0, 0);
+  fz.width = cv.width; fz.height = cv.height; tl.width = cv.width; tl.height = cv.height;
+  cx.setTransform(dp, 0, 0, dp, 0, 0); tlx.setTransform(dp, 0, 0, dp, 0, 0);
   fzDirty = true;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  stars = Array.from({ length: Math.round(W * H / 2600) }, () => ({ x: rnd() * W, y: rnd() * H, r: .3 + rnd() * rnd() * 1.6, ph: rnd() * TAU, sp: .5 + rnd() * 2 }));
   const sc = scenes[S.scene]; if (sc && sc.resize) sc.resize();
 }
 resize();
@@ -47,8 +63,12 @@ new ResizeObserver(resize).observe(stage);
 
 // ---------------------------------------------------------------- helpers
 const hexC = {};
-function rgb(h) { return hexC[h] || (hexC[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]); }
-function rgba(h, a) { const c = rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+/** '#rrggbb' or '#rrggbbaa' -> [r, g, b, a(0..1)] */
+function rgb(h) { return hexC[h] || (hexC[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16), h.length > 7 ? parseInt(h.slice(7, 9), 16) / 255 : 1]); }
+function rgba(h, a) { const c = rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${+(a * c[3]).toFixed(3)})`; }
+const hex6 = (h) => h.slice(0, 7);
+const alphaOf = (h) => rgb(h)[3];
+const withAlpha = (h, a) => a >= .995 ? hex6(h) : hex6(h) + Math.round(a * 255).toString(16).padStart(2, '0');
 const nToV = (n) => Math.round(Math.log(Math.max(1, n)) / Math.log(NMAX) * 1000);
 const vToN = (v) => Math.max(1, Math.round(Math.pow(NMAX, v / 1000)));
 let toastT = 0;
@@ -74,7 +94,45 @@ function prep(c) {
   return c;
 }
 function make(pts, color) { return prep(buildContour(pts, color)); }
+const lapK = () => Math.min(S.N, LAPMAX);
+const useLap = (c) => S.basis === 'laplace' && c.lp && c.lp.K === lapK();
+/** Fit the Laplace (damped spiral) model for contour c with the current number of terms. */
+function fitLap(c) {
+  const K = lapK();
+  let src = c.pts;
+  if (c.te < TAU) src = c.pts.concat(c.pts.slice(1, -1).reverse());
+  const r = resample(src, LAPN), xs = new Float64Array(LAPN), ys = new Float64Array(LAPN);
+  for (let i = 0; i < LAPN; i++) { xs[i] = r[i].x - c.ox; ys[i] = r[i].y - c.oy; }
+  // spectrum of the same samples (cheap) gives the Fourier starting point
+  const re = Float64Array.from(xs), im = Float64Array.from(ys);
+  let mx = 0, my = 0; for (let i = 0; i < LAPN; i++) { mx += xs[i]; my += ys[i]; }
+  mx /= LAPN; my /= LAPN; for (let i = 0; i < LAPN; i++) { xs[i] -= mx; ys[i] -= my; re[i] = xs[i]; im[i] = ys[i]; }
+  const sp = spectrum(re, im);
+  c.lp = { K, fit: laplaceFit(xs, ys, sp, K), mx, my, recM: -1, rec: null };
+}
+/** Fit a few contours per frame so big images don't freeze the page. */
+function lapWork() {
+  if (S.basis !== 'laplace' || S.scene !== '2d') return 0;
+  const t0 = performance.now(), K = lapK();
+  let left = 0;
+  for (const l of layers) for (const c of l) {
+    if (c.lp && c.lp.K === K) continue;
+    if (performance.now() - t0 > 12) { left++; continue; }
+    fitLap(c); c.recN = -1; fzDirty = true;
+  }
+  return left;
+}
 function recOf(c) {
+  if (useLap(c)) {
+    const L = c.lp;
+    if (L.recM !== c.sp.M) {
+      const r = evalLap(L.fit, c.sp.M, L.K);
+      for (let m = 0; m < c.sp.M; m++) { r[2 * m] += L.mx; r[2 * m + 1] += L.my; }
+      L.rec = r; L.recM = c.sp.M;
+    }
+    c.rec = L.rec; c.recN = -2;
+    return c.rec;
+  }
   const n = Math.min(effN(), c.sp.M);
   if (c.recN !== n) { c.rec = rebuild(c.sp, n); c.recN = n; }
   return c.rec;
@@ -105,7 +163,11 @@ function restartAll() {
 
 // ---------------------------------------------------------------- rendering
 function drawBg(ctx, w, h, opts = {}) {
-  if (opts.bg !== false) { ctx.fillStyle = S.col.bg; ctx.fillRect(0, 0, w, h); }
+  if (opts.bg !== false) {
+    if (alphaOf(S.col.bg) < 1) ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = S.col.bg; ctx.fillRect(0, 0, w, h);
+  } else ctx.clearRect(0, 0, w, h);
+  if (S.fx.stars) drawStars(ctx);
   if (S.bgStyle === 'none' || opts.bg === false) return;
   const g = S.gsp;
   if (S.bgStyle === 'grid') {
@@ -119,23 +181,43 @@ function drawBg(ctx, w, h, opts = {}) {
     ctx.fill();
   }
 }
+function drawStars(ctx) {
+  const t = performance.now() / 1000, [r, g, b] = rgb(S.col.tr), light = (() => { const c = rgb(S.col.bg); return c[0] + c[1] + c[2] > 380; })();
+  ctx.save();
+  for (const st of stars) {
+    const a = .25 + .75 * (.5 + .5 * Math.sin(st.ph + t * st.sp));
+    ctx.fillStyle = light ? `rgba(40,50,80,${a * .5})` : st.r > 1.2 ? `rgba(${r},${g},${b},${a})` : `rgba(220,228,255,${a * .8})`;
+    ctx.fillRect(st.x - st.r, st.y - st.r, st.r * 2, st.r * 2);
+  }
+  ctx.restore();
+}
 function mirrorMatrix() {
   const a = S.mir.ang * Math.PI / 180, ax = S.mir.pos / 100 * W, ay = S.mir.pos / 100 * H;
   const c = Math.cos(2 * a), s = Math.sin(2 * a);
   // reflection across the line through (ax, ay) with angle a
   return [c, s, s, -c, ax - c * ax - s * ay, ay - s * ax + c * ay];
 }
+/** Draw fn once, then again for every copy made by the mirror and kaleidoscope effects. */
 function withMirror(ctx, fn) {
+  const mats = [[1, 0, 0, 1, 0, 0]];
+  if (S.fx.kaleido) {
+    const n = S.kal, cx0 = W / 2, cy0 = (H - 40) / 2;
+    for (let i = 1; i < n; i++) { const a = TAU * i / n, c = Math.cos(a), s = Math.sin(a); mats.push([c, s, -s, c, cx0 - c * cx0 + s * cy0, cy0 - s * cx0 - c * cy0]); }
+  }
+  if (S.fx.mirror) {
+    const m = mirrorMatrix();
+    for (const a of mats.slice()) mats.push([m[0] * a[0] + m[2] * a[1], m[1] * a[0] + m[3] * a[1], m[0] * a[2] + m[2] * a[3], m[1] * a[2] + m[3] * a[3], m[0] * a[4] + m[2] * a[5] + m[4], m[1] * a[4] + m[3] * a[5] + m[5]]);
+  }
   fn();
-  if (!S.fx.mirror) return;
-  const m = mirrorMatrix();
-  ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], m[4], m[5]); fn(); ctx.restore();
+  for (let i = 1; i < mats.length; i++) { const a = mats[i]; ctx.save(); ctx.transform(a[0], a[1], a[2], a[3], a[4], a[5]); fn(); ctx.restore(); }
 }
 /** Stroke rec points [i0, i1] of contour c (indices in samples; wraps at M). */
 function strokeRange(ctx, c, i0, i1, tip, fade) {
   const r = c.rec, M = c.sp.M, X = c.ox + c.dx, Y = c.oy + c.dy, lim = 2500;
   const count = i1 - i0;
   if (count < 1 && !tip) return;
+  if (S.fx.glow) { ctx.shadowBlur = 12; ctx.shadowColor = S.fx.rain ? 'rgba(255,255,255,.6)' : rgba(c.color, 1); }
+  const lw0 = ctx.lineWidth;
   // path through samples s..e; segments longer than ~50px (jumps between joined outlines) are skipped
   const seg = (s, e) => {
     let j = (s % M) * 2, px = r[j] + X, py = r[j + 1] + Y;
@@ -146,26 +228,44 @@ function strokeRange(ctx, c, i0, i1, tip, fade) {
       px = x; py = y;
     }
   };
-  if (S.fx.rain) {
+  // taper: the line swells and thins along its length like a brush stroke
+  const wOf = (s) => (S.fx.taper ? lw0 * (.35 + 1.5 * Math.pow(Math.sin(Math.PI * Math.min(1, s / (c.te < TAU ? M / 2 : M))), 1.5)) : lw0);
+  if (S.fx.rain || S.fx.taper) {
     const step = 6;
     for (let s = i0; s <= i1; s += step) {
       const e = Math.min(i1, s + step);
       seg(s, e);
       if (tip && e === i1) ctx.lineTo(tip[0], tip[1]);
-      ctx.strokeStyle = `hsla(${(s / M * 1080 + c.ox) % 360},85%,62%,${fade ? .25 + .75 * (s - i0) / Math.max(1, count) : .95})`;
+      const al = fade ? .25 + .75 * (s - i0) / Math.max(1, count) : .95;
+      ctx.strokeStyle = S.fx.rain ? `hsla(${(s / M * 1080 + c.ox) % 360},85%,62%,${al})` : rgba(c.color, al);
+      ctx.lineWidth = wOf(s);
       ctx.stroke();
       if (e >= i1) break;
     }
-    return;
+  } else {
+    const B = fade ? 6 : 1;
+    for (let b = 0; b < B; b++) {
+      const s = i0 + Math.floor(count * b / B), e = b === B - 1 ? i1 : i0 + Math.floor(count * (b + 1) / B);
+      seg(s, e);
+      if (tip && b === B - 1) ctx.lineTo(tip[0], tip[1]);
+      ctx.strokeStyle = rgba(c.color, fade ? .3 + .7 * (b + 1) / B : .92);
+      ctx.stroke();
+    }
   }
-  const B = fade ? 6 : 1;
-  for (let b = 0; b < B; b++) {
-    const s = i0 + Math.floor(count * b / B), e = b === B - 1 ? i1 : i0 + Math.floor(count * (b + 1) / B);
-    seg(s, e);
-    if (tip && b === B - 1) ctx.lineTo(tip[0], tip[1]);
-    ctx.strokeStyle = rgba(c.color, fade ? .3 + .7 * (b + 1) / B : .92);
-    ctx.stroke();
+  // comet: a bright, wide head on the newest part of the line
+  if (S.fx.comet && fade && count > 2) {
+    const s0 = Math.max(i0, i1 - Math.max(6, Math.floor(M * .05)));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      seg(s0 + Math.floor((i1 - s0) * k / 3), i1);
+      if (tip) ctx.lineTo(tip[0], tip[1]);
+      ctx.lineWidth = lw0 * (1.6 + k * 1.1); ctx.strokeStyle = S.fx.rain ? `hsla(${(i1 / M * 1080 + c.ox) % 360},90%,70%,.22)` : rgba(c.color, .22);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
+  ctx.lineWidth = lw0;
+  if (S.fx.glow) ctx.shadowBlur = 0;
 }
 function fullRange(c) { return c.te < TAU ? c.sp.M / 2 : c.sp.M; }
 function drawDone(ctx, c) {
@@ -180,19 +280,29 @@ function rebuildFz() {
 }
 function drawEpi(ctx, c, t, n) {
   const sp = c.sp, X = c.ox + c.dx, Y = c.oy + c.dy;
-  n = Math.min(n, sp.M);
+  const lap = useLap(c), L = c.lp;
+  n = lap ? L.K : Math.min(n, sp.M);
   const nDraw = S.fx.circles ? Math.min(n, layersCount > 12 ? 80 : 500) : 0;
-  const cc = rgb(S.col.ci), B = 4;
-  const circ = [], arms = [];
+  const cc = rgb(S.col.ci), ca = cc[3], B = 4;
+  const circ = [], arms = [], trail = S.fx.trail ? new Path2D() : null;
   for (let b = 0; b < B; b++) { circ.push(new Path2D()); arms.push(new Path2D()); }
   let x = X, y = Y;
+  if (lap) { x += L.mx; y += L.my; }
+  const u = t / TAU; // Laplace terms: c·e^{s u}, s = σ + iω per drawing
   for (let i = 0; i < n; i++) {
-    const a = sp.F[i] * t, co = Math.cos(a), si = Math.sin(a);
-    const nx = x + sp.R[i] * co - sp.I[i] * si, ny = y + sp.R[i] * si + sp.I[i] * co;
-    if (i < nDraw && sp.A[i] > .5) {
+    let nx, ny, rad;
+    if (lap) {
+      const q = L.fit.terms[i], e = Math.exp(q.sr * u), a = q.si * u, co = Math.cos(a) * e, si = Math.sin(a) * e;
+      nx = x + q.cr * co - q.ci * si; ny = y + q.cr * si + q.ci * co; rad = q.amp * e;
+    } else {
+      const a = sp.F[i] * t, co = Math.cos(a), si = Math.sin(a);
+      nx = x + sp.R[i] * co - sp.I[i] * si; ny = y + sp.R[i] * si + sp.I[i] * co; rad = sp.A[i];
+    }
+    if (i < nDraw && rad > .5) {
       const b = Math.min(B - 1, Math.floor(i / nDraw * B));
-      circ[b].moveTo(x + sp.A[i], y); circ[b].arc(x, y, sp.A[i], 0, TAU);
+      circ[b].moveTo(x + rad, y); circ[b].arc(x, y, rad, 0, TAU);
       arms[b].moveTo(x, y); arms[b].lineTo(nx, ny);
+      if (trail && i < 40) { trail.moveTo(x, y); trail.lineTo(nx, ny); }
     }
     x = nx; y = ny;
   }
@@ -200,11 +310,43 @@ function drawEpi(ctx, c, t, n) {
     ctx.lineWidth = .7;
     for (let b = 0; b < B; b++) {
       const k = 1 - b / B;
-      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.05 + .16 * k})`; ctx.stroke(circ[b]);
-      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.2 + .45 * k})`; ctx.stroke(arms[b]);
+      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${(.05 + .16 * k) * ca})`; ctx.stroke(circ[b]);
+      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${(.2 + .45 * k) * ca})`; ctx.stroke(arms[b]);
     }
   }
+  if (trail && S.playing) { tlx.lineWidth = .8; tlx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.35 * ca})`; tlx.stroke(trail); }
   return [x, y];
+}
+/** s-plane: where each term's s = σ + iω sits. Fourier terms all sit on the imaginary axis (σ = 0). */
+function drawSPlane(ctx) {
+  const all = [];
+  for (const l of layers) for (const c of l) if (useLap(c)) for (const q of c.lp.fit.terms) all.push([q, c.color]);
+  if (!all.length) return;
+  const w = Math.min(220, W * .42), h = Math.min(190, H * .34), x0 = 12, y0 = 12;
+  let wm = 4; for (const [q] of all) wm = Math.max(wm, Math.abs(q.si / TAU));
+  wm = Math.min(wm, 60);
+  // σ is shown on a square-root scale so small departures from the axis are still visible
+  const sm = 3, X = (s) => x0 + w / 2 + Math.sign(s) * Math.sqrt(Math.min(1, Math.abs(s) / sm)) * (w / 2 - 12), Y = (o) => y0 + 30 + (h - 52) / 2 - o / wm * (h - 52) / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,12,24,.82)'; ctx.strokeStyle = 'rgba(150,168,220,.3)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,122,135,.07)'; ctx.fillRect(X(0), y0 + 1, w / 2 - 1, h - 2);
+  ctx.fillStyle = 'rgba(67,212,192,.07)'; ctx.fillRect(x0 + 1, y0 + 1, w / 2 - 1, h - 2);
+  ctx.strokeStyle = 'rgba(150,168,220,.35)'; ctx.beginPath(); ctx.moveTo(x0 + 6, Y(0)); ctx.lineTo(x0 + w - 6, Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#f5c451'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(0), y0 + 26); ctx.lineTo(X(0), y0 + h - 20); ctx.stroke();
+  for (const [q, col] of all.slice(0, 600)) {
+    const px = X(q.sr), py = Y(Math.max(-wm, Math.min(wm, q.si / TAU)));
+    const r = Math.max(1.6, Math.min(5, 1.2 + Math.sqrt(q.amp) * .35));
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(px - r, py - r); ctx.lineTo(px + r, py + r); ctx.moveTo(px + r, py - r); ctx.lineTo(px - r, py + r); ctx.stroke();
+  }
+  ctx.font = '600 11px Inter, "Noto Sans JP", sans-serif'; ctx.fillStyle = '#eef1f8'; ctx.textBaseline = 'top';
+  ctx.fillText(T('spTitle'), x0 + 9, y0 + 7);
+  ctx.font = '10.5px Inter, "Noto Sans JP", sans-serif'; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = '#43d4c0'; ctx.fillText(T('spDecay'), x0 + 8, y0 + h - 6);
+  ctx.fillStyle = '#ff7a87'; ctx.textAlign = 'right'; ctx.fillText(T('spGrow'), x0 + w - 8, y0 + h - 6);
+  ctx.fillStyle = '#f5c451'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(T('spAxis'), X(0) + 5, y0 + 27);
+  ctx.restore();
 }
 let layersCount = 0, announced = false;
 function drawMirAxis(ctx) {
@@ -213,7 +355,9 @@ function drawMirAxis(ctx) {
   ctx.save(); ctx.strokeStyle = 'rgba(181,151,255,.45)'; ctx.lineWidth = 1; ctx.setLineDash([6, 5]);
   ctx.beginPath(); ctx.moveTo(ax - Math.cos(a) * L, ay - Math.sin(a) * L); ctx.lineTo(ax + Math.cos(a) * L, ay + Math.sin(a) * L); ctx.stroke(); ctx.restore();
 }
+let lapLeft = 0;
 function step2D(fdt) {
+  lapLeft = lapWork();
   if (reveal && S.playing) {
     reveal.t += fdt;
     const p = Math.min(1, reveal.t / reveal.T);
@@ -249,6 +393,10 @@ function step2D(fdt) {
 function draw2D(ctx, opts = {}) {
   drawBg(ctx, W, H, opts);
   drawMirAxis(ctx);
+  if (S.fx.trail) {
+    if (S.playing && ctx === cx) { tlx.save(); tlx.setTransform(1, 0, 0, 1, 0, 0); tlx.globalCompositeOperation = 'destination-out'; tlx.fillStyle = 'rgba(0,0,0,.06)'; tlx.fillRect(0, 0, tl.width, tl.height); tlx.restore(); }
+    ctx.drawImage(tl, 0, 0, W, H);
+  }
   if (fzDirty) rebuildFz();
   ctx.drawImage(fz, 0, 0, W, H);
   const n = effN();
@@ -264,9 +412,15 @@ function draw2D(ctx, opts = {}) {
       const k = Math.floor(c.tm / TAU * c.sp.M);
       withMirror(ctx, () => strokeRange(ctx, c, 0, k, tip0, true));
     }
+    if (S.fx.comet) {
+      const g = ctx.createRadialGradient(tip0[0], tip0[1], 0, tip0[0], tip0[1], 16);
+      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.3, rgba(c.color, .55)); g.addColorStop(1, rgba(c.color, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tip0[0], tip0[1], 16, 0, TAU); ctx.fill();
+    }
     ctx.beginPath(); ctx.arc(tip0[0], tip0[1], 3, 0, TAU); ctx.fillStyle = c.color; ctx.fill();
     if (S.fx.spark && S.playing && Math.random() < .35) particles.push({ x: tip0[0], y: tip0[1], vx: (Math.random() - .5) * 2.2, vy: (Math.random() - .5) * 2.2, life: 1, color: S.fx.rain ? `hsl(${Math.random() * 360},90%,65%)` : c.color });
   }
+  if (S.basis === 'laplace' && opts.bg !== false && layers.length) drawSPlane(ctx);
   if (stroke && stroke.length > 1) {
     ctx.beginPath(); ctx.moveTo(stroke[0].x, stroke[0].y);
     for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
@@ -308,7 +462,9 @@ function updStatus() {
     if (layers.length) {
       let pts = 0, nl = 0, mx = 0;
       for (const l of layers) for (const c of l) { pts += c.pts.length; nl++; if (c.sp.M > mx) mx = c.sp.M; }
-      txt = `${pts} ${T('stPts')} · ${nl} ${T('stLines')} · ${Math.min(effN(), mx)} ${T('stCircles')}`;
+      txt = S.basis === 'laplace'
+        ? `${nl} ${T('stGroups')} · ${lapK()} ${T('stSpirals')}${lapLeft ? ' · ' + T('stLapCalc', { n: lapLeft }) : ''}`
+        : `${pts} ${T('stPts')} · ${nl} ${T('stGroups')} · ${Math.min(effN(), mx)} ${T('stCircles')}`;
     }
   } else if (scenes[S.scene] && scenes[S.scene].status) txt = scenes[S.scene].status();
   const st = $('status');
@@ -483,7 +639,32 @@ function textToEpi() {
   o.font = `${fs}px ${font}`;
   const lh = fs * 1.2, y0 = sz / 2 - lines.length * lh / 2 + lh / 2;
   lines.forEach((l, i) => o.fillText(l, sz / 2, y0 + i * lh));
-  imageToLayer(oc, (W - sz) / 2, (H - sz) / 2 - 20, { boundary: true, k: S.txt.k, colorful: S.txt.k > 1 });
+  const offX = (W - sz) / 2, offY = (H - sz) / 2 - 20;
+  if (S.txt.grp !== 'char') { imageToLayer(oc, offX, offY, { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one' }); return; }
+  // one circle group per character: trace each glyph on its own so close letters never merge
+  const cons = [];
+  lines.forEach((l, li) => {
+    const chars = [...l], lw = o.measureText(l).width;
+    let x = sz / 2 - lw / 2;
+    for (const ch of chars) {
+      const cw = o.measureText(ch).width;
+      if (ch.trim()) {
+        const g = document.createElement('canvas'); g.width = sz; g.height = sz;
+        const gx = g.getContext('2d', { willReadFrequently: true });
+        gx.fillStyle = '#000'; gx.fillRect(0, 0, sz, sz); gx.fillStyle = '#fff'; gx.textAlign = 'left'; gx.textBaseline = 'middle'; gx.font = o.font;
+        gx.fillText(ch, x, y0 + li * lh);
+        const ps = trace(boundary(gx.getImageData(0, 0, sz, sz).data, sz, sz, 128), sz, sz, 8);
+        if (ps.length) {
+          const p = startTopLeft(group(ps, 1)[0]);
+          const q = smooth(resample(p, Math.min(p.length, 1000)), 2).map(pt => ({ x: pt.x + offX, y: pt.y + offY }));
+          if (q.length > 2) cons.push(make(q, PAL[cons.length % PAL.length]));
+        }
+      }
+      x += cw;
+    }
+  });
+  if (!cons.length) { toast(T('noEdges')); return; }
+  addLayer(cons);
 }
 function fontShape(ch, font, scale) {
   const sz = 220, oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
@@ -495,7 +676,15 @@ function fontShape(ch, font, scale) {
   return startTopLeft(p).map(q => ({ x: W / 2 + (q.x - sz / 2) * scale, y: H / 2 - 20 + (q.y - sz / 2) * scale }));
 }
 const PRESETS = {
-  star: (k, cx0, cy0) => Array.from({ length: 100 }, (_, i) => { const a = TAU * i / 100, r = (i % 10 < 5 ? 130 : 55) * k; return { x: cx0 + r * Math.cos(a - Math.PI / 2), y: cy0 + r * Math.sin(a - Math.PI / 2) }; }),
+  // a crisp five-pointed star: straight edges sampled densely, corners kept sharp
+  star: (k, cx0, cy0) => {
+    const p = [], R = 150 * k, r = R * .382;
+    for (let v = 0; v < 10; v++) {
+      const a0 = TAU * v / 10 - Math.PI / 2, a1 = TAU * (v + 1) / 10 - Math.PI / 2, r0 = v % 2 ? r : R, r1 = v % 2 ? R : r;
+      for (let j = 0; j < 40; j++) { const f = j / 40; p.push({ x: cx0 + r0 * Math.cos(a0) * (1 - f) + r1 * Math.cos(a1) * f, y: cy0 + 10 * k + r0 * Math.sin(a0) * (1 - f) + r1 * Math.sin(a1) * f }); }
+    }
+    return p;
+  },
   heart: (k, cx0, cy0) => Array.from({ length: 220 }, (_, i) => { const t = TAU * i / 220; return { x: cx0 + 16 * Math.sin(t) ** 3 * 8 * k, y: cy0 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 8 * k }; }),
   infinity: (k, cx0, cy0) => Array.from({ length: 220 }, (_, i) => { const t = TAU * i / 220, d = 1 + Math.sin(t) ** 2; return { x: cx0 + Math.cos(t) / d * 170 * k, y: cy0 + Math.sin(t) * Math.cos(t) / d * 120 * k }; }),
   pi: (k) => fontShape('π', 'serif', 1.4 * k),
@@ -503,13 +692,31 @@ const PRESETS = {
   wave: (k, cx0, cy0) => { const p = []; for (let i = 0; i <= 400; i++) { const x = (i / 400 - .5) * 420 * k, ph = Math.floor(i / 50); p.push({ x: cx0 + x, y: cy0 + (ph % 2 ? 70 : -70) * k }); } return p; },
   cat: (k, cx0, cy0) => { const r = [[0, -.9], [.2, -1.15], [.35, -1.2], [.4, -.85], [.45, -.6], [.48, -.3], [.47, 0], [.44, .15], [.38, .3], [.28, .42], [.15, .48], [.08, .45], [.12, .38], [.18, .33], [.12, .28], [.04, .32], [-.04, .32], [-.12, .28], [-.18, .33], [-.12, .38], [-.08, .45], [-.15, .48], [-.28, .42], [-.38, .3], [-.44, .15], [-.47, 0], [-.48, -.3], [-.45, -.6], [-.4, -.85], [-.35, -1.2], [-.2, -1.15], [0, -.9]]; const p = []; for (let i = 0; i < r.length - 1; i++) for (let t = 0; t < 18; t++) { const f = t / 18; p.push({ x: cx0 + (r[i][0] + (r[i + 1][0] - r[i][0]) * f) * 190 * k, y: cy0 + 40 * k + (r[i][1] + (r[i + 1][1] - r[i][1]) * f) * 190 * k }); } return p; },
   spiral: (k, cx0, cy0) => Array.from({ length: 500 }, (_, i) => { const t = i / 500 * 6 * Math.PI, r = (10 + t * 13) * k; return { x: cx0 + r * Math.cos(t), y: cy0 + r * Math.sin(t) }; }),
-  dna: (k, cx0, cy0) => { const p = []; for (let i = 0; i < 400; i++) { const t = i / 400 * 4 * Math.PI; p.push({ x: cx0 + Math.cos(t) * 80 * k, y: cy0 + (-180 + i * .9) * k }); } for (let i = 400; i >= 0; i--) { const t = i / 400 * 4 * Math.PI + Math.PI; p.push({ x: cx0 + Math.cos(t) * 80 * k, y: cy0 + (-180 + i * .9) * k }); } return p; },
+  // DNA is built in preset() from several strokes (two backbones + base pairs)
+  dna: null,
 };
+/** Double helix: two backbones and base pairs (each half its own colour), each a separate circle group. */
+function dnaShape(k, cx0, cy0) {
+  const A = 78 * k, Hh = Math.min(400 * k, H - 140), turns = 2.2, y0 = cy0 - Hh / 2;
+  const xAt = (t, ph) => cx0 + A * Math.sin(TAU * turns * t + ph);
+  const strand = (ph) => Array.from({ length: 260 }, (_, i) => { const t = i / 259; return { x: xAt(t, ph), y: y0 + t * Hh }; });
+  const cons = [make(strand(0), '#6d8cff'), make(strand(Math.PI), '#a78bfa')];
+  const pairs = [['#f87171', '#34d399'], ['#facc15', '#38bdf8']], R = Math.round(turns * 7);
+  for (let i = 0; i < R; i++) {
+    const t = (i + .5) / R, y = y0 + t * Hh, xa = xAt(t, 0), xb = xAt(t, Math.PI);
+    if (Math.abs(xa - xb) < A * .5) continue; // skip where the strands cross
+    const xm = (xa + xb) / 2, pr = pairs[i % 2], seg = (x1, x2) => Array.from({ length: 12 }, (_, j) => ({ x: x1 + (x2 - x1) * j / 11, y }));
+    cons.push(make(seg(xa + Math.sign(xb - xa) * 3, xm - Math.sign(xb - xa) * 2), pr[0]), make(seg(xm + Math.sign(xb - xa) * 2, xb - Math.sign(xb - xa) * 3), pr[1]));
+  }
+  return cons;
+}
 function preset(name) {
   // the engraving's hatching is noisy, so the portrait uses a higher edge threshold until the slider is moved
   if (name === 'fourier') { loadImage('/assets/fourier.jpg', (img) => procImg(img, 130)); return; }
-  const k = Math.min(1.4, Math.min(W, H - 80) / 520), pts = PRESETS[name](k, W / 2, H / 2 - 20);
-  if (pts && pts.length > 2) addLayer([make(smooth(pts, name === 'wave' ? 0 : 2), S.col.tr)]);
+  const k = Math.min(1.4, Math.min(W, H - 80) / 520);
+  if (name === 'dna') { addLayer(dnaShape(k, W / 2, H / 2 - 20)); return; }
+  const pts = PRESETS[name](k, W / 2, H / 2 - 20);
+  if (pts && pts.length > 2) addLayer([make(name === 'wave' || name === 'star' ? pts : smooth(pts, 2), S.col.tr)]);
 }
 function randomShape() {
   if (S.scene !== '2d') selectMode('preset');
@@ -545,7 +752,7 @@ async function selectMode(m, focus) {
       try { const sc = await loadScene(want); if (S.scene === want) { sc.activate(); sc.setN(S.N); } }
       catch (err) { console.error(err); toast(T('errFile')); }
     } else heroVisible(!layers.length);
-    $('b-reveal').disabled = want !== '2d';
+    $('b-reveal').disabled = want !== '2d' || S.basis === 'laplace';
     cv.style.cursor = cursorFor();
     updStatus();
   }
@@ -553,7 +760,7 @@ async function selectMode(m, focus) {
 const api = {
   S, T, toast, cv, PAL, store,
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
-  drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying,
+  drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
   active: (id) => S.scene === id,
 };
 
@@ -614,7 +821,7 @@ function saveProject(name) {
   const data = {
     v: 6, app: 'FouriTre',
     layers: layers.map(l => ({ cons: l.map(c => ({ pts: c.pts.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })), color: c.color, dx: c.dx, dy: c.dy })) })),
-    settings: { N: S.N, dur: S.dur, lw: S.lw, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir },
+    settings: { N: S.N, dur: S.dur, lw: S.lw, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis },
   };
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), name + '.json');
   toast(T('saved'), true);
@@ -628,7 +835,10 @@ function loadProject(text) {
   if (st.dur) setRange('r-dt', S.dur = st.dur);
   if (st.lw) setRange('r-lw', S.lw = st.lw);
   const col = st.col || { tr: st.cTr, ci: st.cCi, bg: st.cBg, gr: st.cGr };
-  for (const k of ['tr', 'ci', 'bg', 'gr']) if (/^#[0-9a-f]{6}$/i.test(col[k] || '')) { S.col[k] = col[k]; $('c-' + k).value = col[k]; }
+  for (const k of ['tr', 'ci', 'bg', 'gr']) if (HEX.test(col[k] || '')) S.col[k] = col[k].toLowerCase();
+  syncCol();
+  if (st.kal >= 2 && st.kal <= 12) setRange('r-kn', S.kal = Math.round(st.kal));
+  if (st.basis === 'laplace' || st.basis === 'fourier') setBasis(st.basis);
   if (['grid', 'dot', 'none'].includes(st.bgStyle)) { S.bgStyle = st.bgStyle; $('s-bg').value = st.bgStyle; }
   if (st.gsp) setRange('r-gs', S.gsp = st.gsp);
   if (st.fx) for (const k in S.fx) if (typeof st.fx[k] === 'boolean') setFx(k, st.fx[k]);
@@ -637,7 +847,7 @@ function loadProject(text) {
   if (S.scene !== '2d') selectMode('draw');
   pushUndo();
   layers = d.layers.map(l => (l.cons || []).filter(c => Array.isArray(c.pts) && c.pts.length > 2).map(c => {
-    const k = make(c.pts.map(p => ({ x: +p.x || 0, y: +p.y || 0 })), /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : S.col.tr);
+    const k = make(c.pts.map(p => ({ x: +p.x || 0, y: +p.y || 0 })), HEX.test(c.color || '') ? c.color : S.col.tr);
     k.dx = +c.dx || 0; k.dy = +c.dy || 0; return k;
   })).filter(l => l.length);
   afterChange();
@@ -659,7 +869,7 @@ bindRange('r-sm', v => { S.sm = v; });
 bindRange('r-th', v => { S.img.thr = v; if (lastImg) lastImg.thr = 0; });
 bindRange('r-cn', v => { S.img.k = v; });
 bindRange('r-tsz', v => { S.txt.sz = v; });
-bindRange('r-tcn', v => { S.txt.k = v; });
+bindRange('r-kn', v => { S.kal = v; fzDirty = true; });
 bindRange('r-dt', v => { S.dur = v; });
 bindRange('r-lw', v => { S.lw = v; fzDirty = true; });
 bindRange('r-ma', v => { S.mir.ang = v; fzDirty = true; }, v => v + '°');
@@ -670,21 +880,56 @@ $('r-nc').setAttribute('aria-valuetext', '');
 $('nMinus').onclick = () => setN(Math.floor(S.N / 1.25));
 $('nPlus').onclick = () => setN(Math.ceil(S.N * 1.25 + .5));
 $('b-reveal').onclick = () => {
-  if (!layers.length || S.scene !== '2d') return;
+  if (!layers.length || S.scene !== '2d' || S.basis === 'laplace') return;
   reveal = { n: 1, t: 0, T: Math.min(7, 2.5 + Math.log2(S.N)), to: S.N };
   for (const l of layers) for (const c of l) { c.done = false; c.tm = 0; }
   fzDirty = true; announced = true; if (!S.playing) setPlaying(true);
   if (isMobile()) closeSheet();
 };
-for (const k of ['tr', 'ci', 'bg', 'gr']) $('c-' + k).addEventListener('input', (e) => { S.col[k] = e.target.value; fzDirty = true; });
+// ---- colours: target (line / circles / background / grid), one-click swatches, fine picker, opacity, themes
+function setCol(k, v) {
+  const old = S.col[k];
+  S.col[k] = v;
+  // recolour drawings that use the line colour (multi-coloured ones keep their own colours)
+  if (k === 'tr') for (const l of layers) for (const c of l) if (c.color === old) c.color = v;
+  fzDirty = true; syncCol();
+}
+function syncCol() {
+  const v = S.col[S.colTgt];
+  document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.c === S.colTgt)); b.querySelector('.dot').style.background = S.col[b.dataset.c]; });
+  document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hex6(v))));
+  $('c-pick').value = hex6(v);
+  setRange('r-alpha', Math.round(alphaOf(v) * 100)); $('o-alpha').value = Math.round(alphaOf(v) * 100) + '%';
+  document.querySelectorAll('#themes button').forEach(b => { const t = THEMES[b.dataset.v]; b.setAttribute('aria-pressed', String(['tr', 'ci', 'bg', 'gr'].every(k => t[k] === S.col[k]))); });
+}
+$('swatches').innerHTML = SWATCH.map(([h, n]) => `<button type="button" data-v="${h}" style="--c:${h}" data-i-aria="${n}" data-i-title="${n}"></button>`).join('');
+$('themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button type="button" data-v="${k}" style="--a:${t.bg};--b:${t.tr};--c2:${t.ci}"><i aria-hidden="true"></i><span data-i="th_${k}"></span></button>`).join('');
+document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.onclick = () => { S.colTgt = b.dataset.c; syncCol(); }; });
+document.querySelectorAll('#swatches button').forEach(b => { b.onclick = () => setCol(S.colTgt, withAlpha(b.dataset.v, alphaOf(S.col[S.colTgt]))); });
+document.querySelectorAll('#themes button').forEach(b => { b.onclick = () => { const t = THEMES[b.dataset.v]; for (const k of ['ci', 'bg', 'gr', 'tr']) setCol(k, t[k]); }; });
+$('c-pick').addEventListener('input', (e) => setCol(S.colTgt, withAlpha(e.target.value, alphaOf(S.col[S.colTgt]))));
+$('r-alpha').addEventListener('input', (e) => { fill(e.target); setCol(S.colTgt, withAlpha(S.col[S.colTgt], +e.target.value / 100)); });
 $('s-bg').onchange = (e) => { S.bgStyle = e.target.value; };
 function setFx(k, v) {
   S.fx[k] = v;
   const b = document.querySelector(`[data-fx="${k}"]`); if (b) b.setAttribute('aria-pressed', String(v));
   if (k === 'mirror') $('mirBox').hidden = !v;
+  if (k === 'kaleido') $('kalBox').hidden = !v;
   if (k === 'spark' && !v) particles = [];
+  if (k === 'trail') { tlx.save(); tlx.setTransform(1, 0, 0, 1, 0, 0); tlx.clearRect(0, 0, tl.width, tl.height); tlx.restore(); }
   fzDirty = true;
 }
+// ---- drawing basis: Fourier (circles) or Laplace (growing / shrinking spirals)
+function setBasis(b) {
+  S.basis = b;
+  document.querySelectorAll('#basisSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === b)));
+  $('h-basis').dataset.i = b === 'laplace' ? 'hBasisL' : 'hBasis'; $('h-basis').textContent = T($('h-basis').dataset.i);
+  reveal = null; fzDirty = true; for (const l of layers) for (const c of l) c.recN = -1;
+  $('b-reveal').disabled = b === 'laplace' || S.scene !== '2d';
+  if (b === 'laplace' && S.scene !== '2d') toast(T('lapOnly2d'));
+}
+document.querySelectorAll('#basisSeg button').forEach(b => { b.onclick = () => setBasis(b.dataset.v); });
+document.querySelectorAll('#txtGrp button').forEach(b => { b.onclick = () => { S.txt.grp = b.dataset.v; document.querySelectorAll('#txtGrp button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }; });
 document.querySelectorAll('[data-fx]').forEach(b => { b.onclick = () => setFx(b.dataset.fx, !S.fx[b.dataset.fx]); });
 $('b-axis').onclick = () => { S.mir.axis = !S.mir.axis; $('b-axis').setAttribute('aria-pressed', String(S.mir.axis)); };
 
@@ -743,6 +988,7 @@ function toggleEdu(v) {
 }
 $('b-edu').onclick = () => toggleEdu();
 $('eduX').onclick = () => { toggleEdu(false); $('b-edu').focus(); };
+$('b-edit').onclick = () => { const o = $('edbar').classList.toggle('open'); $('b-edit').setAttribute('aria-expanded', String(o)); };
 $('b-panel').onclick = () => { const o = $('ctrl').classList.toggle('open'); $('b-panel').setAttribute('aria-expanded', String(o)); };
 $('b-export').onclick = () => $('dlgExport').showModal();
 document.querySelectorAll('[data-exp]').forEach(b => { b.onclick = () => exportAs(b.dataset.exp); });
@@ -786,6 +1032,7 @@ $('langSel').onchange = function () {
 // ---------------------------------------------------------------- start
 setUI(S.ui);
 applyLang(I18N.pickLang());
+syncCol();
 setN(S.N);
 updUndo();
 heroVisible(true);
@@ -793,4 +1040,4 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.dur = 8, setRange(
 const q = new URLSearchParams(location.search).get('mode');
 if (['image', 'text', 'preset', 'video', '3d'].includes(q)) selectMode(q);
 requestAnimationFrame(frame);
-window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx };
+window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol };

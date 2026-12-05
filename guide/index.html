@@ -114,6 +114,14 @@
         },
         {
           "@type": "Question",
+          "name": "フーリエとラプラスの描き方はどう違いますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "フーリエは一定の大きさで回る円だけで描きます。ラプラスは各円が回りながら大きくなったり小さくなったりできるので、同じ円の数でも元の形に近づきやすくなります。"
+          }
+        },
+        {
+          "@type": "Question",
           "name": "どんな動画や3Dファイルが使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -206,7 +214,7 @@
     <section id="ui">
       <h2><small>Simple / Detailed</small>「かんたん」と「くわしく」</h2>
       <p>画面左上で表示を2種類に切り替えられます。<b>かんたん</b>は、何を描くか・円の数・描く時間・3つのエフェクトだけを表示します。最初はこちらなので、説明を読まなくてもすぐ始められます。</p>
-      <p><b>くわしく</b>にすると、手ブレ補正やなめらかさ、輪郭の感度、色と背景、追加のエフェクト、移動・コピー・削除の道具、作品の保存、動画や3Dの細かい設定まですべて表示されます。選んだ表示は次回も覚えています。</p>
+      <p><b>くわしく</b>にすると、手ブレ補正やなめらかさ、輪郭の感度、色と透明度、追加のエフェクト、作品の保存、動画や3Dの細かい設定まですべて表示されます。元に戻す・移動・コピー・削除などの編集ツールは、どちらの表示でも画面上のバーにあります。選んだ表示は次回も覚えています。</p>
     </section>
 
     <section id="modes">
@@ -215,10 +223,10 @@
       <div class="cards">
         <div class="card"><h3>手描き</h3><p>マウスや指で自由に描きます。「くわしく」では「手ブレ補正」で震えを抑え、「仕上げのなめらかさ」で描き終えた線の角を丸められます。</p></div>
         <div class="card"><h3>画像</h3><p>写真やイラストを読み込むと、輪郭を自動で見つけて線にします。「フーリエの肖像」でも試せます。「くわしく」では輪郭の感度や線の本数を調整できます。</p></div>
-        <div class="card"><h3>文字</h3><p>文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。</p></div>
+        <div class="card"><h3>文字</h3><p>文字や絵文字の輪郭をなぞります。1文字ごとに別々の円の連鎖（円群）で描くか、輪郭ごと、または1本につなげて描くかを選べます。複数行や手持ちのフォント（TTF / OTF / WOFF）にも対応。</p></div>
         <div class="card"><h3>お手本</h3><p>星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。</p></div>
-        <div class="card"><h3>動画 <span class="new">NEW</span></h3><p>動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。</p></div>
-        <div class="card"><h3>3D <span class="new">NEW</span></h3><p>3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。</p></div>
+        <div class="card"><h3>動画</h3><p>動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。</p></div>
+        <div class="card"><h3>3D</h3><p>3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="「Fourier ♥」の文字を輪郭に変換。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>「Fourier ♥」の文字を輪郭に変換。</figcaption></figure></div>
       <h3>画像をきれいに変換するコツ</h3>
@@ -232,25 +240,27 @@
     </section>
 
     <section id="video">
-      <h2><small>Video</small><span class="new">NEW</span>動画をエピサイクルにする</h2>
+      <h2><small>Video</small>動画をエピサイクルにする</h2>
       <p><b>動画</b>モードで動画ファイルを選ぶ（または「サンプル動画」を押す）と、1コマずつ輪郭を見つけて一本の線につなぎ、フーリエ変換します。再生中は各コマが円の連鎖で描き直されます。</p>
       <p><b>再生しながら円の数を変えられます</b>。円が少ないと全体が丸いかたまりに溶け、増やすと元の動きが浮かび上がります。下のバーで一時停止やシークもできます。</p>
+      <p>動画は部分ごとに<b>いくつもの円群</b>に分けて描きます（数は変更できます）。元の動画の<b>音声が再生に合わせて流れ</b>、線の色は映像からとり、背景は映像の色に合わせて変わる「アンビエント」、元の映像をうっすら見せる表示、テーマ色から選べます。</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。"><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。</figcaption></figure>
       <ul>
         <li>シルエット・アニメ・線画など、シンプルでコントラストの強い動画ほどきれいに描けます。</li>
         <li>「くわしく」では、1秒あたりのコマ数、使う長さ（最大30秒）、輪郭の感度、1コマの点の数、再生速度を変えられます。</li>
         <li>動画はこの端末の中だけで処理され、アップロードされません。長い動画や大きな動画は少し時間がかかります。</li>
+        <li>音が出ないときは画面をタップしてください（ブラウザの自動再生の制限のためです）。画面下のバーで消音もできます。</li>
       </ul>
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small><span class="new">NEW</span>3Dモデルをフーリエ級数で描く</h2>
+      <h2><small>3D</small>3Dモデルをフーリエ級数で描く</h2>
       <p><b>3D</b>モードでは、モデルを輪切り（等高線）にするか、とがった辺を拾い出して、一本の3Dの線にまとめます。x・y・z それぞれのフーリエ級数で、項のペアが<b>3D空間の楕円</b>になり、楕円の連鎖がモデルを描きます。</p>
       <p>ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。ドーナツ・結び目・花びん・多面体の4つのサンプルがあります。</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。</figcaption></figure>
       <ul>
         <li>対応形式：OBJ、STL（バイナリ / ASCII）、GLB。Draco などで圧縮された GLB には対応していないので、OBJ か STL で書き出してください。</li>
-        <li>丸い形は「輪切り」、角ばった形は「とがった辺」がおすすめです（「くわしく」表示）。輪切りの枚数も変えられます。</li>
+        <li>丸い形は「輪切り」、角ばった形は「とがった辺」が向いています。輪切りの方向（上下・左右・前後）や、3方向に切る「格子」も選べます。円群の数を増やすと、部分ごとに別の楕円の連鎖で描きます。</li>
         <li>モデルはこの端末の中だけで処理され、アップロードされません。</li>
       </ul>
     </section>
@@ -260,9 +270,11 @@
       <table>
         <tr><th scope="row">円の数（1〜2000）</th><td>使う周波数成分の数です。少ないほど丸くシンプルに、多いほど元の線に近づきます。スライダー、− / + ボタン、↑ ↓ キーで変えられます。</td></tr>
         <tr><th scope="row">1個から増やして見る</th><td>円1個から始めて少しずつ増やし、形が近づいていく様子を見せます。</td></tr>
+        <tr><th scope="row">描き方：フーリエ / ラプラス</th><td><b>フーリエ</b>は一定の速さで回る円、<b>ラプラス</b>は回りながら伸び縮みする「らせんの円」で描きます。ラプラスは各成分の位置を s平面の図で表示します。</td></tr>
+        <tr><th scope="row">円群（グループ）</th><td>画像・文字・動画・3Dは、形をいくつかのまとまりに分け、それぞれを別の円の連鎖で同時に描きます。</td></tr>
         <tr><th scope="row">描く時間（0.5〜30秒）</th><td>1周を描くのにかかる秒数です。60Hz でも 120Hz の画面でも同じ速さになります。</td></tr>
         <tr><th scope="row">線の太さ（くわしく）</th><td>なぞる線の太さです。</td></tr>
-        <tr><th scope="row">色（くわしく）</th><td>線・円・背景・模様の色を変えられます。背景は方眼・ドット・なしから選べ、模様の間隔も調整できます。</td></tr>
+        <tr><th scope="row">色</th><td>代表的な色をワンクリックで選べるパレットと、細かく選べるカラーピッカー、<b>透明度</b>を用意。線・円・背景・模様の色を変えられ、配色テーマ（夜・黒板・紙・ネオン・海・夕焼け）でまとめて変えることもできます。</td></tr>
       </table>
     </section>
 
@@ -273,6 +285,12 @@
         <tr><th scope="row">虹色</th><td>線を虹色のグラデーションで描きます。</td></tr>
         <tr><th scope="row">キラキラ</th><td>ペン先からキラキラした粒が飛び散ります。</td></tr>
         <tr><th scope="row">鏡</th><td>軸で反転した線も同時に描きます。鏡の角度と位置を変えたり、軸を表示・非表示にしたりできます。</td></tr>
+        <tr><th scope="row">光彩</th><td>線がぼんやり光ります。</td></tr>
+        <tr><th scope="row">万華鏡</th><td>中心のまわりに回転させたコピーを描きます。分割数を変えられます。</td></tr>
+        <tr><th scope="row">彗星</th><td>ペン先に光る頭がつきます。</td></tr>
+        <tr><th scope="row">残像</th><td>動いた跡がしばらく残ります。</td></tr>
+        <tr><th scope="row">星空</th><td>背景に星をまたたかせます。</td></tr>
+        <tr><th scope="row">筆圧</th><td>線の太さを書き始めと終わりで細くします。</td></tr>
         <tr><th scope="row">円を表示（くわしく）</th><td>回る円の表示・非表示を切り替えます。</td></tr>
         <tr><th scope="row">くり返す（くわしく）</th><td>描き終えた線を残さず、同じ形を何度も描き直します。</td></tr>
         <tr><th scope="row">同時に描く（くわしく）</th><td>輪郭が複数あるとき、全部を同時に描き終えます。オフにすると小さい輪郭ほど早く描き終わります。</td></tr>
@@ -280,9 +298,9 @@
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>編集（「くわしく」表示）</h2>
+      <h2><small>Editing</small>編集（上のバー）</h2>
       <ul>
-        <li><b>移動</b>：オンにして図形の近くをドラッグすると、その図形を動かせます。</li>
+        <li><b>移動</b>：画面上のバーでオンにして、形の近くをドラッグすると動かせます。</li>
         <li><b>コピー / 貼り付け</b>：「コピー」をオンにして図形をクリックし、「貼り付け」を押すと少しずらして複製します。</li>
         <li><b>選んで消す</b>：オンにしてクリックすると、いちばん近い図形を消します。「ぜんぶ消す」はすべて消します（元に戻せます）。</li>
         <li><b>元に戻す / やり直す</b>：40手前までさかのぼれます。スマホでは画面下のバーにあります。</li>
@@ -314,15 +332,15 @@
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small><span class="new">NEW</span>体験ラボ：身近な技術の中のフーリエ</h2>
+      <h2><small>Labs</small>体験ラボ：身近な技術の中のフーリエ</h2>
       <p>パネルの「体験ラボ」から、「大きい成分だけ残して小さい成分を捨てる」という考え方が、毎日使っている圧縮技術でどう働いているかをさわって確かめられます。すべてブラウザの中で動きます。</p>
       <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。"><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。</figcaption></figure>
       <div class="cards">
-        <div class="card"><h3>画像の圧縮（JPEG）</h3><p>写真を8×8のマスに分け、マスごとに「模様の成分」（DCT）に分解します。画質を下げるとブロックが現れていく様子を、推定ファイルサイズや画質の数値と一緒に確かめられます。画像全体の強い周波数だけを残す実験や、スペクトルの表示もできます。</p></div>
-        <div class="card"><h3>音の圧縮（MP3）</h3><p>音を短い区間に区切って、区間ごとにフーリエ変換します。強い成分だけを残したり、ビットレートを選ぶ簡易的な MP3 風の圧縮を試したりして、元の音と加工後の音をスペクトログラムで聞き比べられます。サンプル曲か手持ちの音声ファイルで試せます。</p></div>
-        <div class="card"><h3>周波数解析いろいろ・おまけ</h3><p>ひとつの信号を、フーリエ変換・短時間フーリエ変換・ウェーブレット変換・ラプラス変換の4つの見方で比べます。それぞれの得意・不得意がわかる、おまけのコーナーです。</p></div>
+        <div class="card"><h3>画像の圧縮</h3><p>色の変換（YCbCr・クロマサブサンプリング）→ DCT → 量子化 → 符号化（ジグザグ・ランレングス・ハフマン）を1ステップずつ体験。8×8 のマスの中身や量子化テーブル、推定サイズ・bpp・PSNR を見ながら、画像全体の2次元フーリエ変換（ローパス・ハイパス）も試せます。</p></div>
+        <div class="card"><h3>音とフィルタ</h3><p>ローパス・ハイパス・バンドパス・ノッチなどのフィルタを、カットオフ周波数や Q を動かしながら聞き比べ（グラフを直接ドラッグも可）。サンプリング周波数とビット数を下げてエイリアシングや量子化ノイズを聞き、MP3 風の圧縮も試せます。</p></div>
+        <div class="card"><h3>周波数解析・おまけ</h3><p>フーリエ変換（窓関数・スペクトル漏れ・周波数分解能）、短時間フーリエ変換（窓の長さと不確定性）、ウェーブレット変換、ラプラス変換（s平面・極・収束領域・安定性）を、同じ信号で見比べます。</p></div>
       </div>
-      <div class="note">音のラボは学習用に簡略化した再現で、本物の MP3 エンコーダーではありません。各ラボにも「かんたん」と「くわしく」があります。</div>
+      <div class="note">各ラボは、ステップごとの説明・用語集・ワンタップで試せる「やってみよう」つき。音のラボの圧縮は学習用に簡略化した再現で、本物の MP3 エンコーダーではありません。</div>
     </section>
 
     <section id="mobile">
@@ -360,6 +378,7 @@
       <details open><summary>FouriTre は無料ですか？</summary><p>はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。</p></details>
       <details><summary>描いた絵や画像・動画・3Dモデルはサーバーに送られますか？</summary><p>いいえ。フーリエ変換、輪郭の検出、動画の解析、3Dの処理、体験ラボはすべてブラウザの中で計算され、ファイルがサーバーに送られることはありません。</p></details>
       <details><summary>円の数を増やすと何が変わりますか？</summary><p>円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大2000個まで使えます。</p></details>
+      <details><summary>フーリエとラプラスの描き方はどう違いますか？</summary><p>フーリエは一定の大きさで回る円だけで描きます。ラプラスは各円が回りながら大きくなったり小さくなったりできるので、同じ円の数でも元の形に近づきやすくなります。</p></details>
       <details><summary>どんな動画や3Dファイルが使えますか？</summary><p>動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。</p></details>
       <details><summary>スマホでも使えますか？</summary><p>はい。指でキャンバスに描けます。設定は右上のボタンからパネルを開いて変更します。</p></details>
       <details><summary>作ったアニメーションは保存できますか？</summary><p>「書き出し」から PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを保存できます。</p></details>

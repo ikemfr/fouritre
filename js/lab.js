@@ -4,10 +4,11 @@ let api = null, cur = null, curId = null, onClose = null, built = false;
 
 function build() {
   const el = document.getElementById('lab');
+  api.i18n.add(COMMON);
   api.i18n.add({
     labTitle: ['体験ラボ', 'Labs', 'Laboratorios', 'Laboratórios', '体验实验室'],
     labT_jpeg: ['画像の圧縮', 'Images', 'Imágenes', 'Imagens', '图像'],
-    labT_audio: ['音の圧縮', 'Sound', 'Sonido', 'Som', '声音'],
+    labT_audio: ['音とフィルタ', 'Sound & filters', 'Sonido y filtros', 'Som e filtros', '声音与滤波'],
     labT_ana: ['周波数解析', 'Analysis', 'Análisis', 'Análise', '频率分析'],
     labLoading: ['読み込み中…', 'Loading…', 'Cargando…', 'Carregando…', '加载中…'],
   });
@@ -93,4 +94,33 @@ export function bindSlider(root, id, fmt, fn, fill) {
 export function segButtons(root, sel, onPick) {
   const bs = [...root.querySelectorAll(sel)];
   bs.forEach(b => { b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', String(x === b))); onPick(b.dataset.v); }; });
+}
+
+// ---------- shared building blocks for the guided labs
+export const COMMON = {
+  glTitle: ['用語集', 'Glossary', 'Glosario', 'Glossário', '术语表'],
+  tryTitle: ['やってみよう', 'Try this', 'Prueba esto', 'Experimente', '试试看'],
+  stepOf: ['ステップ', 'Step', 'Paso', 'Passo', '步骤'],
+};
+/** Step tabs inside a lab view: keys are i18n keys for the step titles. */
+export function stepBar(id, keys) {
+  return `<div class="lsteps" id="${id}" role="tablist">${keys.map((k, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="${i === 0}"><b aria-hidden="true">${i + 1}</b><span data-i="${k}"></span></button>`).join('')}</div>`;
+}
+export function bindSteps(root, id, onPick) {
+  const bs = [...root.querySelectorAll(`#${id} [data-s]`)];
+  const pick = (i, focus) => { bs.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; }); if (focus) bs[i].focus(); onPick(i); };
+  bs.forEach((b, i) => {
+    b.tabIndex = i ? -1 : 0;
+    b.onclick = () => pick(i);
+    b.onkeydown = (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + bs.length) % bs.length, true); } };
+  });
+  return pick;
+}
+/** Glossary: [termKey, definitionKey] pairs. */
+export function glossary(items, open) {
+  return `<details class="gl"${open ? ' open' : ''}><summary data-i="glTitle"></summary><dl>${items.map(([t, d]) => `<dt data-i="${t}"></dt><dd data-i="${d}"></dd>`).join('')}</dl></details>`;
+}
+/** "Try this" buttons: [labelKey, value]. */
+export function tryBox(items) {
+  return `<div class="try"><h3 data-i="tryTitle"></h3>${items.map(([k, v]) => `<button type="button" class="tryb" data-try="${v}"><span data-i="${k}"></span></button>`).join('')}</div>`;
 }

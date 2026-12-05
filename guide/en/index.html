@@ -114,6 +114,14 @@
         },
         {
           "@type": "Question",
+          "name": "How is Laplace drawing different from Fourier?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Which video and 3D formats can I use?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -206,7 +214,7 @@
     <section id="ui">
       <h2><small>Simple / Detailed</small>Simple and Detailed</h2>
       <p>There are two views, switched at the top left. <b>Simple</b> shows only what you need: what to draw, the number of circles, the drawing time and three effects. It is the default, so you can start without reading anything.</p>
-      <p><b>Detailed</b> shows every setting: stabilizer and smoothing, edge threshold, colors and background, extra effects, move / copy / delete tools, saving projects, and the fine settings for video and 3D. Your choice is remembered next time.</p>
+      <p><b>Detailed</b> shows every setting: stabilizer and smoothing, edge threshold, colors and opacity, extra effects, saving projects, and the fine settings for video and 3D. Editing tools (undo, move, copy, delete) live in the top bar in both views. Your choice is remembered next time.</p>
     </section>
 
     <section id="modes">
@@ -215,10 +223,10 @@
       <div class="cards">
         <div class="card"><h3>Draw</h3><p>Draw freely with the mouse or a finger. In Detailed view, “Stabilizer” reduces shaky lines and “Smoothing” rounds off the finished stroke.</p></div>
         <div class="card"><h3>Image</h3><p>Load a photo or illustration; its outlines are detected automatically and turned into lines. Try the built-in Fourier portrait. In Detailed view you can set the edge threshold and the number of lines.</p></div>
-        <div class="card"><h3>Text</h3><p>Trace the outline of text or emoji. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).</p></div>
+        <div class="card"><h3>Text</h3><p>Trace the outline of text or emoji. Draw each character with its own chain of circles (a circle group), one per outline, or join everything into one line. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).</p></div>
         <div class="card"><h3>Examples</h3><p>Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.</p></div>
-        <div class="card"><h3>Video <span class="new">NEW</span></h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
-        <div class="card"><h3>3D <span class="new">NEW</span></h3><p>Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.</p></div>
+        <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
+        <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Outlines found in an image, traced by epicycles (the built-in Fourier portrait)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Outlines found in an image, traced by epicycles (the built-in Fourier portrait).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The text “Fourier ♥” turned into outlines."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>The text “Fourier ♥” turned into outlines.</figcaption></figure></div>
       <h3>Tips for better image results</h3>
@@ -232,25 +240,27 @@
     </section>
 
     <section id="video">
-      <h2><small>Video</small><span class="new">NEW</span>Turn a video into epicycles</h2>
+      <h2><small>Video</small>Turn a video into epicycles</h2>
       <p>In <b>Video</b> mode, pick a video file (or press “Sample video”). Each frame is outlined, the outlines are joined into one line, and that line is Fourier-transformed. During playback each frame is redrawn by a chain of circles.</p>
       <p>You can <b>change the number of circles while the video plays</b>: with few circles everything melts into rounded blobs, with many the original motion appears. The bar at the bottom lets you pause and seek.</p>
+      <p>A video is split into parts, each drawn by its <b>own group of circles</b> (you can change how many). The <b>original sound plays in sync</b>, line colors are taken from the picture, and the background can follow the video’s colors (“ambient”), show the original faintly, or use the theme color.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The sample video redrawn frame by frame. Changing the number of circles while it plays."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>The sample video redrawn frame by frame. Changing the number of circles while it plays.</figcaption></figure>
       <ul>
         <li>Simple, high-contrast videos (silhouettes, animation, line art) give the cleanest results.</li>
         <li>In Detailed view you can set the frames per second, the length to use (up to 30 s), the edge threshold, the points per frame and the playback speed.</li>
         <li>The video is processed on your device and never uploaded. Long or large videos take a little longer.</li>
+        <li>If there is no sound, tap the screen (browsers block autoplay with sound). You can mute it in the bar at the bottom.</li>
       </ul>
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small><span class="new">NEW</span>Draw 3D models with Fourier series</h2>
+      <h2><small>3D</small>Draw 3D models with Fourier series</h2>
       <p>In <b>3D</b> mode, a model is cut into slices (contours) or its sharp edges are picked out, and those lines are joined into one 3D path. Fourier series in x, y and z turn each pair of terms into an <b>ellipse in 3D space</b>, and the chain of ellipses draws the model.</p>
       <p>Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Four samples are included: donut, knot, vase and polyhedron.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="A knot drawn by 3D Fourier series. The circles become ellipses in space."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>A knot drawn by 3D Fourier series. The circles become ellipses in space.</figcaption></figure>
       <ul>
         <li>Supported formats: OBJ, STL (binary / ASCII) and GLB. Compressed GLB (such as Draco) is not supported; export as OBJ or STL instead.</li>
-        <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges” (Detailed view). You can also change the number of slices.</li>
+        <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.</li>
         <li>Models are processed on your device and never uploaded.</li>
       </ul>
     </section>
@@ -260,9 +270,11 @@
       <table>
         <tr><th scope="row">Circles (1–2000)</th><td>How many frequency components to use. Fewer gives a simpler, rounder shape; more gets closer to the original. Change it with the slider, the − / + buttons or the ↑ ↓ keys.</td></tr>
         <tr><th scope="row">Grow from 1 circle</th><td>Starts from a single circle and adds more, so you can watch the shape converge.</td></tr>
+        <tr><th scope="row">Method: Fourier / Laplace</th><td><b>Fourier</b> draws with circles spinning at a steady size; <b>Laplace</b> uses “spiral circles” that grow or shrink as they spin. With Laplace, an s-plane chart shows where each component sits.</td></tr>
+        <tr><th scope="row">Circle groups</th><td>Images, text, video and 3D are split into several parts, each drawn at the same time by its own chain of circles.</td></tr>
         <tr><th scope="row">Drawing time (0.5–30 s)</th><td>Seconds to draw one full loop. The speed is the same on 60 Hz and 120 Hz screens.</td></tr>
         <tr><th scope="row">Line width (Detailed)</th><td>Thickness of the traced line.</td></tr>
-        <tr><th scope="row">Colors (Detailed)</th><td>Change the colors of the line, circles, background and pattern. The background can be a grid, dots or none, and the pattern spacing is adjustable.</td></tr>
+        <tr><th scope="row">Colors</th><td>A palette of common colors you can pick in one click, a fine color picker and <b>opacity</b>. Change the line, circle, background and pattern colors, or switch everything at once with a theme (Night, Chalkboard, Paper, Neon, Ocean, Sunset).</td></tr>
       </table>
     </section>
 
@@ -273,6 +285,12 @@
         <tr><th scope="row">Rainbow</th><td>Draws the line in rainbow colors.</td></tr>
         <tr><th scope="row">Sparkle</th><td>Sparkling particles fly from the pen tip.</td></tr>
         <tr><th scope="row">Mirror</th><td>Also draws a reflection across an axis. You can change the angle and position of the mirror and show or hide the axis.</td></tr>
+        <tr><th scope="row">Glow</th><td>The line glows softly.</td></tr>
+        <tr><th scope="row">Kaleidoscope</th><td>Draws rotated copies around the center; the number of segments is adjustable.</td></tr>
+        <tr><th scope="row">Comet</th><td>A bright head follows the pen tip.</td></tr>
+        <tr><th scope="row">Afterimage</th><td>Motion leaves a fading trail.</td></tr>
+        <tr><th scope="row">Starfield</th><td>Twinkling stars in the background.</td></tr>
+        <tr><th scope="row">Taper</th><td>The line gets thinner at its start and end.</td></tr>
         <tr><th scope="row">Show circles (Detailed)</th><td>Show or hide the spinning circles.</td></tr>
         <tr><th scope="row">Loop (Detailed)</th><td>Keeps redrawing the same shape instead of leaving the finished line.</td></tr>
         <tr><th scope="row">In sync (Detailed)</th><td>With several outlines, they all finish at the same time. When off, smaller outlines finish sooner.</td></tr>
@@ -280,9 +298,9 @@
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>Editing (Detailed view)</h2>
+      <h2><small>Editing</small>Editing (top bar)</h2>
       <ul>
-        <li><b>Move</b>: turn it on and drag near a shape to move it.</li>
+        <li><b>Move</b>: turn it on in the top bar and drag near a shape to move it.</li>
         <li><b>Copy / Paste</b>: turn on Copy and click a shape, then press Paste to add a slightly shifted copy.</li>
         <li><b>Tap to delete</b>: turn it on and click to delete the nearest shape. “Clear all” removes everything (you can undo it).</li>
         <li><b>Undo / Redo</b>: up to 40 steps. On phones the buttons are in the bar at the bottom.</li>
@@ -314,15 +332,15 @@
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small><span class="new">NEW</span>Labs: Fourier in everyday tech</h2>
+      <h2><small>Labs</small>Labs: Fourier in everyday tech</h2>
       <p>Open the Labs from the panel to try, hands on, how “keep the big parts, drop the small ones” powers the compression you use every day. Everything runs in your browser.</p>
       <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image."><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image.</figcaption></figure>
       <div class="cards">
-        <div class="card"><h3>Image compression (JPEG)</h3><p>Splits a picture into 8×8 tiles and turns each into frequency “ingredients” (the DCT). Lower the quality and watch blocks appear, along with the estimated file size and a quality score. You can also keep only the strongest frequencies of the whole image and see its spectrum.</p></div>
-        <div class="card"><h3>Audio compression (MP3)</h3><p>Cuts a sound into short pieces and Fourier-transforms each one. Keep only a few strong components, or try a simplified MP3-like compression by bitrate, and compare the original and processed sound with spectrograms. Use the sample tune or your own audio file.</p></div>
-        <div class="card"><h3>More frequency analysis · Bonus</h3><p>One signal seen four ways: the Fourier transform, the short-time Fourier transform, the wavelet transform and the Laplace transform. A playful extra for seeing what each method is good at.</p></div>
+        <div class="card"><h3>Image compression</h3><p>Step through JPEG: color conversion (YCbCr, chroma subsampling) → DCT → quantization → encoding (zigzag, run-length, Huffman). Look inside an 8×8 tile and the quantization table while watching the estimated size, bpp and PSNR, and try a 2D Fourier transform of the whole image with low-pass and high-pass filters.</p></div>
+        <div class="card"><h3>Sound & filters</h3><p>Hear low-pass, high-pass, band-pass, notch and peaking filters while moving the cut-off frequency and Q (or drag right on the graph). Lower the sample rate and bit depth to hear aliasing and quantization noise, then try an MP3-like compression.</p></div>
+        <div class="card"><h3>Frequency analysis · Bonus</h3><p>Compare the Fourier transform (window functions, leakage, resolution), the short-time Fourier transform (window length and the uncertainty trade-off), the wavelet transform and the Laplace transform (s-plane, poles, region of convergence, stability) on the same signal.</p></div>
       </div>
-      <div class="note">The MP3 lab is a simplified re-creation for learning, not a real MP3 encoder. Each lab has Simple and Detailed views too.</div>
+      <div class="note">Every lab has step-by-step explanations, a glossary and one-tap “Try this” presets. The compression in the sound lab is a simplified re-creation for learning, not a real MP3 encoder.</div>
     </section>
 
     <section id="mobile">
@@ -360,6 +378,7 @@
       <details open><summary>Is FouriTre free?</summary><p>Yes. There is nothing to sign up for or install; just open it in your browser.</p></details>
       <details><summary>Are my drawings, images, videos or models uploaded to a server?</summary><p>No. The Fourier transform, edge detection, video analysis, 3D processing and the Labs all run in your browser, and your files are never sent to a server.</p></details>
       <details><summary>What changes when I add more circles?</summary><p>The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 2000.</p></details>
+      <details><summary>How is Laplace drawing different from Fourier?</summary><p>Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape.</p></details>
       <details><summary>Which video and 3D formats can I use?</summary><p>Any video your browser can play (for example MP4 or WebM). For 3D models: OBJ, STL and GLB (not Draco-compressed).</p></details>
       <details><summary>Does it work on phones?</summary><p>Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right.</p></details>
       <details><summary>Can I save my animation?</summary><p>From Export you can save PNG, transparent PNG and JPEG images, a WebM video, an animated GIF, and a JSON project you can edit again later.</p></details>

@@ -1,30 +1,35 @@
-// Video mode: each frame's outlines -> one closed path -> Fourier series. N is adjustable live.
-import { TAU, spectrum, rebuild } from './fourier.js';
+// Video mode: each frame's outlines are split into several groups, and every group is drawn by
+// its own chain of circles (Fourier series). The sound plays in sync and drives the clock.
+import { TAU, spectrum, rebuild, smooth } from './fourier.js';
 import { canny, trace, chain, joinResample } from './edges.js';
-import { smooth } from './fourier.js';
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, showSrc: true };
-  let frames = [], thumbs = [], aw = 0, ah = 0, fps = 12, t = 0, playing = true, job = null, source = null, cache = { i: -1, n: -1, rec: null };
-  let everLoaded = false;
+  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, groups: 6, bg: 'amb', vcol: true, sound: true };
+  const AMB_W = 48;
+  let frames = [], thumbs = [], amb = [], aw = 0, ah = 0, ambH = 30, fps = 12, t = 0, playing = true, job = null, source = null;
+  let everLoaded = false, cacheN = -1;
+  // sound: a media element for real videos, synthesized effects for the sample
+  let au = null, ac = null, lastT = 0, warned = false;
+  const ambC = document.createElement('canvas'), ambX = ambC.getContext('2d');
 
   // ---------- sources
   function sampleSource() {
     const dur = 6;
     return {
-      w: 480, h: 300, dur,
+      w: 480, h: 300, dur, sample: true,
       async draw(time, ctx, w, h) {
         const k = h / 300;
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffe9c7'); g.addColorStop(1, '#bfe3ff');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         // bouncing ball
         const by = 70 + 150 * (1 - Math.abs(Math.sin(Math.PI * time * 1.2)));
-        ctx.beginPath(); ctx.arc(80 * k, by * k, 26 * k, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#e2365b'; ctx.beginPath(); ctx.arc(80 * k, by * k, 26 * k, 0, TAU); ctx.fill();
         // walking figure
         const cxp = (150 + ((time * 40) % 180)) * k, sw = Math.sin(time * TAU * 1.1);
-        ctx.lineWidth = 9 * k;
+        ctx.strokeStyle = '#1d3f8f'; ctx.lineWidth = 9 * k;
         ctx.beginPath(); ctx.arc(cxp, 95 * k, 20 * k, 0, TAU); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(cxp, 117 * k); ctx.lineTo(cxp, 190 * k);
         ctx.moveTo(cxp, 190 * k); ctx.lineTo(cxp + 32 * sw * k, 262 * k);
@@ -34,10 +39,17 @@ export function create(api) {
         ctx.stroke();
         // spinning star with breathing points
         const n = 5, r1 = 62 + 10 * Math.sin(time * 3), r2 = 26, rot = time * 1.3;
-        ctx.beginPath();
+        ctx.fillStyle = '#f2a20c'; ctx.beginPath();
         for (let i = 0; i <= 2 * n; i++) { const a = rot + Math.PI * i / n, r = (i % 2 ? r2 : r1) * k; ctx[i ? 'lineTo' : 'moveTo'](395 * k + r * Math.cos(a), 150 * k + r * Math.sin(a)); }
         ctx.fill();
-        ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(10 * k, 285 * k); ctx.lineTo(470 * k, 285 * k); ctx.stroke();
+        ctx.strokeStyle = '#2f7a3b'; ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(10 * k, 285 * k); ctx.lineTo(470 * k, 285 * k); ctx.stroke();
+      },
+      // sound events (seconds): ball hits the floor, feet touch the ground
+      events: (a, b) => {
+        const out = [];
+        for (let k = Math.ceil(a * 1.2); k / 1.2 <= b; k++) if (k / 1.2 > a) out.push(['boing', k / 1.2]);
+        for (let k = Math.ceil(a * 2.2); k / 2.2 <= b; k++) if (k / 2.2 > a) out.push(['step', k / 2.2]);
+        return out;
       },
     };
   }
@@ -60,16 +72,35 @@ export function create(api) {
   }
 
   // ---------- analysis
+  /** Split chained paths into k groups at the widest gaps (keeps the paths, so jumps stay hidden). */
+  function split(paths, k) {
+    const { order, gaps } = chain(paths);
+    if (order.length <= 1 || k <= 1) return [order];
+    const cut = new Set(gaps.map((g, i) => [g, i]).sort((a, b) => b[0] - a[0]).slice(0, k - 1).map(x => x[1]));
+    const out = [[order[0]]];
+    for (let i = 1; i < order.length; i++) { if (cut.has(i - 1)) out.push([]); out[out.length - 1].push(order[i]); }
+    return out;
+  }
+  function vivid(r, g, b) {
+    // average colour of the outline -> bright enough to read on a dark background
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const s0 = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    return `hsl(${Math.round(h * 60)},${Math.round(Math.max(.55, s0) * 100)}%,${Math.round(Math.min(.75, Math.max(.6, l)) * 100)}%)`;
+  }
   async function analyse(src) {
     if (job) job.cancel = true;
     const my = job = { cancel: false };
     fps = P.fps;
     const scale = Math.min(1, (P.pts >= 2048 ? 400 : P.pts >= 1024 ? 320 : 240) / src.w, 260 / src.h);
     aw = Math.max(32, Math.round(src.w * scale)); ah = Math.max(32, Math.round(src.h * scale));
+    ambH = Math.max(8, Math.round(AMB_W * ah / aw)); ambC.width = AMB_W; ambC.height = ambH;
     const n = Math.max(1, Math.min(Math.floor(Math.min(src.dur, P.sec) * fps), 720));
     const c = document.createElement('canvas'); c.width = aw; c.height = ah;
     const x = c.getContext('2d', { willReadFrequently: true });
-    const out = [], th = [], keepThumbs = n <= 360;
+    const out = [], th = [], am = [], keepThumbs = n <= 360;
     $('vProg').hidden = false; $('b-vRe').disabled = true;
     for (let i = 0; i < n; i++) {
       if (my.cancel) break;
@@ -78,34 +109,92 @@ export function create(api) {
       let paths = trace(canny(d, aw, ah, P.thr), aw, ah, 6);
       if (paths.length > 600) paths = paths.slice(0, 600);
       paths = paths.map(q => smooth(q, 2));
-      let fr = null;
+      const groups = [];
       if (paths.length) {
-        const jr = joinResample(chain(paths).order, P.pts);
-        if (jr) {
-          let mx = 0, mY = 0; for (let m = 0; m < P.pts; m++) { mx += jr.xs[m]; mY += jr.ys[m]; }
-          mx /= P.pts; mY /= P.pts;
-          for (let m = 0; m < P.pts; m++) { jr.xs[m] -= mx; jr.ys[m] -= mY; }
-          fr = { sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY };
-        }
+        const parts = split(paths, P.groups), lens = parts.map(g => g.reduce((s, p) => s + p.length, 0)), tot = lens.reduce((a, b) => a + b, 0);
+        parts.forEach((g, gi) => {
+          // points for this group: its share of the budget, rounded down to a power of two
+          let M = 64; while (M * 2 <= P.pts * 1.5 * lens[gi] / tot && M * 2 <= P.pts) M *= 2;
+          const jr = joinResample(g, M);
+          if (!jr) return;
+          let mx = 0, mY = 0, cr = 0, cg = 0, cb = 0;
+          for (let m = 0; m < M; m++) {
+            mx += jr.xs[m]; mY += jr.ys[m];
+            const o = (Math.min(ah - 1, Math.max(0, Math.round(jr.ys[m]))) * aw + Math.min(aw - 1, Math.max(0, Math.round(jr.xs[m])))) * 4;
+            cr += d[o]; cg += d[o + 1]; cb += d[o + 2];
+          }
+          mx /= M; mY /= M;
+          for (let m = 0; m < M; m++) { jr.xs[m] -= mx; jr.ys[m] -= mY; }
+          groups.push({ sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY, col: vivid(cr / M, cg / M, cb / M), rec: null });
+        });
       }
-      out.push(fr);
+      out.push(groups);
       if (keepThumbs) { const tc = document.createElement('canvas'); tc.width = Math.round(aw / 2); tc.height = Math.round(ah / 2); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); th.push(tc); }
+      ambX.drawImage(c, 0, 0, AMB_W, ambH); am.push(ambX.getImageData(0, 0, AMB_W, ambH));
       $('vProgBar').style.width = ((i + 1) / n * 100) + '%';
       $('vProgTxt').textContent = T('vAnalyzing', { i: i + 1, n });
       if (i === 0 || i % 2 === 1) await new Promise(r => setTimeout(r, 0));
-      if (i === 0 && api.active('video')) { frames = out; thumbs = th; cache.i = -1; }
+      if (i === 0 && api.active('video')) { frames = out; thumbs = th; amb = am; cacheN = -1; }
     }
     if (job === my) job = null;
     $('vProg').hidden = true; $('b-vRe').disabled = false;
     if (my.cancel && !out.length) return;
-    frames = out; thumbs = th; t = 0; cache.i = -1; everLoaded = true;
-    setupBar();
+    frames = out; thumbs = th; amb = am; t = 0; cacheN = -1; everLoaded = true;
+    setupBar(); setupAudio();
     if (!my.cancel) toast(T('vReady'), true);
   }
   async function run(src) {
     source = src;
+    stopAudio();
     try { await analyse(src); }
     catch (e) { console.error(e); $('vProg').hidden = true; toast(T('vErr')); }
+  }
+
+  // ---------- sound
+  function setupAudio() {
+    stopAudio();
+    if (source && source.url) {
+      au = document.createElement('video'); au.src = source.url; au.preload = 'auto'; au.playsInline = true;
+      au.style.display = 'none'; document.body.appendChild(au);
+      au.muted = !P.sound;
+    }
+  }
+  function stopAudio() { if (au) { au.pause(); au.remove(); au.removeAttribute('src'); au = null; } }
+  function actx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+  function sfx(kind, when) {
+    const a = actx(); if (!a || a.state !== 'running') return;
+    const t0 = a.currentTime + Math.max(0, when), g = a.createGain();
+    g.connect(a.destination);
+    if (kind === 'boing') {
+      const o = a.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(110, t0 + .18);
+      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .22);
+      o.connect(g); o.start(t0); o.stop(t0 + .25);
+    } else {
+      const n = Math.floor(a.sampleRate * .05), b = a.createBuffer(1, n, a.sampleRate), ch = b.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * .18));
+      const s = a.createBufferSource(), f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+      s.buffer = b; g.gain.value = .5; s.connect(f).connect(g); s.start(t0);
+    }
+  }
+  function syncAudio(i, total) {
+    if (!au) return false;
+    au.muted = !P.sound;
+    const rate = Math.max(.25, Math.min(4, P.speed));
+    if (Math.abs(au.playbackRate - rate) > .01) au.playbackRate = rate;
+    if (!playing || !api.active('video')) { if (!au.paused) au.pause(); return false; }
+    if (au.paused) {
+      if (Math.abs(au.currentTime - t) > .05) au.currentTime = t;
+      const pr = au.play();
+      if (pr && pr.catch) pr.catch(() => { if (!warned && P.sound) { warned = true; toast(T('vSndTap')); } });
+      return false;
+    }
+    if (au.seeking) return true;
+    // the sound is the master clock while it plays
+    const at = au.currentTime;
+    if (at >= total || au.ended) { au.currentTime = 0; t = 0; return true; }
+    if (Math.abs(at - t) < 1) t = at; else au.currentTime = t;
+    return true;
   }
 
   // ---------- UI
@@ -118,53 +207,102 @@ export function create(api) {
     playing = v;
     const b = $('vPlay'), k = v ? 'pause' : 'play';
     b.querySelector('use').setAttribute('href', '#i-' + k); b.dataset.iAria = k; b.setAttribute('aria-label', T(k));
+    if (v) { const a = actx(); if (a && a.state === 'suspended') a.resume(); }
+    if (!v && au) au.pause();
   }
+  function setSound(v) {
+    P.sound = v;
+    for (const id of ['v-snd', 'vMute']) { const b = $(id); b.setAttribute('aria-pressed', String(id === 'vMute' ? !v : v)); b.classList.toggle('on', id === 'v-snd' && v); }
+    $('vMute').querySelector('use').setAttribute('href', v ? '#i-sound' : '#i-mute');
+    if (au) au.muted = !v;
+    if (v) { const a = actx(); if (a && a.state === 'suspended') a.resume(); }
+  }
+  const segPick = (id, k) => document.querySelectorAll(`#${id} button`).forEach(b => {
+    b.onclick = () => { P[k] = b.dataset.v; document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+  });
   $('b-vid').onclick = () => $('f-vid').click();
   $('f-vid').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    actx(); // the file pick is a user gesture: unlock audio for later
     try { const src = await fileSource(f); if (source && source.url) URL.revokeObjectURL(source.url); await run(src); }
     catch (err) { console.error(err); toast(T('vErr')); }
   };
-  $('b-vidSample').onclick = () => run(sampleSource());
+  $('b-vidSample').onclick = () => { const a = actx(); if (a) a.resume(); run(sampleSource()); };
   $('vCancel').onclick = () => { if (job) job.cancel = true; };
   $('b-vRe').onclick = () => { if (source) run(source); };
-  $('v-showVid').onclick = () => { P.showSrc = !P.showSrc; $('v-showVid').setAttribute('aria-pressed', String(P.showSrc)); $('v-showVid').classList.toggle('on', P.showSrc); };
   $('vPlay').onclick = () => api.setPlaying(!playing);
-  $('vSeek').oninput = () => { t = +$('vSeek').value / fps + .001; api.fill($('vSeek')); };
-  const bind = (id, k, fmt) => { const r = $(id), o = $('o-' + id.slice(2)); const u = () => { api.fill(r); if (o) o.value = fmt ? fmt(+r.value) : r.value; }; r.addEventListener('input', () => { P[k] = +r.value; u(); }); u(); };
-  bind('r-vfps', 'fps'); bind('r-vsec', 'sec'); bind('r-vth', 'thr'); bind('r-vspd', 'speed', v => v.toFixed(1) + '×');
+  $('vMute').onclick = () => setSound(!P.sound);
+  $('v-snd').onclick = () => setSound(!P.sound);
+  $('v-col').onclick = () => { P.vcol = !P.vcol; $('v-col').setAttribute('aria-pressed', String(P.vcol)); $('v-col').classList.toggle('on', P.vcol); };
+  segPick('vBg', 'bg');
+  $('vSeek').oninput = () => { t = +$('vSeek').value / fps + .001; api.fill($('vSeek')); if (au) au.currentTime = t; };
+  const bind = (id, k, fmt, live) => {
+    const r = $(id), o = $('o-' + id.slice(2));
+    const u = () => { api.fill(r); if (o) o.value = fmt ? fmt(+r.value) : r.value; };
+    r.addEventListener('input', () => { P[k] = +r.value; u(); });
+    if (live) r.addEventListener('change', () => { if (source && !job) run(source); });
+    u();
+  };
+  bind('r-vfps', 'fps'); bind('r-vsec', 'sec'); bind('r-vth', 'thr'); bind('r-vspd', 'speed', v => v.toFixed(1) + '×'); bind('r-vgrp', 'groups', null, true);
   $('s-vpts').onchange = (e) => { P.pts = +e.target.value; };
 
   // ---------- drawing
+  function drawAmbient(ctx, W, H, i) {
+    const im = amb[i]; if (!im) return;
+    ambX.putImageData(im, 0, 0);
+    const s = Math.max(W / AMB_W, H / ambH);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = .9; ctx.drawImage(ambC, W / 2 - AMB_W * s / 2, H / 2 - ambH * s / 2, AMB_W * s, ambH * s);
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(4,6,14,.62)'; ctx.fillRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .2, W / 2, H / 2, Math.max(W, H) * .75);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
   function draw(ctx, fdt, opts = {}) {
     const W = api.W, H = api.H;
-    api.drawBg(ctx, W, H, opts);
-    if (!frames.length) return;
-    if (playing) t += fdt * P.speed;
     const total = frames.length / fps;
-    if (t >= total) t %= total;
-    const i = Math.min(frames.length - 1, Math.floor(t * fps));
+    if (frames.length && playing) {
+      const synced = syncAudio(0, total);
+      if (!synced) t += fdt * P.speed;
+      if (t >= total) { t %= total; if (au) au.currentTime = t; }
+      if (source && source.sample && P.sound && api.active('video')) {
+        const a = lastT, b = t;
+        const evs = b >= a ? source.events(a, b) : source.events(a, total).concat(source.events(-1e-9, b));
+        if (b - a < .5) for (const [k] of evs) sfx(k, 0);
+      }
+    } else if (au && !au.paused) au.pause();
+    lastT = t;
+    const i = frames.length ? Math.min(frames.length - 1, Math.floor(t * fps)) : 0;
+    if (opts.bg !== false && P.bg === 'amb' && amb.length) drawAmbient(ctx, W, H, i);
+    else api.drawBg(ctx, W, H, opts);
+    if (!frames.length) return;
     const s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2;
-    if (P.showSrc && thumbs[i] && opts.bg !== false) { ctx.save(); ctx.globalAlpha = .2; ctx.filter = 'invert(1)'; ctx.drawImage(thumbs[i], ox, oy, aw * s, ah * s); ctx.restore(); }
+    if (P.bg === 'orig' && thumbs[i] && opts.bg !== false) { ctx.save(); ctx.globalAlpha = .45; ctx.drawImage(thumbs[i], ox, oy, aw * s, ah * s); ctx.restore(); }
     const fr = frames[i];
-    if (fr) {
-      const n = Math.min(S.N, fr.sp.M);
-      if (cache.i !== i || cache.n !== n) { cache = { i, n, rec: rebuild(fr.sp, n) }; }
-      const r = cache.rec, M = fr.sp.M, X = ox + fr.mx * s, Y = oy + fr.my * s;
-      ctx.lineWidth = Math.max(1, S.lw * .8); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const segs = S.fx.rain ? 24 : 1;
-      for (let g = 0; g < segs; g++) {
-        const a = Math.floor(M * g / segs), b = Math.floor(M * (g + 1) / segs);
+    if (cacheN !== S.N) { for (const f of frames) for (const g of f) g.rec = null; cacheN = S.N; }
+    ctx.lineWidth = Math.max(1, S.lw * .8); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const ph = ((t * fps) % 1) * TAU, glow = S.fx.glow;
+    fr.forEach((g, gi) => {
+      const n = Math.min(S.N, g.sp.M);
+      if (!g.rec) g.rec = rebuild(g.sp, n);
+      const r = g.rec, M = g.sp.M, X = ox + g.mx * s, Y = oy + g.my * s;
+      const col = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
+      if (glow) { ctx.shadowBlur = 12; ctx.shadowColor = col; }
+      const segs = S.fx.rain ? 12 : 1;
+      for (let q = 0; q < segs; q++) {
+        const a = Math.floor(M * q / segs), b = Math.floor(M * (q + 1) / segs);
         ctx.beginPath(); ctx.moveTo(X + r[2 * a] * s, Y + r[2 * a + 1] * s);
         for (let m = a; m < b; m++) {
-          const q = ((m + 1) % M) * 2;
-          if (fr.jump[m]) ctx.moveTo(X + r[q] * s, Y + r[q + 1] * s); else ctx.lineTo(X + r[q] * s, Y + r[q + 1] * s);
+          const k = ((m + 1) % M) * 2;
+          if (g.jump[m]) ctx.moveTo(X + r[k] * s, Y + r[k + 1] * s); else ctx.lineTo(X + r[k] * s, Y + r[k + 1] * s);
         }
-        ctx.strokeStyle = S.fx.rain ? `hsl(${(g / segs * 360 + i * 4) % 360},85%,62%)` : S.col.tr;
+        ctx.strokeStyle = S.fx.rain ? `hsl(${(q / segs * 360 + gi * 40 + i * 4) % 360},85%,62%)` : col;
         ctx.stroke();
       }
+      if (glow) ctx.shadowBlur = 0;
       if (S.fx.circles) {
-        const ph = ((t * fps) % 1) * TAU, sp = fr.sp, nd = Math.min(n, 160), c = S.col.ci;
+        const sp = g.sp, nd = Math.min(n, 80);
         let x = X, y = Y;
         const circ = new Path2D(), arms = new Path2D();
         for (let k = 0; k < n; k++) {
@@ -173,11 +311,13 @@ export function create(api) {
           if (k < nd && sp.A[k] * s > .6) { circ.moveTo(x + sp.A[k] * s, y); circ.arc(x, y, sp.A[k] * s, 0, TAU); arms.moveTo(x, y); arms.lineTo(nx, ny); }
           x = nx; y = ny;
         }
-        ctx.globalAlpha = .18; ctx.strokeStyle = c; ctx.lineWidth = .7; ctx.stroke(circ);
-        ctx.globalAlpha = .5; ctx.stroke(arms); ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, TAU); ctx.fillStyle = S.col.tr; ctx.fill();
+        ctx.lineWidth = .7;
+        ctx.strokeStyle = api.rgba(S.col.ci, .16); ctx.stroke(circ);
+        ctx.strokeStyle = api.rgba(S.col.ci, .45); ctx.stroke(arms);
+        ctx.lineWidth = Math.max(1, S.lw * .8);
+        ctx.beginPath(); ctx.arc(x, y, 2.6, 0, TAU); ctx.fillStyle = col; ctx.fill();
       }
-    }
+    });
     if (!$('vbar').hidden && document.activeElement !== $('vSeek')) {
       const sk = $('vSeek'); if (+sk.value !== i) { sk.value = i; api.fill(sk); }
       const tt = `${(i / fps).toFixed(1)} / ${total.toFixed(1)}s`;
@@ -187,13 +327,17 @@ export function create(api) {
 
   return {
     draw,
-    activate() { setupBar(); api.heroVisible(false); if (!everLoaded && !job) run(sampleSource()); },
-    deactivate() { $('vbar').hidden = true; },
-    setN() { cache.i = -1; },
+    activate() { setupBar(); api.heroVisible(false); const a = actx(); if (a && a.state === 'suspended') a.resume().catch(() => {}); if (!everLoaded && !job) run(sampleSource()); },
+    deactivate() { $('vbar').hidden = true; if (au) au.pause(); },
+    setN() { cacheN = -1; },
     setPlaying: setPlay,
-    restart() { t = 0; },
+    restart() { t = 0; lastT = 0; if (au) au.currentTime = 0; },
     seconds() { return frames.length ? Math.min(30, frames.length / fps / P.speed) : 3; },
     down() { if (frames.length) api.setPlaying(!playing); },
-    status() { return frames.length ? `${frames.length} ${T('stFrames')} · ${P.pts} ${T('stPts')} · ${S.N} ${T('stCircles')}` : ''; },
+    status() {
+      if (!frames.length) return '';
+      const f = frames[Math.min(frames.length - 1, Math.floor(t * fps))] || [];
+      return `${frames.length} ${T('stFrames')} · ${f.length} ${T('stGroups')} · ${S.N} ${T('stCircles')}`;
+    },
   };
 }

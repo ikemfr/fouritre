@@ -59,8 +59,8 @@ T['en'] = dict(
         ('Image', 'Load a photo or illustration; its outlines are detected automatically and turned into lines. Try the built-in Fourier portrait. In Detailed view you can set the edge threshold and the number of lines.'),
         ('Text', 'Trace the outline of text or emoji. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).'),
         ('Examples', 'Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.'),
-        ('Video <span class="new">NEW</span>', 'Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.'),
-        ('3D <span class="new">NEW</span>', 'Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.'),
+        ('Video', 'Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.'),
+        ('3D', 'Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.'),
     ],
     img_tips_h='Tips for better image results',
     img_tips=[
@@ -210,8 +210,8 @@ T['ja'] = dict(
         ('画像', '写真やイラストを読み込むと、輪郭を自動で見つけて線にします。「フーリエの肖像」でも試せます。「くわしく」では輪郭の感度や線の本数を調整できます。'),
         ('文字', '文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。'),
         ('お手本', '星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。'),
-        ('動画 <span class="new">NEW</span>', '動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。'),
-        ('3D <span class="new">NEW</span>', '3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。'),
+        ('動画', '動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。'),
+        ('3D', '3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。'),
     ],
     img_tips_h='画像をきれいに変換するコツ',
     img_tips=[
@@ -361,8 +361,8 @@ T['es'] = dict(
         ('Imagen', 'Carga una foto o ilustración; sus contornos se detectan automáticamente y se convierten en líneas. Prueba con el retrato de Fourier incluido. En Detallado puedes ajustar el umbral de bordes y el número de líneas.'),
         ('Texto', 'Traza el contorno de un texto o emoji. Admite varias líneas y puedes cargar tu propia fuente (TTF / OTF / WOFF).'),
         ('Ejemplos', 'Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.'),
-        ('Vídeo <span class="new">NEW</span>', 'Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.'),
-        ('3D <span class="new">NEW</span>', 'Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.'),
+        ('Vídeo', 'Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.'),
+        ('3D', 'Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.'),
     ],
     img_tips_h='Consejos para convertir mejor las imágenes',
     img_tips=[
@@ -512,8 +512,8 @@ T['pt'] = dict(
         ('Imagem', 'Carregue uma foto ou ilustração; os contornos são detectados automaticamente e viram linhas. Experimente o retrato de Fourier incluído. No Detalhado você ajusta o limiar de bordas e o número de linhas.'),
         ('Texto', 'Traça o contorno de textos ou emojis. Aceita várias linhas, e você pode carregar sua própria fonte (TTF / OTF / WOFF).'),
         ('Exemplos', 'Estrela, coração, infinito, π, borboleta, onda quadrada, gato, espiral, DNA e o retrato de Fourier, a um toque.'),
-        ('Vídeo <span class="new">NEW</span>', 'O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui um vídeo de exemplo.'),
-        ('3D <span class="new">NEW</span>', 'Carregue um modelo 3D (OBJ / STL / GLB) e desenhe-o com séries de Fourier em x, y e z. Inclui quatro formas de exemplo.'),
+        ('Vídeo', 'O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui um vídeo de exemplo.'),
+        ('3D', 'Carregue um modelo 3D (OBJ / STL / GLB) e desenhe-o com séries de Fourier em x, y e z. Inclui quatro formas de exemplo.'),
     ],
     img_tips_h='Dicas para converter melhor as imagens',
     img_tips=[
@@ -663,8 +663,8 @@ T['zh'] = dict(
         ('图片', '载入照片或插图，自动找到轮廓并转换成线条。可以用内置的傅里叶肖像试试。在“详细”中可以调整边缘阈值和线条数量。'),
         ('文字', '描出文字或表情符号的轮廓。支持多行，也可以载入自己的字体文件（TTF / OTF / WOFF）。'),
         ('示例', '一键调出星星、爱心、无穷、π、蝴蝶、方波、猫、螺旋、DNA 和傅里叶肖像。'),
-        ('视频 <span class="new">NEW</span>', '找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带示例视频。'),
-        ('3D <span class="new">NEW</span>', '载入 3D 模型（OBJ / STL / GLB），用 x、y、z 三个方向的傅里叶级数画出来。附带 4 个示例形状。'),
+        ('视频', '找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带示例视频。'),
+        ('3D', '载入 3D 模型（OBJ / STL / GLB），用 x、y、z 三个方向的傅里叶级数画出来。附带 4 个示例形状。'),
     ],
     img_tips_h='让图片转换效果更好的技巧',
     img_tips=[
@@ -764,3 +764,117 @@ T['zh'] = dict(
     ],
     end_h='马上来试试吧', end_p='只要画一笔，傅里叶变换就会变得亲切起来。', end_cta='打开 FouriTre →',
 )
+
+
+# ---------- additions for the latest version (Laplace drawing, circle groups, effects, colours, labs)
+def _upd(code, ui1, text_card, video_add, video_tip_add, m3d_tip, settings_add, colors, effects_add, edit_h, edit0, labs_cards, labs_note, faq_add):
+    t = T[code]
+    t['ui'][1] = ui1
+    t['modes_cards'][2] = (t['modes_cards'][2][0], text_card)
+    t['video'].append(video_add)
+    t['video_tips'].append(video_tip_add)
+    t['m3d_tips'][1] = m3d_tip
+    t['settings'][4] = colors
+    t['settings'][2:2] = settings_add
+    t['effects'][3:3] = effects_add
+    t['edit_h'] = edit_h
+    t['edit'][0] = edit0
+    t['labs_cards'] = labs_cards
+    t['labs_note'] = labs_note
+    t['faq'].insert(3, faq_add)
+
+
+_upd('ja',
+     '<b>くわしく</b>にすると、手ブレ補正やなめらかさ、輪郭の感度、色と透明度、追加のエフェクト、作品の保存、動画や3Dの細かい設定まですべて表示されます。元に戻す・移動・コピー・削除などの編集ツールは、どちらの表示でも画面上のバーにあります。選んだ表示は次回も覚えています。',
+     '文字や絵文字の輪郭をなぞります。1文字ごとに別々の円の連鎖（円群）で描くか、輪郭ごと、または1本につなげて描くかを選べます。複数行や手持ちのフォント（TTF / OTF / WOFF）にも対応。',
+     '動画は部分ごとに<b>いくつもの円群</b>に分けて描きます（数は変更できます）。元の動画の<b>音声が再生に合わせて流れ</b>、線の色は映像からとり、背景は映像の色に合わせて変わる「アンビエント」、元の映像をうっすら見せる表示、テーマ色から選べます。',
+     '音が出ないときは画面をタップしてください（ブラウザの自動再生の制限のためです）。画面下のバーで消音もできます。',
+     '丸い形は「輪切り」、角ばった形は「とがった辺」が向いています。輪切りの方向（上下・左右・前後）や、3方向に切る「格子」も選べます。円群の数を増やすと、部分ごとに別の楕円の連鎖で描きます。',
+     [('描き方：フーリエ / ラプラス', '<b>フーリエ</b>は一定の速さで回る円、<b>ラプラス</b>は回りながら伸び縮みする「らせんの円」で描きます。ラプラスは各成分の位置を s平面の図で表示します。'),
+      ('円群（グループ）', '画像・文字・動画・3Dは、形をいくつかのまとまりに分け、それぞれを別の円の連鎖で同時に描きます。')],
+     ('色', '代表的な色をワンクリックで選べるパレットと、細かく選べるカラーピッカー、<b>透明度</b>を用意。線・円・背景・模様の色を変えられ、配色テーマ（夜・黒板・紙・ネオン・海・夕焼け）でまとめて変えることもできます。'),
+     [('光彩', '線がぼんやり光ります。'), ('万華鏡', '中心のまわりに回転させたコピーを描きます。分割数を変えられます。'), ('彗星', 'ペン先に光る頭がつきます。'),
+      ('残像', '動いた跡がしばらく残ります。'), ('星空', '背景に星をまたたかせます。'), ('筆圧', '線の太さを書き始めと終わりで細くします。')],
+     '編集（上のバー）',
+     '<b>移動</b>：画面上のバーでオンにして、形の近くをドラッグすると動かせます。',
+     [('画像の圧縮', '色の変換（YCbCr・クロマサブサンプリング）→ DCT → 量子化 → 符号化（ジグザグ・ランレングス・ハフマン）を1ステップずつ体験。8×8 のマスの中身や量子化テーブル、推定サイズ・bpp・PSNR を見ながら、画像全体の2次元フーリエ変換（ローパス・ハイパス）も試せます。'),
+      ('音とフィルタ', 'ローパス・ハイパス・バンドパス・ノッチなどのフィルタを、カットオフ周波数や Q を動かしながら聞き比べ（グラフを直接ドラッグも可）。サンプリング周波数とビット数を下げてエイリアシングや量子化ノイズを聞き、MP3 風の圧縮も試せます。'),
+      ('周波数解析・おまけ', 'フーリエ変換（窓関数・スペクトル漏れ・周波数分解能）、短時間フーリエ変換（窓の長さと不確定性）、ウェーブレット変換、ラプラス変換（s平面・極・収束領域・安定性）を、同じ信号で見比べます。')],
+     '各ラボは、ステップごとの説明・用語集・ワンタップで試せる「やってみよう」つき。音のラボの圧縮は学習用に簡略化した再現で、本物の MP3 エンコーダーではありません。',
+     ('フーリエとラプラスの描き方はどう違いますか？', 'フーリエは一定の大きさで回る円だけで描きます。ラプラスは各円が回りながら大きくなったり小さくなったりできるので、同じ円の数でも元の形に近づきやすくなります。'))
+
+_upd('en',
+     '<b>Detailed</b> shows every setting: stabilizer and smoothing, edge threshold, colors and opacity, extra effects, saving projects, and the fine settings for video and 3D. Editing tools (undo, move, copy, delete) live in the top bar in both views. Your choice is remembered next time.',
+     'Trace the outline of text or emoji. Draw each character with its own chain of circles (a circle group), one per outline, or join everything into one line. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).',
+     'A video is split into parts, each drawn by its <b>own group of circles</b> (you can change how many). The <b>original sound plays in sync</b>, line colors are taken from the picture, and the background can follow the video’s colors (“ambient”), show the original faintly, or use the theme color.',
+     'If there is no sound, tap the screen (browsers block autoplay with sound). You can mute it in the bar at the bottom.',
+     'Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.',
+     [('Method: Fourier / Laplace', '<b>Fourier</b> draws with circles spinning at a steady size; <b>Laplace</b> uses “spiral circles” that grow or shrink as they spin. With Laplace, an s-plane chart shows where each component sits.'),
+      ('Circle groups', 'Images, text, video and 3D are split into several parts, each drawn at the same time by its own chain of circles.')],
+     ('Colors', 'A palette of common colors you can pick in one click, a fine color picker and <b>opacity</b>. Change the line, circle, background and pattern colors, or switch everything at once with a theme (Night, Chalkboard, Paper, Neon, Ocean, Sunset).'),
+     [('Glow', 'The line glows softly.'), ('Kaleidoscope', 'Draws rotated copies around the center; the number of segments is adjustable.'), ('Comet', 'A bright head follows the pen tip.'),
+      ('Afterimage', 'Motion leaves a fading trail.'), ('Starfield', 'Twinkling stars in the background.'), ('Taper', 'The line gets thinner at its start and end.')],
+     'Editing (top bar)',
+     '<b>Move</b>: turn it on in the top bar and drag near a shape to move it.',
+     [('Image compression', 'Step through JPEG: color conversion (YCbCr, chroma subsampling) → DCT → quantization → encoding (zigzag, run-length, Huffman). Look inside an 8×8 tile and the quantization table while watching the estimated size, bpp and PSNR, and try a 2D Fourier transform of the whole image with low-pass and high-pass filters.'),
+      ('Sound & filters', 'Hear low-pass, high-pass, band-pass, notch and peaking filters while moving the cut-off frequency and Q (or drag right on the graph). Lower the sample rate and bit depth to hear aliasing and quantization noise, then try an MP3-like compression.'),
+      ('Frequency analysis · Bonus', 'Compare the Fourier transform (window functions, leakage, resolution), the short-time Fourier transform (window length and the uncertainty trade-off), the wavelet transform and the Laplace transform (s-plane, poles, region of convergence, stability) on the same signal.')],
+     'Every lab has step-by-step explanations, a glossary and one-tap “Try this” presets. The compression in the sound lab is a simplified re-creation for learning, not a real MP3 encoder.',
+     ('How is Laplace drawing different from Fourier?', 'Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape.'))
+
+_upd('es',
+     '<b>Detallado</b> muestra todos los ajustes: estabilizador y suavizado, umbral de bordes, colores y opacidad, efectos extra, guardar proyectos y los ajustes finos de vídeo y 3D. Las herramientas de edición (deshacer, mover, copiar, borrar) están en la barra superior en ambas vistas. Tu elección se recuerda la próxima vez.',
+     'Traza el contorno de texto o emojis. Dibuja cada carácter con su propia cadena de círculos (un grupo de círculos), uno por contorno, o todo en una sola línea. Admite varias líneas y tu propia fuente (TTF / OTF / WOFF).',
+     'El vídeo se divide en partes, cada una dibujada por su <b>propio grupo de círculos</b> (puedes cambiar cuántos). El <b>sonido original suena sincronizado</b>, los colores de las líneas salen de la imagen y el fondo puede seguir los colores del vídeo («ambiente»), mostrar el original tenue o usar el color del tema.',
+     'Si no hay sonido, toca la pantalla (los navegadores bloquean la reproducción automática con sonido). Puedes silenciarlo en la barra inferior.',
+     'Las formas redondeadas quedan bien con «Cortes» y las angulosas con «Aristas». Puedes elegir la dirección de los cortes (arriba–abajo, izquierda–derecha, delante–detrás) o una «Retícula» en las tres direcciones. Más grupos dibujan cada parte con su propia cadena de elipses.',
+     [('Método: Fourier / Laplace', '<b>Fourier</b> dibuja con círculos de tamaño fijo; <b>Laplace</b> usa «círculos en espiral» que crecen o se encogen al girar. Con Laplace, un gráfico del plano s muestra dónde está cada componente.'),
+      ('Grupos de círculos', 'Imágenes, texto, vídeo y 3D se dividen en partes, cada una dibujada a la vez por su propia cadena de círculos.')],
+     ('Colores', 'Una paleta de colores comunes con un clic, un selector fino y <b>opacidad</b>. Cambia los colores de línea, círculos, fondo y patrón, o todo a la vez con un tema (Noche, Pizarra, Papel, Neón, Océano, Atardecer).'),
+     [('Brillo', 'La línea brilla suavemente.'), ('Caleidoscopio', 'Dibuja copias giradas alrededor del centro; el número de segmentos es ajustable.'), ('Cometa', 'Una cabeza brillante sigue a la punta.'),
+      ('Estela', 'El movimiento deja un rastro que se desvanece.'), ('Cielo estrellado', 'Estrellas que titilan en el fondo.'), ('Trazo afinado', 'La línea se afina al principio y al final.')],
+     'Edición (barra superior)',
+     '<b>Mover</b>: actívalo en la barra superior y arrastra cerca de una forma para moverla.',
+     [('Compresión de imágenes', 'Recorre JPEG paso a paso: conversión de color (YCbCr, submuestreo de croma) → DCT → cuantización → codificación (zigzag, longitud de serie, Huffman). Mira dentro de un bloque 8×8 y la tabla de cuantización con el tamaño estimado, bpp y PSNR, y prueba Fourier 2D de toda la imagen con filtros paso bajo y paso alto.'),
+      ('Sonido y filtros', 'Escucha filtros paso bajo, paso alto, paso banda, rechazo de banda y de pico mientras mueves la frecuencia de corte y Q (o arrastra sobre la gráfica). Baja la frecuencia de muestreo y los bits para oír aliasing y ruido de cuantización, y prueba una compresión tipo MP3.'),
+      ('Análisis de frecuencia · Extra', 'Compara la transformada de Fourier (ventanas, fuga, resolución), la de tiempo corto (longitud de ventana e incertidumbre), la de ondículas y la de Laplace (plano s, polos, región de convergencia, estabilidad) con la misma señal.')],
+     'Cada laboratorio tiene explicaciones paso a paso, un glosario y ajustes «Prueba esto» con un toque. La compresión del laboratorio de sonido es una recreación simplificada para aprender, no un codificador MP3 real.',
+     ('¿En qué se diferencia dibujar con Laplace y con Fourier?', 'Fourier usa solo círculos de tamaño fijo. Con Laplace cada círculo puede crecer o encogerse al girar, así que con el mismo número de círculos se acerca más a la forma original.'))
+
+_upd('pt',
+     '<b>Detalhado</b> mostra todos os ajustes: estabilizador e suavização, limiar de bordas, cores e opacidade, efeitos extras, salvar projetos e os ajustes finos de vídeo e 3D. As ferramentas de edição (desfazer, mover, copiar, apagar) ficam na barra superior nos dois modos. Sua escolha é lembrada na próxima vez.',
+     'Contorna textos ou emojis. Desenhe cada caractere com sua própria cadeia de círculos (um grupo de círculos), um por contorno, ou tudo em uma única linha. Aceita várias linhas e sua própria fonte (TTF / OTF / WOFF).',
+     'O vídeo é dividido em partes, cada uma desenhada pelo seu <b>próprio grupo de círculos</b> (dá para mudar quantos). O <b>som original toca sincronizado</b>, as cores das linhas vêm da imagem e o fundo pode seguir as cores do vídeo (“ambiente”), mostrar o original suave ou usar a cor do tema.',
+     'Se não houver som, toque na tela (os navegadores bloqueiam a reprodução automática com som). Você pode silenciar na barra inferior.',
+     'Formas arredondadas ficam bem com “Fatias” e angulosas com “Arestas”. Você pode escolher a direção das fatias (cima–baixo, esquerda–direita, frente–trás) ou uma “Grade” nas três direções. Mais grupos desenham cada parte com sua própria cadeia de elipses.',
+     [('Método: Fourier / Laplace', '<b>Fourier</b> desenha com círculos de tamanho fixo; <b>Laplace</b> usa “círculos em espiral” que crescem ou encolhem ao girar. Com Laplace, um gráfico do plano s mostra onde fica cada componente.'),
+      ('Grupos de círculos', 'Imagens, texto, vídeo e 3D são divididos em partes, cada uma desenhada ao mesmo tempo pela sua própria cadeia de círculos.')],
+     ('Cores', 'Uma paleta de cores comuns com um clique, um seletor fino e <b>opacidade</b>. Mude as cores da linha, dos círculos, do fundo e do padrão, ou tudo de uma vez com um tema (Noite, Lousa, Papel, Neon, Oceano, Pôr do sol).'),
+     [('Brilho', 'A linha brilha suavemente.'), ('Caleidoscópio', 'Desenha cópias giradas em volta do centro; o número de segmentos é ajustável.'), ('Cometa', 'Uma cabeça brilhante segue a ponta.'),
+      ('Rastro', 'O movimento deixa um rastro que some.'), ('Céu estrelado', 'Estrelas piscando no fundo.'), ('Traço afinado', 'A linha afina no começo e no fim.')],
+     'Edição (barra superior)',
+     '<b>Mover</b>: ative na barra superior e arraste perto de uma forma para movê-la.',
+     [('Compressão de imagens', 'Percorra o JPEG passo a passo: conversão de cor (YCbCr, subamostragem de croma) → DCT → quantização → codificação (zigue-zague, comprimento de série, Huffman). Veja dentro de um bloco 8×8 e a tabela de quantização com o tamanho estimado, bpp e PSNR, e experimente Fourier 2D da imagem inteira com filtros passa-baixa e passa-alta.'),
+      ('Som e filtros', 'Ouça filtros passa-baixa, passa-alta, passa-faixa, rejeita-faixa e de pico enquanto move a frequência de corte e o Q (ou arraste no gráfico). Reduza a taxa de amostragem e os bits para ouvir aliasing e ruído de quantização, e experimente uma compressão tipo MP3.'),
+      ('Análise de frequência · Extra', 'Compare a transformada de Fourier (janelas, vazamento, resolução), a de tempo curto (tamanho da janela e incerteza), a wavelet e a de Laplace (plano s, polos, região de convergência, estabilidade) com o mesmo sinal.')],
+     'Cada laboratório tem explicações passo a passo, um glossário e predefinições “Experimente” com um toque. A compressão do laboratório de som é uma recriação simplificada para aprender, não um codificador MP3 real.',
+     ('Qual a diferença entre desenhar com Laplace e com Fourier?', 'Fourier usa só círculos de tamanho fixo. Com Laplace cada círculo pode crescer ou encolher ao girar, então com o mesmo número de círculos chega mais perto da forma original.'))
+
+_upd('zh',
+     '<b>详细</b>会显示全部设置：防抖与平滑、轮廓灵敏度、颜色与透明度、更多特效、保存作品，以及视频和 3D 的详细设置。撤销、移动、复制、删除等编辑工具在两种显示下都位于画面上方的工具栏。所选显示方式下次会被记住。',
+     '描出文字或表情符号的轮廓。可以选择每个字用各自的一串圆（圆组）来画、按轮廓分别画，或连成一条线来画。支持多行文字和自己的字体文件（TTF / OTF / WOFF）。',
+     '视频会分成几个部分，每部分由<b>各自的一组圆</b>来画（数量可以修改）。<b>原视频的声音会与播放同步</b>，线条颜色取自画面，背景可以随视频颜色变化（“氛围”）、淡淡显示原画面，或使用主题色。',
+     '如果没有声音，请点击一下屏幕（浏览器会阻止带声音的自动播放）。也可以在下方工具栏中静音。',
+     '圆润的形状适合“切片”，有棱角的形状适合“尖锐边”。可以选择切片方向（上下、左右、前后），或在三个方向上切的“网格”。增加圆组数量后，每个部分会用各自的一串椭圆来画。',
+     [('画法：傅里叶 / 拉普拉斯', '<b>傅里叶</b>用大小不变的旋转圆来画；<b>拉普拉斯</b>用一边旋转一边伸缩的“螺旋圆”来画，并用 s 平面图显示各成分的位置。'),
+      ('圆组', '图片、文字、视频和 3D 会被分成几部分，每部分由各自的一串圆同时绘制。')],
+     ('颜色', '提供一键选择的常用色板、可精细选择的取色器和<b>透明度</b>。可以修改线条、圆、背景和图案的颜色，也可以用配色主题（夜晚、黑板、纸张、霓虹、海洋、晚霞）一次性切换。'),
+     [('光晕', '线条会发出柔和的光。'), ('万花筒', '围绕中心绘制旋转的副本，可以调整分割数。'), ('彗星', '笔尖带着明亮的彗头。'),
+      ('残影', '运动轨迹会暂时留下。'), ('星空', '背景中星星闪烁。'), ('笔锋', '线条在开头和结尾变细。')],
+     '编辑（上方工具栏）',
+     '<b>移动</b>：在上方工具栏中打开，在形状附近拖动即可移动。',
+     [('图像压缩', '一步步体验 JPEG：颜色转换（YCbCr、色度抽样）→ DCT → 量化 → 编码（之字形、游程、霍夫曼）。可以查看 8×8 块的内容和量化表，同时观察估计大小、bpp 和 PSNR，还能对整张图做二维傅里叶变换并试试低通和高通滤波。'),
+      ('声音与滤波', '一边调整截止频率和 Q（也可以直接在图上拖动），一边试听低通、高通、带通、陷波和峰值滤波器。降低采样频率和位数来听混叠和量化噪声，还能体验类似 MP3 的压缩。'),
+      ('频率分析 · 彩蛋', '用同一个信号比较傅里叶变换（窗函数、频谱泄漏、分辨率）、短时傅里叶变换（窗口长度与不确定性）、小波变换和拉普拉斯变换（s 平面、极点、收敛域、稳定性）。')],
+     '每个实验室都有分步讲解、术语表和一键体验的“试试看”。声音实验室的压缩是为学习而简化的再现，并不是真正的 MP3 编码器。',
+     ('拉普拉斯画法和傅里叶画法有什么不同？', '傅里叶只用大小不变的圆。拉普拉斯中每个圆可以一边旋转一边变大或变小，因此用同样数量的圆就能更接近原来的形状。'))
