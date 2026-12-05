@@ -1,0 +1,400 @@
+// 3D mode: mesh -> one 3D line (slices or sharp edges) -> real Fourier series per axis.
+// Each frequency k is an ellipse in space: A_k cos(kt) + B_k sin(kt).
+import { TAU, fft } from './fourier.js';
+
+export function create(api) {
+  const { S, T, toast } = api;
+  const $ = (id) => document.getElementById(id);
+  const P = { method: 'slice', slices: 22, pts: 2048, rot: true, mesh: false };
+  let mesh = null, curve = null, fr = null, rec = null, recN = -1, tm = 0, done = false, pause = 0;
+  let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, lastName = 'torus', loaded = false;
+  const ptrs = new Map();
+
+  // ---------- meshes
+  function weld(pos, idx) {
+    // merge identical positions -> indexed mesh
+    const map = new Map(), V = [], remap = new Int32Array(pos.length / 3);
+    for (let i = 0; i < pos.length / 3; i++) {
+      const k = Math.round(pos[3 * i] * 1e5) + ',' + Math.round(pos[3 * i + 1] * 1e5) + ',' + Math.round(pos[3 * i + 2] * 1e5);
+      let j = map.get(k);
+      if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]); }
+      remap[i] = j;
+    }
+    const F = [];
+    const tri = idx || Array.from({ length: pos.length / 3 }, (_, i) => i);
+    for (let i = 0; i + 2 < tri.length; i += 3) {
+      const a = remap[tri[i]], b = remap[tri[i + 1]], c = remap[tri[i + 2]];
+      if (a !== b && b !== c && a !== c) F.push(a, b, c);
+    }
+    return normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
+  }
+  function normalize(m) {
+    const V = m.V; let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], V[i + a]); hi[a] = Math.max(hi[a], V[i + a]); }
+    const c = lo.map((v, a) => (v + hi[a]) / 2), s = 2 / Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1e-9);
+    for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) V[i + a] = (V[i + a] - c[a]) * s;
+    return m;
+  }
+  function parseOBJ(text) {
+    const v = [], idx = [];
+    for (const line of text.split('\n')) {
+      const p = line.trim().split(/\s+/);
+      if (p[0] === 'v') v.push(+p[1], +p[2], +p[3]);
+      else if (p[0] === 'f') {
+        const n = v.length / 3, ids = p.slice(1).map(s => { const k = parseInt(s, 10); return k < 0 ? n + k : k - 1; });
+        for (let i = 1; i + 1 < ids.length; i++) idx.push(ids[0], ids[i], ids[i + 1]);
+      }
+    }
+    const pos = [];
+    for (const i of idx) pos.push(v[3 * i], v[3 * i + 1], v[3 * i + 2]);
+    return pos;
+  }
+  function parseSTL(buf) {
+    const dv = new DataView(buf), n = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0, pos = [];
+    if (n && 84 + n * 50 === buf.byteLength) {
+      for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(o + k * 4, true)); }
+    } else {
+      const txt = new TextDecoder().decode(buf), re = /vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g;
+      let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]);
+    }
+    // STL files are usually Z-up: turn into Y-up
+    for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; pos[i + 1] = pos[i + 2]; pos[i + 2] = -y; }
+    return pos;
+  }
+  function parseGLB(buf) {
+    const dv = new DataView(buf);
+    if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('glb');
+    let off = 12, json = null, bin = null;
+    while (off < buf.byteLength) {
+      const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
+      if (type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len)));
+      else if (type === 0x004E4942) bin = new Uint8Array(buf, off + 8, len);
+      off += 8 + len;
+    }
+    const req = (json.extensionsRequired || []).concat(json.extensionsUsed || []);
+    if (req.some(e => /draco|meshopt/i.test(e))) throw new Error('draco');
+    const acc = (i, comps) => {
+      const a = json.accessors[i], bv = json.bufferViews[a.bufferView || 0], base = (bv.byteOffset || 0) + (a.byteOffset || 0);
+      const csz = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }[a.componentType], stride = bv.byteStride || csz * comps, out = [];
+      const d = new DataView(bin.buffer, bin.byteOffset);
+      for (let k = 0; k < a.count; k++) for (let c = 0; c < comps; c++) {
+        const o = base + k * stride + c * csz;
+        out.push(a.componentType === 5126 ? d.getFloat32(o, true) : a.componentType === 5125 ? d.getUint32(o, true) : a.componentType === 5123 ? d.getUint16(o, true) : d.getUint8(o));
+      }
+      return out;
+    };
+    const mul = (a, b) => { const o = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+    const local = (n) => {
+      if (n.matrix) return n.matrix;
+      const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0];
+      return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0, 2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0, 2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1];
+    };
+    const pos = [];
+    const visit = (ni, m) => {
+      const n = json.nodes[ni], mm = mul(m, local(n));
+      if (n.mesh != null) for (const pr of json.meshes[n.mesh].primitives) {
+        if (pr.mode != null && pr.mode !== 4) continue;
+        const p = acc(pr.attributes.POSITION, 3), ix = pr.indices != null ? acc(pr.indices, 1) : Array.from({ length: p.length / 3 }, (_, i) => i);
+        for (const i of ix) { const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2]; pos.push(mm[0] * x + mm[4] * y + mm[8] * z + mm[12], mm[1] * x + mm[5] * y + mm[9] * z + mm[13], mm[2] * x + mm[6] * y + mm[10] * z + mm[14]); }
+      }
+      for (const c of n.children || []) visit(c, mm);
+    };
+    const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const sc = json.scenes ? json.scenes[json.scene || 0] : { nodes: json.nodes.map((_, i) => i) };
+    for (const ni of sc.nodes) visit(ni, I4);
+    return pos;
+  }
+  function gridMesh(nu, nv, f, closeU = true, closeV = true) {
+    const pos = [];
+    const P3 = (i, j) => f((i % nu) / nu, closeV ? (j % nv) / nv : j / (nv - 1));
+    for (let i = 0; i < (closeU ? nu : nu - 1); i++) for (let j = 0; j < (closeV ? nv : nv - 1); j++) {
+      const a = P3(i, j), b = P3(i + 1, j), c = P3(i + 1, j + 1), d = P3(i, j + 1);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+    return pos;
+  }
+  const SAMPLES = {
+    torus: () => gridMesh(64, 28, (u, v) => { const a = u * TAU, b = v * TAU, r = 1 + .42 * Math.cos(b); return [r * Math.cos(a), .42 * Math.sin(b), r * Math.sin(a)]; }),
+    knot: () => {
+      const c = (t) => [Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t), -Math.sin(3 * t)];
+      return gridMesh(220, 12, (u, v) => {
+        const t = u * TAU, p = c(t), q = c(t + .01), tg = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...tg);
+        const T0 = tg.map(x => x / l); let n = [T0[1], -T0[0], 0]; const nl = Math.hypot(...n) || 1; n = n.map(x => x / nl);
+        const bnn = [T0[1] * n[2] - T0[2] * n[1], T0[2] * n[0] - T0[0] * n[2], T0[0] * n[1] - T0[1] * n[0]], a = v * TAU, r = .45;
+        return [0, 1, 2].map(k => p[k] + r * (Math.cos(a) * n[k] + Math.sin(a) * bnn[k]));
+      });
+    },
+    vase: () => gridMesh(56, 40, (u, v) => { const a = u * TAU, y = v * 2 - 1, r = .38 + .22 * Math.sin(2.4 * y + .9) + .1 * Math.cos(5 * y); return [r * Math.cos(a), y, r * Math.sin(a)]; }, true, false),
+    ico: () => {
+      const g = (1 + Math.sqrt(5)) / 2, V = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]];
+      const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+      const pos = []; for (const f of F) for (const i of f) pos.push(...V[i]); return pos;
+    },
+  };
+
+  // ---------- lines from a mesh
+  function slices(m, K) {
+    const V = m.V, F = m.F;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 1; i < V.length; i += 3) { lo = Math.min(lo, V[i]); hi = Math.max(hi, V[i]); }
+    const out = [];
+    for (let k = 0; k < K; k++) {
+      const h = lo + (k + .5) / K * (hi - lo) + 1e-7;
+      const adj = new Map(), pt = new Map();
+      const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
+      const cross = (a, b) => {
+        const key = ekey(a, b);
+        if (!pt.has(key)) { const ya = V[3 * a + 1] - h, yb = V[3 * b + 1] - h, t = ya / (ya - yb); pt.set(key, [V[3 * a] + (V[3 * b] - V[3 * a]) * t, h, V[3 * a + 2] + (V[3 * b + 2] - V[3 * a + 2]) * t]); }
+        return key;
+      };
+      for (let f = 0; f < F.length; f += 3) {
+        const ids = [F[f], F[f + 1], F[f + 2]], s = ids.map(i => V[3 * i + 1] > h);
+        if (s[0] === s[1] && s[1] === s[2]) continue;
+        const ks = [];
+        for (let e = 0; e < 3; e++) { const a = ids[e], b = ids[(e + 1) % 3]; if (s[e] !== s[(e + 1) % 3]) ks.push(cross(a, b)); }
+        if (ks.length !== 2) continue;
+        for (const [x, y] of [[ks[0], ks[1]], [ks[1], ks[0]]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
+      }
+      const used = new Set(), loops = [];
+      for (const start of adj.keys()) {
+        if (used.has(start)) continue;
+        const loop = []; let cur = start, prev = -1;
+        while (cur !== undefined && !used.has(cur)) {
+          used.add(cur); loop.push(pt.get(cur));
+          const nb = adj.get(cur) || []; const nx = nb.find(x => x !== prev && !used.has(x)); prev = cur; cur = nx;
+        }
+        if (loop.length > 3) { loop.push(loop[0]); loops.push(loop); }
+      }
+      out.push(loops);
+    }
+    // order: slice by slice, loops chained by distance, each loop started near the previous end
+    const order = []; let last = null;
+    for (const loops of out) {
+      const left = loops.slice();
+      while (left.length) {
+        let bi = 0, bj = 0, bd = Infinity;
+        left.forEach((l, i) => { if (!last) { bi = 0; bj = 0; bd = 0; return; } l.forEach((p, j) => { const d = (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2; if (d < bd) { bd = d; bi = i; bj = j; } }); });
+        const l = left.splice(bi, 1)[0], core = l.slice(0, -1), r = core.slice(bj).concat(core.slice(0, bj)); r.push(r[0]);
+        order.push(r); last = r[r.length - 1];
+      }
+    }
+    return order;
+  }
+  function sharpEdges(m, deg = 32) {
+    const V = m.V, F = m.F, edges = new Map(), nrm = [];
+    for (let f = 0; f < F.length; f += 3) {
+      const [a, b, c] = [F[f], F[f + 1], F[f + 2]].map(i => [V[3 * i], V[3 * i + 1], V[3 * i + 2]]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
+      nrm.push(n.map(x => x / l));
+      for (let e = 0; e < 3; e++) { const i = F[f + e], j = F[f + (e + 1) % 3], k = i < j ? i + ',' + j : j + ',' + i; if (!edges.has(k)) edges.set(k, []); edges.get(k).push(f / 3); }
+    }
+    const cosT = Math.cos(deg * Math.PI / 180), adj = new Map();
+    for (const [k, fs] of edges) {
+      const sharp = fs.length === 1 || (fs.length === 2 && nrm[fs[0]][0] * nrm[fs[1]][0] + nrm[fs[0]][1] * nrm[fs[1]][1] + nrm[fs[0]][2] * nrm[fs[1]][2] < cosT);
+      if (!sharp) continue;
+      const [i, j] = k.split(',').map(Number);
+      for (const [x, y] of [[i, j], [j, i]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
+    }
+    const used = new Set(), polys = [], P3 = (i) => [V[3 * i], V[3 * i + 1], V[3 * i + 2]];
+    const ek = (a, b) => a < b ? a + ',' + b : b + ',' + a;
+    for (const s of adj.keys()) for (const t0 of adj.get(s)) {
+      if (used.has(ek(s, t0))) continue;
+      const line = [P3(s)]; let prev = s, cur = t0;
+      while (cur !== undefined) {
+        used.add(ek(prev, cur)); line.push(P3(cur));
+        const nx = (adj.get(cur) || []).find(x => !used.has(ek(cur, x))); prev = cur; cur = nx;
+      }
+      polys.push(line);
+    }
+    if (!polys.length) return null;
+    // chain polylines by nearest endpoint
+    const left = polys.slice(1), order = [polys[0]];
+    while (left.length) {
+      const e = order[order.length - 1][order[order.length - 1].length - 1];
+      let bi = 0, br = false, bd = Infinity;
+      left.forEach((p, i) => { const a = p[0], b = p[p.length - 1]; const da = (a[0] - e[0]) ** 2 + (a[1] - e[1]) ** 2 + (a[2] - e[2]) ** 2, db = (b[0] - e[0]) ** 2 + (b[1] - e[1]) ** 2 + (b[2] - e[2]) ** 2; if (da < bd) { bd = da; bi = i; br = false; } if (db < bd) { bd = db; bi = i; br = true; } });
+      const p = left.splice(bi, 1)[0]; order.push(br ? p.reverse() : p);
+    }
+    return order;
+  }
+  function resample3(order, M) {
+    const P3 = [], id = [];
+    order.forEach((l, k) => l.forEach(p => { P3.push(p); id.push(k); }));
+    const n = P3.length, cum = new Float64Array(n + 1);
+    for (let i = 1; i <= n; i++) {
+      const a = P3[i - 1], b = P3[i % n], d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      cum[i] = cum[i - 1] + (id[i - 1] !== id[i % n] || i === n ? d * .35 : d);
+    }
+    const X = new Float64Array(M), Y = new Float64Array(M), Z = new Float64Array(M), seg = new Int32Array(M);
+    let j = 0;
+    for (let m = 0; m < M; m++) {
+      const t = cum[n] * m / M;
+      while (j < n - 1 && cum[j + 1] < t) j++;
+      const a = P3[j], b = P3[(j + 1) % n], sl = cum[j + 1] - cum[j], f = sl ? (t - cum[j]) / sl : 0;
+      X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f;
+      seg[m] = id[j] !== id[(j + 1) % n] || j === n - 1 ? -1 : id[j];
+    }
+    const jump = new Uint8Array(M);
+    for (let m = 0; m < M; m++) { const a = seg[m], b = seg[(m + 1) % M]; if (a < 0 || b < 0 || a !== b) jump[m] = 1; }
+    return { X, Y, Z, jump, M };
+  }
+  function fourier3(c) {
+    const M = c.M, H = M / 2, spec = [];
+    for (const arr of [c.X, c.Y, c.Z]) { const re = Float64Array.from(arr), im = new Float64Array(M); fft(re, im); spec.push([re, im]); }
+    const terms = [];
+    for (let k = 1; k <= H; k++) {
+      const f = k === H ? 1 : 2;
+      const A = spec.map(([re]) => f * re[k] / M), B = spec.map(([, im]) => -f * im[k] / M);
+      terms.push({ k, A, B, mag: Math.hypot(...A, ...B) });
+    }
+    terms.sort((a, b) => b.mag - a.mag);
+    return { c0: spec.map(([re]) => re[0] / M), terms, spec, M };
+  }
+  function rebuild3(n) {
+    const M = fr.M, keep = new Uint8Array(M / 2 + 1);
+    for (let i = 0; i < Math.min(n, fr.terms.length); i++) keep[fr.terms[i].k] = 1;
+    const out = [];
+    for (const [re0, im0] of fr.spec) {
+      const re = new Float64Array(M), im = new Float64Array(M);
+      re[0] = re0[0];
+      for (let k = 1; k <= M / 2; k++) if (keep[k]) { re[k] = re0[k]; im[k] = im0[k]; if (k < M / 2) { re[M - k] = re0[M - k]; im[M - k] = im0[M - k]; } }
+      fft(re, im, true);
+      out.push(Float32Array.from(re, v => v / M));
+    }
+    return out;
+  }
+  function build(m) {
+    mesh = m;
+    let order = P.method === 'edge' ? sharpEdges(m) : null;
+    if (!order) order = slices(m, P.slices);
+    if (!order.length) { toast(T('m3Err')); return; }
+    curve = resample3(order, P.pts);
+    fr = fourier3(curve); recN = -1; tm = 0; done = false; loaded = true;
+    // sample mesh vertices for the faint model view
+    const nv = m.V.length / 3, step = Math.max(1, Math.floor(nv / 3000));
+    mesh.dots = []; for (let i = 0; i < nv; i += step) mesh.dots.push([m.V[3 * i], m.V[3 * i + 1], m.V[3 * i + 2]]);
+  }
+  function loadSample(name) {
+    lastName = name;
+    if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'slice'; $('s-3m').value = 'slice'; }
+    srcFile = null;
+    build(weld(SAMPLES[name]()));
+  }
+  let srcFile = null;
+  async function loadFile(f) {
+    try {
+      const buf = await f.arrayBuffer(), ext = f.name.toLowerCase().split('.').pop();
+      const pos = ext === 'obj' ? parseOBJ(new TextDecoder().decode(buf)) : ext === 'stl' ? parseSTL(buf) : ext === 'glb' ? parseGLB(buf) : null;
+      if (!pos || pos.length < 9) throw new Error('empty');
+      srcFile = weld(pos); build(srcFile);
+      api.closeSheet();
+    } catch (e) { console.error(e); toast(e.message === 'draco' ? T('m3Draco') : T('m3Err')); }
+  }
+
+  // ---------- UI
+  $('b-mdl').onclick = () => $('f-mdl').click();
+  $('f-mdl').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFile(f); };
+  document.querySelectorAll('#m3s [data-s]').forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
+  $('s-3m').onchange = (e) => { P.method = e.target.value; if (srcFile) build(srcFile); else if (mesh) build(mesh); };
+  $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
+  const r = $('r-3sl'), o = $('o-3sl');
+  const ur = () => { api.fill(r); o.value = r.value; };
+  r.addEventListener('input', ur); r.addEventListener('change', () => { P.slices = +r.value; if (mesh && P.method === 'slice') build(mesh); }); ur();
+  const tog = (id, k) => { $(id).onclick = () => { P[k] = !P[k]; $(id).setAttribute('aria-pressed', String(P[k])); $(id).classList.toggle('on', P[k]); }; };
+  tog('b-3rot', 'rot'); tog('b-3mesh', 'mesh');
+  api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { yaw = .6; pitch = .35; zoom = 1; } });
+
+  // ---------- drawing
+  function proj(W, H) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 4.2, f = Math.min(W, H - 60) * .36 * zoom * D, cxp = W / 2, cyp = (H - 40) / 2;
+    return (x, y, z) => {
+      const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y2 = cp * y - sp * z1, z2 = sp * y + cp * z1, w = f / (D + z2);
+      return [cxp + x1 * w, cyp - y2 * w, z2];
+    };
+  }
+  function draw(ctx, fdt, opts = {}) {
+    const W = api.W, H = api.H;
+    api.drawBg(ctx, W, H, opts);
+    if (!fr) return;
+    if (P.rot && !drag && !pinch && S.playing) yaw += .35 * fdt;
+    const n = Math.min(S.N, fr.terms.length);
+    if (recN !== n) { rec = rebuild3(n); recN = n; }
+    if (S.playing) {
+      if (!done) { tm += TAU * fdt / S.dur; if (tm >= TAU) { tm = TAU; done = true; pause = 1; } }
+      else if (S.fx.loop) { pause -= fdt; if (pause <= 0) { done = false; tm = 0; } }
+    }
+    const pr = proj(W, H), M = fr.M;
+    if (P.mesh && mesh && mesh.dots) {
+      ctx.fillStyle = 'rgba(160,175,220,.28)';
+      for (const d of mesh.dots) { const q = pr(d[0], d[1], d[2]); ctx.fillRect(q[0], q[1], 1.3, 1.3); }
+    }
+    // curve, bucketed by depth for a 3D feel
+    const kEnd = done ? M : Math.floor(tm / TAU * M), B = 8, paths = Array.from({ length: B }, () => new Path2D());
+    const Q = new Float32Array((kEnd + 1) * 3);
+    for (let m = 0; m <= kEnd; m++) { const q = pr(rec[0][m % M], rec[1][m % M], rec[2][m % M]); Q[3 * m] = q[0]; Q[3 * m + 1] = q[1]; Q[3 * m + 2] = q[2]; }
+    for (let m = 0; m < kEnd; m++) {
+      if (curve.jump[m]) continue;
+      const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(B - 1, Math.floor((z + 1.2) / 2.4 * B)));
+      paths[b].moveTo(Q[3 * m], Q[3 * m + 1]); paths[b].lineTo(Q[3 * m + 3], Q[3 * m + 4]);
+    }
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, S.lw * .85);
+    for (let b = B - 1; b >= 0; b--) {
+      const a = 1 - b / B * .75;
+      ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.S.col.tr.length === 7 ? hexA(S.col.tr, a) : S.col.tr;
+      ctx.stroke(paths[b]);
+    }
+    // ellipse chain
+    if (!done && S.fx.circles) {
+      let c = fr.c0.slice();
+      const nd = Math.min(n, 70), circ = new Path2D(), arms = new Path2D();
+      for (let i = 0; i < n; i++) {
+        const tr = fr.terms[i], co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
+        const nx = [0, 1, 2].map(a => c[a] + tr.A[a] * co + tr.B[a] * si);
+        if (i < nd) {
+          const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
+          arms.moveTo(p0[0], p0[1]); arms.lineTo(p1[0], p1[1]);
+          if (tr.mag > .004) {
+            for (let s = 0; s <= 28; s++) {
+              const th = s / 28 * TAU, ct = Math.cos(th), st = Math.sin(th);
+              const q = pr(c[0] + tr.A[0] * ct + tr.B[0] * st, c[1] + tr.A[1] * ct + tr.B[1] * st, c[2] + tr.A[2] * ct + tr.B[2] * st);
+              if (s) circ.lineTo(q[0], q[1]); else circ.moveTo(q[0], q[1]);
+            }
+          }
+        }
+        c = nx;
+      }
+      ctx.lineWidth = .8;
+      ctx.strokeStyle = hexA(S.col.ci, .22); ctx.stroke(circ);
+      ctx.strokeStyle = hexA(S.col.ci, .6); ctx.stroke(arms);
+      const tp = pr(c[0], c[1], c[2]);
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.2, 0, TAU); ctx.fillStyle = S.col.tr; ctx.fill();
+    }
+  }
+  function hexA(h, a) { return `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`; }
+
+  // ---------- pointer: orbit and pinch
+  return {
+    draw,
+    activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
+    deactivate() { ptrs.clear(); drag = pinch = null; },
+    setN() { recN = -1; },
+    restart() { tm = 0; done = false; },
+    seconds() { return S.dur + 1.5; },
+    down(e, p) {
+      api.cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, p);
+      if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; drag = null; }
+      else drag = { x: p.x, y: p.y };
+      api.cv.style.cursor = 'grabbing';
+    },
+    move(e, p) {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, p);
+      if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoom = Math.max(.3, Math.min(4, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); return; }
+      if (drag) { yaw += (p.x - drag.x) * .01; pitch = Math.max(-1.5, Math.min(1.5, pitch + (p.y - drag.y) * .01)); drag = { x: p.x, y: p.y }; }
+    },
+    up(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { drag = null; api.cv.style.cursor = 'grab'; } },
+    wheel(e) { zoom = Math.max(.3, Math.min(4, zoom * Math.exp(-e.deltaY * .0012))); },
+    status() { return fr ? `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${fr.M} ${T('stPts')} · ${Math.min(S.N, fr.terms.length)} ${T('stEll')}` : ''; },
+  };
+}
