@@ -576,7 +576,7 @@ export function create(api) {
     }
     ctx.shadowBlur = 0;
     // ellipse chain: the biggest few drawn boldly, the rest folded into one thin line
-    if (!done && S.fx.circles) {
+    if (!done && (S.fx.circles || S.fx.dots)) {
       const T3 = lap ? g.lp.fit.terms : fr.terms;
       const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
       let cc = api.rgb(S.col.ci); const ca = cc[3] * (curve.C ? .55 : 1);
@@ -594,8 +594,9 @@ export function create(api) {
         const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
         if (i < K) {
           const bb = api.bOf(i, K);
-          ap[bb].moveTo(p0[0], p0[1]); ap[bb].lineTo(p1[0], p1[1]); dp[bb].moveTo(p0[0] + 2, p0[1]); dp[bb].arc(p0[0], p0[1], api.bStyle(bb, K).dr, 0, TAU);
-          if (tr.mag * e > .004) {
+          if (S.fx.circles) { ap[bb].moveTo(p0[0], p0[1]); ap[bb].lineTo(p1[0], p1[1]); }
+          if (S.fx.dots) { dp[bb].moveTo(p0[0] + 2, p0[1]); dp[bb].arc(p0[0], p0[1], api.bStyle(bb, K).dr, 0, TAU); }
+          if (S.fx.circles && tr.mag * e > .004) {
             for (let s = 0; s <= 32; s++) {
               const th = s / 32 * TAU, ct = Math.cos(th) * e, st2 = Math.sin(th) * e;
               const q = pr(c[0] + tr.A[0] * ct + tr.B[0] * st2, c[1] + tr.A[1] * ct + tr.B[1] * st2, c[2] + tr.A[2] * ct + tr.B[2] * st2);
@@ -606,14 +607,16 @@ export function create(api) {
         c = nx;
       }
       for (let q = 0; q < NB; q++) { const st = api.bStyle(q, K); ctx.lineWidth = st.cw; ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${st.ca * ca})`; ctx.stroke(cp[q]); }
-      if (tail) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
+      if (tail && S.fx.circles) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
       for (let q = 0; q < NB; q++) {
         const st = api.bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
         ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
       }
       const tp = pr(c[0], c[1], c[2]);
-      ctx.beginPath(); ctx.arc(tp[0], tp[1], 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+      if (S.fx.dots) {
+        ctx.beginPath(); ctx.arc(tp[0], tp[1], 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
+        ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+      }
       ctx.restore();
     }
   }

@@ -448,7 +448,7 @@ export function create(api) {
         ctx.stroke();
       }
       if (glow) ctx.shadowBlur = 0;
-      if (S.fx.circles) {
+      if (S.fx.circles || S.fx.dots) {
         const sp = g.sp, K = Math.max(1, Math.min(n, Math.round(S.cshow * (fr.length > 16 ? .2 : fr.length > 6 ? .45 : 1)))), u = ph / TAU;
         const cc = api.rgb(S.col.ci), ca = cc[3], arm = api.lighten(cc, .4);
         let x = X, y = Y;
@@ -471,17 +471,20 @@ export function create(api) {
         const cp = [], ap = [], dp = []; for (let q = 0; q < api.NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
         for (let k = 0; k < K; k++) {
           const bb = api.bOf(k, K), ex = k + 1 < K ? jx[k + 1] : K < n ? sx : x, ey = k + 1 < K ? jy[k + 1] : K < n ? sy : y;
-          if (jr[k] >= 1.6) { cp[bb].moveTo(jx[k] + jr[k], jy[k]); cp[bb].arc(jx[k], jy[k], jr[k], 0, TAU); }
-          ap[bb].moveTo(jx[k], jy[k]); ap[bb].lineTo(ex, ey); dp[bb].moveTo(jx[k] + 2, jy[k]); dp[bb].arc(jx[k], jy[k], api.bStyle(bb, K).dr, 0, TAU);
+          if (S.fx.circles && jr[k] >= 1.6) { cp[bb].moveTo(jx[k] + jr[k], jy[k]); cp[bb].arc(jx[k], jy[k], jr[k], 0, TAU); }
+          if (S.fx.circles) { ap[bb].moveTo(jx[k], jy[k]); ap[bb].lineTo(ex, ey); }
+          if (S.fx.dots) { dp[bb].moveTo(jx[k] + 2, jy[k]); dp[bb].arc(jx[k], jy[k], api.bStyle(bb, K).dr, 0, TAU); }
         }
         for (let q = 0; q < api.NB; q++) { const st = api.bStyle(q, K); ctx.lineWidth = st.cw; ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${st.ca * ca})`; ctx.stroke(cp[q]); }
-        if (tail) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
+        if (tail && S.fx.circles) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
         for (let q = 0; q < api.NB; q++) {
           const st = api.bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
           ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
         }
-        ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+        if (S.fx.dots) {
+          ctx.beginPath(); ctx.arc(x, y, 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+        }
         ctx.restore();
       }
     });
