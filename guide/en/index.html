@@ -125,7 +125,7 @@
           "name": "Which video and 3D formats can I use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Any video your browser can play (for example MP4 or WebM). For 3D models: OBJ, STL and GLB (not Draco-compressed)."
+            "text": "Any video your browser can play, including iPhone videos (MOV). For iPhone “High Efficiency” (HEVC) videos, use Safari or set Settings › Camera › Formats to “Most Compatible”. For 3D models: OBJ, STL, GLB, glTF, VRM, FBX, PMX and PMD (also in a ZIP; not Draco-compressed)."
           }
         },
         {
@@ -234,7 +234,7 @@
         <div class="card"><h3>Text</h3><p>Traces the outline of text and <b>emoji</b> (😀🐱🌸…); emoji keep their inner lines such as eyes and mouths. Besides the built-in fonts you can pick <b>free fonts (Google Fonts)</b> — rounded, handwritten, pixel, brush and more — or load your own (TTF / OTF / WOFF). Changing the text, font or size redraws it right away.</p></div>
         <div class="card"><h3>Examples</h3><p>Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.</p></div>
         <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
-        <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.</p></div>
+        <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Five samples are included, one of them a moving doll.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Outlines found in an image, traced by epicycles (the built-in Fourier portrait)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Outlines found in an image, traced by epicycles (the built-in Fourier portrait).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The text “Fourier ♥” turned into outlines."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>The text “Fourier ♥” turned into outlines.</figcaption></figure></div>
       <h3>Tips for better image results</h3>
@@ -268,10 +268,11 @@
       <p>Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Four samples are included: donut, knot, vase and polyhedron.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="A knot drawn by 3D Fourier series. The circles become ellipses in space."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>A knot drawn by 3D Fourier series. The circles become ellipses in space.</figcaption></figure>
       <ul>
-        <li>Supported formats: OBJ, STL (binary / ASCII) and GLB. Compressed GLB (such as Draco) is not supported; export as OBJ or STL instead.</li>
+        <li>Supported formats: OBJ, STL (binary / ASCII), GLB, glTF, VRM, FBX and MMD models (PMX / PMD). You can choose a model together with its textures, .mtl or .bin files, or one ZIP that holds them all. Compressed GLB (such as Draco) is not supported; export it without compression.</li>
         <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.</li>
         <li>Models are processed on your device and never uploaded.</li>
         <li>“Surface-filling line” scatters points evenly over the whole surface and joins them nearest-first into one line, so it shows the surface itself rather than slices (“Slices” sets the line density). 3D can also use Laplace (ellipses that grow or shrink).</li>
+        <li><b>Move it with bones</b>: load a model with bones (PMX, PMD, VRM, glTF, FBX) and a “Motion” menu appears with wave, walk, dance and more. MMD motions (VMD) and animations stored in the model play too. The lines stay attached to the body surface, so the shape holds together while it moves.</li>
       </ul>
     </section>
 
@@ -391,7 +392,7 @@
       <details><summary>Are my drawings, images, videos or models uploaded to a server?</summary><p>No. The Fourier transform, edge detection, video analysis, 3D processing and the Labs all run in your browser, and your files are never sent to a server.</p></details>
       <details><summary>What changes when I add more circles?</summary><p>The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 5000.</p></details>
       <details><summary>How is Laplace drawing different from Fourier?</summary><p>Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape.</p></details>
-      <details><summary>Which video and 3D formats can I use?</summary><p>Any video your browser can play (for example MP4 or WebM). For 3D models: OBJ, STL and GLB (not Draco-compressed).</p></details>
+      <details><summary>Which video and 3D formats can I use?</summary><p>Any video your browser can play, including iPhone videos (MOV). For iPhone “High Efficiency” (HEVC) videos, use Safari or set Settings › Camera › Formats to “Most Compatible”. For 3D models: OBJ, STL, GLB, glTF, VRM, FBX, PMX and PMD (also in a ZIP; not Draco-compressed).</p></details>
       <details><summary>Does it work on phones?</summary><p>Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right.</p></details>
       <details><summary>Can I save my animation?</summary><p>“Save & share” makes a share link, PNG, transparent PNG or JPEG images, WebM video, GIF animation, and JSON project data you can edit again later.</p></details>
       <details><summary>What if it runs slowly?</summary><p>When drawing can’t keep up, FouriTre automatically lowers the rendering resolution a little to keep the motion smooth. Fewer circle groups or turning off effects such as Neon and Afterimage also help.</p></details>

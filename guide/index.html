@@ -125,7 +125,7 @@
           "name": "どんな動画や3Dファイルが使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。"
+            "text": "動画はブラウザで再生できる形式（MP4・WebM・iPhone の MOV など）が使えます。iPhone の「高効率」（HEVC）で撮った動画が開けないときは、Safari で開くか、「設定 > カメラ > フォーマット」を「互換性優先」にしてください。3Dモデルは OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD（ZIP も可、Draco 圧縮なし）に対応しています。"
           }
         },
         {
@@ -234,7 +234,7 @@
         <div class="card"><h3>文字</h3><p>文字や<b>絵文字</b>（😀🐱🌸 など）の輪郭をなぞります。絵文字は目や口などの内側の線も拾います。フォントは標準のほか、丸ゴシック・手書き風・ドット文字・筆文字などの<b>無料フォント（Google Fonts）</b>を選べ、手持ちのフォント（TTF / OTF / WOFF）も読み込めます。文字・フォント・大きさを変えるとその場で描き直します。</p></div>
         <div class="card"><h3>お手本</h3><p>星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。</p></div>
         <div class="card"><h3>動画</h3><p>動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。</p></div>
-        <div class="card"><h3>3D</h3><p>3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。</p></div>
+        <div class="card"><h3>3D</h3><p>3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動く人形を含むサンプル5種類つき。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="「Fourier ♥」の文字を輪郭に変換。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>「Fourier ♥」の文字を輪郭に変換。</figcaption></figure></div>
       <h3>画像をきれいに変換するコツ</h3>
@@ -268,10 +268,11 @@
       <p>ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。ドーナツ・結び目・花びん・多面体の4つのサンプルがあります。</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。</figcaption></figure>
       <ul>
-        <li>対応形式：OBJ、STL（バイナリ / ASCII）、GLB。Draco などで圧縮された GLB には対応していないので、OBJ か STL で書き出してください。</li>
+        <li>対応形式：OBJ、STL（バイナリ / ASCII）、GLB、glTF、VRM、FBX、MMD のモデル（PMX / PMD）。テクスチャーや .mtl・.bin と一緒に選んでも、まとめた ZIP を1つ選んでも読み込めます。Draco などで圧縮された GLB には対応していないので、圧縮なしで書き出してください。</li>
         <li>丸い形は「輪切り」、角ばった形は「とがった辺」が向いています。輪切りの方向（上下・左右・前後）や、3方向に切る「格子」も選べます。円群の数を増やすと、部分ごとに別の楕円の連鎖で描きます。</li>
         <li>モデルはこの端末の中だけで処理され、アップロードされません。</li>
         <li>「面を埋める線」は、モデルの表面全体に点をまんべんなく置き、近い順につないだ一本の線でおおいます。輪切りでは出ない面の広がりも描けます（「輪切りの枚数」で線の密度が変わります）。3Dでもラプラス（伸び縮みする楕円）を選べます。</li>
+        <li><b>ボーンで動かす</b>：ボーン入りのモデル（PMX・PMD・VRM・glTF・FBX）を読み込むと「動き」が出て、手をふる・歩く・おどるなどを選べます。MMD のモーション（VMD）や、モデルに入っているアニメーションも再生できます。線は体の表面にくっついたまま動くので、動いても形がくずれません。</li>
       </ul>
     </section>
 
@@ -391,7 +392,7 @@
       <details><summary>描いた絵や画像・動画・3Dモデルはサーバーに送られますか？</summary><p>いいえ。フーリエ変換、輪郭の検出、動画の解析、3Dの処理、体験ラボはすべてブラウザの中で計算され、ファイルがサーバーに送られることはありません。</p></details>
       <details><summary>円の数を増やすと何が変わりますか？</summary><p>円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大5000個まで使えます。</p></details>
       <details><summary>フーリエとラプラスの描き方はどう違いますか？</summary><p>フーリエは一定の大きさで回る円だけで描きます。ラプラスは各円が回りながら大きくなったり小さくなったりできるので、同じ円の数でも元の形に近づきやすくなります。</p></details>
-      <details><summary>どんな動画や3Dファイルが使えますか？</summary><p>動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。</p></details>
+      <details><summary>どんな動画や3Dファイルが使えますか？</summary><p>動画はブラウザで再生できる形式（MP4・WebM・iPhone の MOV など）が使えます。iPhone の「高効率」（HEVC）で撮った動画が開けないときは、Safari で開くか、「設定 > カメラ > フォーマット」を「互換性優先」にしてください。3Dモデルは OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD（ZIP も可、Draco 圧縮なし）に対応しています。</p></details>
       <details><summary>スマホでも使えますか？</summary><p>はい。指でキャンバスに描けます。設定は右上のボタンからパネルを開いて変更します。</p></details>
       <details><summary>作ったアニメーションは保存できますか？</summary><p>「保存・共有」から、共有リンク、PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを作れます。</p></details>
       <details><summary>動きが重いときは？</summary><p>描画が追いつかないときは、自動で描く細かさ（解像度）を少し下げてなめらかに動かします。円群の数や「ネオン」「残像」などのエフェクトを減らしても軽くなります。</p></details>

@@ -62,13 +62,47 @@ export function create(api) {
       v.currentTime = time;
     });
   }
+  /** Is the video HEVC (H.265)? iPhones record it by default ("High Efficiency"). */
+  async function isHevc(file) {
+    const look = async (a, b) => { const u = new Uint8Array(await file.slice(a, b).arrayBuffer()); for (let i = 0; i + 3 < u.length; i++) if (u[i] === 0x68 && (u[i + 1] === 0x76 || u[i + 1] === 0x65) && (u[i + 2] === 0x63 || u[i + 2] === 0x76) && (u[i + 3] === 0x31 || u[i + 3] === 0x43)) { const t = String.fromCharCode(u[i], u[i + 1], u[i + 2], u[i + 3]); if (t === 'hvc1' || t === 'hev1' || t === 'hvcC') return true; } return false; };
+    try { return (await look(0, 4 << 20)) || (file.size > 4 << 20 && await look(Math.max(0, file.size - (4 << 20)), file.size)); } catch (e) { return false; }
+  }
+  /** Open one blob in a hidden <video> and wait until a frame can be drawn. */
+  function openVideo(blob) {
+    const url = URL.createObjectURL(blob), v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.preload = 'auto';
+    return new Promise((res, rej) => {
+      let done = false;
+      const fail = (why) => { if (done) return; done = true; clearTimeout(tm); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); rej(new Error(why)); };
+      const ok = () => {
+        if (done || !v.videoWidth || v.readyState < 2) return;
+        done = true; clearTimeout(tm); v.pause(); res({ v, url });
+      };
+      v.addEventListener('loadeddata', ok); v.addEventListener('canplay', ok);
+      v.addEventListener('loadedmetadata', () => {
+        if (!v.videoWidth) { setTimeout(() => { if (!v.videoWidth) fail('size'); }, 1500); return; }
+        // iOS Safari does not decode a frame until the video is played once
+        const pr = v.play(); if (pr && pr.then) pr.then(() => { v.pause(); ok(); }).catch(() => {});
+        if (v.currentTime === 0) v.currentTime = 0.001;
+      });
+      v.addEventListener('seeked', ok);
+      v.addEventListener('error', () => fail('video'));
+      const tm = setTimeout(() => fail('timeout'), 20000);
+      v.src = url; v.load();
+    });
+  }
   async function fileSource(file) {
-    const url = URL.createObjectURL(file), v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('timeout')), 15000); });
-    if (!v.videoWidth) throw new Error('size');
+    const mov = /quicktime/i.test(file.type) || /\.(mov|qt)$/i.test(file.name);
+    let r = null, err = null;
+    // MOV (iPhone) is the same family as MP4: some browsers only play it when it is labelled MP4
+    const tries = mov ? [new Blob([file], { type: 'video/mp4' }), file] : [file, new Blob([file], { type: 'video/mp4' })];
+    for (const b of tries) { try { r = await openVideo(b); break; } catch (e) { err = e; } }
+    if (!r) { if (await isHevc(file)) throw new Error('hevc'); throw err || new Error('video'); }
+    const { v, url } = r;
     let dur = v.duration;
-    if (!isFinite(dur)) { v.currentTime = 1e6; await seek(v, 1e6); dur = isFinite(v.duration) ? v.duration : 10; }
+    if (!isFinite(dur)) { await seek(v, 1e6); dur = isFinite(v.duration) ? v.duration : 10; }
     return { w: v.videoWidth, h: v.videoHeight, dur, url, async draw(time, ctx, w, h) { await seek(v, Math.min(time, Math.max(0, dur - .05))); ctx.drawImage(v, 0, 0, w, h); } };
   }
 
@@ -242,7 +276,7 @@ export function create(api) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     actx(); // the file pick is a user gesture: unlock audio for later
     try { const src = await fileSource(f); if (source && source.url) URL.revokeObjectURL(source.url); await run(src); }
-    catch (err) { console.error(err); toast(T('vErr')); }
+    catch (err) { console.warn(err); toast(T(err && err.message === 'hevc' ? 'vErrHevc' : 'vErr')); }
   };
   $('b-vidSample').onclick = () => { const a = actx(); if (a) a.resume(); run(sampleSource()); };
   $('vCancel').onclick = () => { if (job) job.cancel = true; };

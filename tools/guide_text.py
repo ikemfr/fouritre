@@ -60,7 +60,7 @@ T['en'] = dict(
         ('Text', 'Trace the outline of text or emoji. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).'),
         ('Examples', 'Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.'),
         ('Video', 'Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.'),
-        ('3D', 'Load a 3D model (OBJ / STL / GLB) and draw it with Fourier series in x, y and z. Four sample shapes are included.'),
+        ('3D', 'Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Five samples are included, one of them a moving doll.'),
     ],
     img_tips_h='Tips for better image results',
     img_tips=[
@@ -86,7 +86,7 @@ T['en'] = dict(
         'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Four samples are included: donut, knot, vase and polyhedron.',
     ],
     m3d_tips=[
-        'Supported formats: OBJ, STL (binary / ASCII) and GLB. Compressed GLB (such as Draco) is not supported; export as OBJ or STL instead.',
+        'Supported formats: OBJ, STL (binary / ASCII), GLB, glTF, VRM, FBX and MMD models (PMX / PMD). You can choose a model together with its textures, .mtl or .bin files, or one ZIP that holds them all. Compressed GLB (such as Draco) is not supported; export it without compression.',
         'Rounded shapes look good as “Slices”, angular shapes as “Sharp edges” (Detailed view). You can also change the number of slices.',
         'Models are processed on your device and never uploaded.',
     ],
@@ -154,7 +154,7 @@ T['en'] = dict(
         ('Is FouriTre free?', 'Yes. There is nothing to sign up for or install; just open it in your browser.'),
         ('Are my drawings, images, videos or models uploaded to a server?', 'No. The Fourier transform, edge detection, video analysis, 3D processing and the Labs all run in your browser, and your files are never sent to a server.'),
         ('What changes when I add more circles?', 'The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 2000.'),
-        ('Which video and 3D formats can I use?', 'Any video your browser can play (for example MP4 or WebM). For 3D models: OBJ, STL and GLB (not Draco-compressed).'),
+        ('Which video and 3D formats can I use?', 'Any video your browser can play, including iPhone videos (MOV). For iPhone “High Efficiency” (HEVC) videos, use Safari or set Settings › Camera › Formats to “Most Compatible”. For 3D models: OBJ, STL, GLB, glTF, VRM, FBX, PMX and PMD (also in a ZIP; not Draco-compressed).'),
         ('Does it work on phones?', 'Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right.'),
         ('Can I save my animation?', 'From Export you can save PNG, transparent PNG and JPEG images, a WebM video, an animated GIF, and a JSON project you can edit again later.'),
     ],
@@ -211,7 +211,7 @@ T['ja'] = dict(
         ('文字', '文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。'),
         ('お手本', '星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。'),
         ('動画', '動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。サンプル動画つき。'),
-        ('3D', '3Dモデル（OBJ / STL / GLB）を読み込み、x・y・z の3方向のフーリエ級数で描きます。サンプル形状4種類つき。'),
+        ('3D', '3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動く人形を含むサンプル5種類つき。'),
     ],
     img_tips_h='画像をきれいに変換するコツ',
     img_tips=[
@@ -237,7 +237,7 @@ T['ja'] = dict(
         'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。ドーナツ・結び目・花びん・多面体の4つのサンプルがあります。',
     ],
     m3d_tips=[
-        '対応形式：OBJ、STL（バイナリ / ASCII）、GLB。Draco などで圧縮された GLB には対応していないので、OBJ か STL で書き出してください。',
+        '対応形式：OBJ、STL（バイナリ / ASCII）、GLB、glTF、VRM、FBX、MMD のモデル（PMX / PMD）。テクスチャーや .mtl・.bin と一緒に選んでも、まとめた ZIP を1つ選んでも読み込めます。Draco などで圧縮された GLB には対応していないので、圧縮なしで書き出してください。',
         '丸い形は「輪切り」、角ばった形は「とがった辺」がおすすめです（「くわしく」表示）。輪切りの枚数も変えられます。',
         'モデルはこの端末の中だけで処理され、アップロードされません。',
     ],
@@ -305,7 +305,7 @@ T['ja'] = dict(
         ('FouriTre は無料ですか？', 'はい、無料です。登録やインストールは不要で、ブラウザで開くだけで使えます。'),
         ('描いた絵や画像・動画・3Dモデルはサーバーに送られますか？', 'いいえ。フーリエ変換、輪郭の検出、動画の解析、3Dの処理、体験ラボはすべてブラウザの中で計算され、ファイルがサーバーに送られることはありません。'),
         ('円の数を増やすと何が変わりますか？', '円の数は使う周波数成分の数です。少ないと丸くぼやけた形に、増やすと角や細部まで元の線に近づきます。最大2000個まで使えます。'),
-        ('どんな動画や3Dファイルが使えますか？', '動画はブラウザで再生できる形式（MP4 や WebM など）が使えます。3Dモデルは OBJ・STL・GLB（Draco 圧縮なし）に対応しています。'),
+        ('どんな動画や3Dファイルが使えますか？', '動画はブラウザで再生できる形式（MP4・WebM・iPhone の MOV など）が使えます。iPhone の「高効率」（HEVC）で撮った動画が開けないときは、Safari で開くか、「設定 > カメラ > フォーマット」を「互換性優先」にしてください。3Dモデルは OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD（ZIP も可、Draco 圧縮なし）に対応しています。'),
         ('スマホでも使えますか？', 'はい。指でキャンバスに描けます。設定は右上のボタンからパネルを開いて変更します。'),
         ('作ったアニメーションは保存できますか？', '「書き出し」から PNG・透過 PNG・JPEG の画像、WebM 動画、GIF アニメ、あとで編集し直せる JSON の作品データを保存できます。'),
     ],
@@ -362,7 +362,7 @@ T['es'] = dict(
         ('Texto', 'Traza el contorno de un texto o emoji. Admite varias líneas y puedes cargar tu propia fuente (TTF / OTF / WOFF).'),
         ('Ejemplos', 'Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.'),
         ('Vídeo', 'Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.'),
-        ('3D', 'Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.'),
+        ('3D', 'Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye cinco ejemplos, uno de ellos un muñeco que se mueve.'),
     ],
     img_tips_h='Consejos para convertir mejor las imágenes',
     img_tips=[
@@ -388,7 +388,7 @@ T['es'] = dict(
         'Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay cuatro ejemplos: dona, nudo, jarrón y poliedro.',
     ],
     m3d_tips=[
-        'Formatos: OBJ, STL (binario / ASCII) y GLB. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos como OBJ o STL.',
+        'Formatos: OBJ, STL (binario / ASCII), GLB, glTF, VRM, FBX y modelos de MMD (PMX / PMD). Puedes elegir el modelo junto con sus texturas, .mtl o .bin, o un único ZIP que lo contenga todo. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos sin compresión.',
         'Las formas redondeadas quedan bien con “Cortes”, y las angulosas con “Aristas marcadas” (vista Detallado). También puedes cambiar el número de cortes.',
         'Los modelos se procesan en tu dispositivo y nunca se suben.',
     ],
@@ -456,7 +456,7 @@ T['es'] = dict(
         ('¿FouriTre es gratis?', 'Sí. No hace falta registrarse ni instalar nada: basta con abrirlo en el navegador.'),
         ('¿Se suben mis dibujos, imágenes, vídeos o modelos a un servidor?', 'No. La transformada de Fourier, la detección de bordes, el análisis de vídeo, el procesamiento 3D y los Laboratorios se ejecutan en tu navegador, y tus archivos nunca se envían a un servidor.'),
         ('¿Qué cambia al añadir más círculos?', 'El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 2000.'),
-        ('¿Qué formatos de vídeo y 3D puedo usar?', 'Cualquier vídeo que tu navegador pueda reproducir (por ejemplo MP4 o WebM). Para modelos 3D: OBJ, STL y GLB (sin compresión Draco).'),
+        ('¿Qué formatos de vídeo y 3D puedo usar?', 'Cualquier vídeo que tu navegador pueda reproducir, incluidos los del iPhone (MOV). Para vídeos HEVC («Alta eficiencia») usa Safari o pon Ajustes › Cámara › Formatos en «Más compatible». Para modelos 3D: OBJ, STL, GLB, glTF, VRM, FBX, PMX y PMD (también en ZIP; sin compresión Draco).'),
         ('¿Funciona en el móvil?', 'Sí. Dibuja en el lienzo con el dedo y abre el panel de ajustes con el botón de arriba a la derecha.'),
         ('¿Puedo guardar mi animación?', 'Desde Exportar puedes guardar imágenes PNG, PNG transparente y JPEG, un vídeo WebM, un GIF animado y un proyecto JSON que puedes volver a editar más tarde.'),
     ],
@@ -513,7 +513,7 @@ T['pt'] = dict(
         ('Texto', 'Traça o contorno de textos ou emojis. Aceita várias linhas, e você pode carregar sua própria fonte (TTF / OTF / WOFF).'),
         ('Exemplos', 'Estrela, coração, infinito, π, borboleta, onda quadrada, gato, espiral, DNA e o retrato de Fourier, a um toque.'),
         ('Vídeo', 'O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui um vídeo de exemplo.'),
-        ('3D', 'Carregue um modelo 3D (OBJ / STL / GLB) e desenhe-o com séries de Fourier em x, y e z. Inclui quatro formas de exemplo.'),
+        ('3D', 'Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui cinco exemplos, um deles um boneco que se move.'),
     ],
     img_tips_h='Dicas para converter melhor as imagens',
     img_tips=[
@@ -539,7 +539,7 @@ T['pt'] = dict(
         'Arraste para girar, use a roda ou faça pinça para dar zoom e clique duas vezes para voltar à vista inicial. Há quatro exemplos: rosquinha, nó, vaso e poliedro.',
     ],
     m3d_tips=[
-        'Formatos: OBJ, STL (binário / ASCII) e GLB. GLB comprimido (por exemplo, com Draco) não é suportado; exporte como OBJ ou STL.',
+        'Formatos: OBJ, STL (binário / ASCII), GLB, glTF, VRM, FBX e modelos do MMD (PMX / PMD). Você pode escolher o modelo junto com as texturas, .mtl ou .bin, ou um único ZIP com tudo. GLB comprimido (por exemplo, com Draco) não é suportado; exporte sem compressão.',
         'Formas arredondadas ficam bem com “Fatias”, e formas angulosas com “Arestas vivas” (modo Detalhado). Você também pode mudar o número de fatias.',
         'Os modelos são processados no seu dispositivo e nunca são enviados.',
     ],
@@ -607,7 +607,7 @@ T['pt'] = dict(
         ('O FouriTre é gratuito?', 'Sim. Não é preciso cadastro nem instalação: basta abrir no navegador.'),
         ('Meus desenhos, imagens, vídeos ou modelos são enviados para um servidor?', 'Não. A transformada de Fourier, a detecção de bordas, a análise de vídeo, o processamento 3D e os Laboratórios rodam no seu navegador, e seus arquivos nunca são enviados para um servidor.'),
         ('O que muda quando aumento o número de círculos?', 'O número de círculos é o número de componentes de frequência. Com poucos, a forma fica redonda e borrada; com mais, cantos e detalhes ficam iguais ao original. Dá para usar até 2000.'),
-        ('Quais formatos de vídeo e 3D posso usar?', 'Qualquer vídeo que o navegador consiga tocar (por exemplo MP4 ou WebM). Para modelos 3D: OBJ, STL e GLB (sem compressão Draco).'),
+        ('Quais formatos de vídeo e 3D posso usar?', 'Qualquer vídeo que o navegador consiga tocar, inclusive os do iPhone (MOV). Para vídeos HEVC (“Alta eficiência”), use o Safari ou ajuste Ajustes › Câmera › Formatos para “Mais compatível”. Para modelos 3D: OBJ, STL, GLB, glTF, VRM, FBX, PMX e PMD (também em ZIP; sem compressão Draco).'),
         ('Funciona no celular?', 'Sim. Desenhe na tela com o dedo e abra o painel de ajustes pelo botão no canto superior direito.'),
         ('Posso salvar minha animação?', 'Pelo menu Exportar você salva imagens PNG, PNG transparente e JPEG, um vídeo WebM, um GIF animado e um projeto JSON que pode ser editado de novo depois.'),
     ],
@@ -664,7 +664,7 @@ T['zh'] = dict(
         ('文字', '描出文字或表情符号的轮廓。支持多行，也可以载入自己的字体文件（TTF / OTF / WOFF）。'),
         ('示例', '一键调出星星、爱心、无穷、π、蝴蝶、方波、猫、螺旋、DNA 和傅里叶肖像。'),
         ('视频', '找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带示例视频。'),
-        ('3D', '载入 3D 模型（OBJ / STL / GLB），用 x、y、z 三个方向的傅里叶级数画出来。附带 4 个示例形状。'),
+        ('3D', '载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 5 个示例，其中一个是会动的人偶。'),
     ],
     img_tips_h='让图片转换效果更好的技巧',
     img_tips=[
@@ -690,7 +690,7 @@ T['zh'] = dict(
         '拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带甜甜圈、纽结、花瓶和多面体 4 个示例。',
     ],
     m3d_tips=[
-        '支持格式：OBJ、STL（二进制 / ASCII）和 GLB。不支持经 Draco 等压缩的 GLB，请导出为 OBJ 或 STL。',
+        '支持格式：OBJ、STL（二进制 / ASCII）、GLB、glTF、VRM、FBX 以及 MMD 模型（PMX / PMD）。可以把模型和贴图、.mtl、.bin 一起选择，也可以选择打包好的一个 ZIP。不支持经 Draco 等压缩的 GLB，请以不压缩方式导出。',
         '圆润的形状适合“切片”，棱角分明的形状适合“锐利的边”（“详细”显示）。切片数量也可以调整。',
         '模型只在你的设备上处理，不会被上传。',
     ],
@@ -758,7 +758,7 @@ T['zh'] = dict(
         ('FouriTre 是免费的吗？', '是的，完全免费。无需注册或安装，用浏览器打开即可使用。'),
         ('我的画、图片、视频或模型会上传到服务器吗？', '不会。傅里叶变换、边缘检测、视频分析、3D 处理和体验实验室都在你的浏览器中完成，文件不会被发送到服务器。'),
         ('增加圆的数量会有什么变化？', '圆的数量就是使用的频率分量个数。圆少时形状又圆又模糊；圆越多，棱角和细节越接近原样。最多可以使用 2000 个。'),
-        ('可以使用哪些视频和 3D 格式？', '视频可以使用浏览器能播放的格式（例如 MP4 或 WebM）。3D 模型支持 OBJ、STL 和 GLB（不支持 Draco 压缩）。'),
+        ('可以使用哪些视频和 3D 格式？', '视频可以使用浏览器能播放的格式，包括 iPhone 拍摄的 MOV。iPhone“高效”（HEVC）视频打不开时，请用 Safari 打开，或在“设置 > 相机 > 格式”中选择“兼容性最佳”。3D 模型支持 OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD（也可用 ZIP，不支持 Draco 压缩）。'),
         ('手机上能用吗？', '可以。用手指在画布上画即可，设置可以通过右上角的按钮打开面板进行修改。'),
         ('可以保存做好的动画吗？', '在“导出”中可以保存 PNG、透明 PNG、JPEG 图片，WebM 视频，GIF 动画，以及之后可以再次编辑的 JSON 作品数据。'),
     ],
@@ -972,3 +972,14 @@ _upd2('zh',
       '圆的数量就是使用的频率分量个数。圆少时形状又圆又模糊；圆越多，棱角和细节越接近原样。最多可以使用 5000 个。',
       '在“保存与分享”中可以生成分享链接、PNG、透明 PNG、JPEG 图片、WebM 视频、GIF 动画，以及之后可以继续编辑的 JSON 作品数据。',
       ('运行卡顿怎么办？', '当绘制跟不上时，FouriTre 会自动稍微降低绘制分辨率，让动画保持流畅。减少圆组数量或关闭“霓虹”“残影”等效果也会更轻快。'))
+
+
+def _upd3(code, m3d_bones):
+    T[code]['m3d_tips'].append(m3d_bones)
+
+
+_upd3('ja', '<b>ボーンで動かす</b>：ボーン入りのモデル（PMX・PMD・VRM・glTF・FBX）を読み込むと「動き」が出て、手をふる・歩く・おどるなどを選べます。MMD のモーション（VMD）や、モデルに入っているアニメーションも再生できます。線は体の表面にくっついたまま動くので、動いても形がくずれません。')
+_upd3('en', '<b>Move it with bones</b>: load a model with bones (PMX, PMD, VRM, glTF, FBX) and a “Motion” menu appears with wave, walk, dance and more. MMD motions (VMD) and animations stored in the model play too. The lines stay attached to the body surface, so the shape holds together while it moves.')
+_upd3('es', '<b>Muévelo con huesos</b>: al cargar un modelo con huesos (PMX, PMD, VRM, glTF, FBX) aparece «Movimiento» con saludar, caminar, bailar y más. También se reproducen movimientos de MMD (VMD) y las animaciones del modelo. Las líneas siguen pegadas a la superficie del cuerpo, así que la forma no se deshace al moverse.')
+_upd3('pt', '<b>Mova com ossos</b>: ao carregar um modelo com ossos (PMX, PMD, VRM, glTF, FBX) aparece “Movimento” com acenar, andar, dançar e outros. Movimentos do MMD (VMD) e animações do próprio modelo também tocam. As linhas ficam presas à superfície do corpo, então a forma não se desfaz ao se mover.')
+_upd3('zh', '<b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。')

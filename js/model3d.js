@@ -3,6 +3,7 @@
 // Each frequency k is an ellipse in space: A_k cos(kt) + B_k sin(kt).
 import { TAU, fft } from './fourier.js';
 import { laplaceFit3 } from './laplace.js';
+import { readModel, parseVMD, poseVerts, motionDur, dollModel, MOTIONS } from './meshio.js';
 
 export function create(api) {
   const { S, T, toast } = api;
@@ -30,81 +31,32 @@ export function create(api) {
     }
     return normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
   }
+  /** Indexed mesh (possibly rigged): merge equal positions, remember which original vertex each one is. */
+  function weldIdx(model) {
+    const src = model.V, map = new Map(), V = [], orig = [], remap = new Int32Array(src.length / 3), fz = model.flipZ ? -1 : 1;
+    for (let i = 0; i < src.length / 3; i++) {
+      const x = src[3 * i], y = src[3 * i + 1], z = src[3 * i + 2] * fz;
+      const k = Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5);
+      let j = map.get(k);
+      if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(x, y, z); orig.push(i); }
+      remap[i] = j;
+    }
+    const F = [];
+    for (let i = 0; i + 2 < model.F.length; i += 3) {
+      const a = remap[model.F[i]], b = remap[model.F[i + 1]], c = remap[model.F[i + 2]];
+      if (a !== b && b !== c && a !== c) F.push(a, b, c);
+    }
+    const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
+    m.orig = Int32Array.from(orig); m.model = model.rig ? model : null; m.fz = fz;
+    return m;
+  }
   function normalize(m) {
     const V = m.V; let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], V[i + a]); hi[a] = Math.max(hi[a], V[i + a]); }
     const c = lo.map((v, a) => (v + hi[a]) / 2), s = 2 / Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 1e-9);
     for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) V[i + a] = (V[i + a] - c[a]) * s;
+    m.xf = { c, s };
     return m;
-  }
-  function parseOBJ(text) {
-    const v = [], idx = [];
-    for (const line of text.split('\n')) {
-      const p = line.trim().split(/\s+/);
-      if (p[0] === 'v') v.push(+p[1], +p[2], +p[3]);
-      else if (p[0] === 'f') {
-        const n = v.length / 3, ids = p.slice(1).map(s => { const k = parseInt(s, 10); return k < 0 ? n + k : k - 1; });
-        for (let i = 1; i + 1 < ids.length; i++) idx.push(ids[0], ids[i], ids[i + 1]);
-      }
-    }
-    const pos = [];
-    for (const i of idx) pos.push(v[3 * i], v[3 * i + 1], v[3 * i + 2]);
-    return pos;
-  }
-  function parseSTL(buf) {
-    const dv = new DataView(buf), n = buf.byteLength >= 84 ? dv.getUint32(80, true) : 0, pos = [];
-    if (n && 84 + n * 50 === buf.byteLength) {
-      for (let i = 0; i < n; i++) { const o = 84 + i * 50 + 12; for (let k = 0; k < 9; k++) pos.push(dv.getFloat32(o + k * 4, true)); }
-    } else {
-      const txt = new TextDecoder().decode(buf), re = /vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g;
-      let m; while ((m = re.exec(txt))) pos.push(+m[1], +m[2], +m[3]);
-    }
-    // STL files are usually Z-up: turn into Y-up
-    for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; pos[i + 1] = pos[i + 2]; pos[i + 2] = -y; }
-    return pos;
-  }
-  function parseGLB(buf) {
-    const dv = new DataView(buf);
-    if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('glb');
-    let off = 12, json = null, bin = null;
-    while (off < buf.byteLength) {
-      const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
-      if (type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off + 8, len)));
-      else if (type === 0x004E4942) bin = new Uint8Array(buf, off + 8, len);
-      off += 8 + len;
-    }
-    const req = (json.extensionsRequired || []).concat(json.extensionsUsed || []);
-    if (req.some(e => /draco|meshopt/i.test(e))) throw new Error('draco');
-    const acc = (i, comps) => {
-      const a = json.accessors[i], bv = json.bufferViews[a.bufferView || 0], base = (bv.byteOffset || 0) + (a.byteOffset || 0);
-      const csz = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }[a.componentType], stride = bv.byteStride || csz * comps, out = [];
-      const d = new DataView(bin.buffer, bin.byteOffset);
-      for (let k = 0; k < a.count; k++) for (let c = 0; c < comps; c++) {
-        const o = base + k * stride + c * csz;
-        out.push(a.componentType === 5126 ? d.getFloat32(o, true) : a.componentType === 5125 ? d.getUint32(o, true) : a.componentType === 5123 ? d.getUint16(o, true) : d.getUint8(o));
-      }
-      return out;
-    };
-    const mul = (a, b) => { const o = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
-    const local = (n) => {
-      if (n.matrix) return n.matrix;
-      const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0];
-      return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0, 2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0, 2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1];
-    };
-    const pos = [];
-    const visit = (ni, m) => {
-      const n = json.nodes[ni], mm = mul(m, local(n));
-      if (n.mesh != null) for (const pr of json.meshes[n.mesh].primitives) {
-        if (pr.mode != null && pr.mode !== 4) continue;
-        const p = acc(pr.attributes.POSITION, 3), ix = pr.indices != null ? acc(pr.indices, 1) : Array.from({ length: p.length / 3 }, (_, i) => i);
-        for (const i of ix) { const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2]; pos.push(mm[0] * x + mm[4] * y + mm[8] * z + mm[12], mm[1] * x + mm[5] * y + mm[9] * z + mm[13], mm[2] * x + mm[6] * y + mm[10] * z + mm[14]); }
-      }
-      for (const c of n.children || []) visit(c, mm);
-    };
-    const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-    const sc = json.scenes ? json.scenes[json.scene || 0] : { nodes: json.nodes.map((_, i) => i) };
-    for (const ni of sc.nodes) visit(ni, I4);
-    return pos;
   }
   function gridMesh(nu, nv, f, closeU = true, closeV = true) {
     const pos = [];
@@ -146,7 +98,7 @@ export function create(api) {
       const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
       const cross = (a, b) => {
         const key = ekey(a, b);
-        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); pt.set(key, [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t)); }
+        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0]; pt.set(key, q); }
         return key;
       };
       for (let f = 0; f < F.length; f += 3) {
@@ -198,7 +150,7 @@ export function create(api) {
       const [i, j] = k.split(',').map(Number);
       for (const [x, y] of [[i, j], [j, i]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
     }
-    const used = new Set(), polys = [], P3 = (i) => [V[3 * i], V[3 * i + 1], V[3 * i + 2]];
+    const used = new Set(), polys = [], P3 = (i) => { const q = [V[3 * i], V[3 * i + 1], V[3 * i + 2]]; q.k = [i, i, i, 0, 0]; return q; };
     const ek = (a, b) => a < b ? a + ',' + b : b + ',' + a;
     for (const s of adj.keys()) for (const t0 of adj.get(s)) {
       if (used.has(ek(s, t0))) continue;
@@ -289,7 +241,7 @@ export function create(api) {
     }
     if (!(cum[nt] > 0)) return [];
     let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    const pts = new Float64Array(n * 3);
+    const pts = new Float64Array(n * 3), anc = new Array(n);
     for (let i = 0; i < n; i++) {
       // stratified pick along the area so the points spread evenly
       const r = (i + rnd()) / n * cum[nt]; let lo = 0, hi = nt;
@@ -297,6 +249,7 @@ export function create(api) {
       let p = rnd(), q = rnd(); if (p + q > 1) { p = 1 - p; q = 1 - q; }
       const a = 3 * F[3 * lo], b = 3 * F[3 * lo + 1], c = 3 * F[3 * lo + 2];
       for (let k = 0; k < 3; k++) pts[3 * i + k] = V[a + k] + (V[b + k] - V[a + k]) * p + (V[c + k] - V[a + k]) * q;
+      anc[i] = [a / 3, b / 3, c / 3, p, q];
     }
     // nearest-neighbour walk on a coarse grid
     const G = Math.max(4, Math.round(Math.cbrt(n / 3))), cell = (x) => Math.max(0, Math.min(G - 1, Math.floor((x + 1.0001) / 2.0002 * G)));
@@ -309,7 +262,7 @@ export function create(api) {
     const typ = Math.sqrt(cum[nt] / n) * 3.5;
     while (left) {
       used[cur] = 1; left--;
-      const P0 = [pts[3 * cur], pts[3 * cur + 1], pts[3 * cur + 2]]; line.push(P0);
+      const P0 = [pts[3 * cur], pts[3 * cur + 1], pts[3 * cur + 2]]; P0.k = anc[cur]; line.push(P0);
       if (!left) break;
       let best = -1, bd = Infinity;
       for (let r = 0; r < G && best < 0; r++) {
@@ -343,38 +296,125 @@ export function create(api) {
       else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[P.method] ?? 1);
     }
     if (!order.length) { toast(T('m3Err')); return; }
-    const parts = chunks(order, P.groups), tot = order.reduce((a, l) => a + l.length, 0);
-    groups = parts.filter(g => g.length).map((g, gi) => {
-      const len = g.reduce((a, l) => a + l.length, 0);
-      let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2;
-      const curve = resample3(g, M);
-      return { curve, fr: fourier3(curve), rec: null, recN: -1, lp: null, color: gi ? api.PAL[gi % api.PAL.length] : null };
-    });
+    const parts = chunks(order, P.groups).filter(g => g.length), tot = order.reduce((a, l) => a + l.length, 0);
+    const Ms = parts.map(g => { const len = g.reduce((a, l) => a + l.length, 0); let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2; return M; });
+    groups = parts.map((g, gi) => makeGroup(g, Ms[gi], gi));
     fr = groups[0].fr; tm = 0; done = false; loaded = true;
     // sample mesh vertices for the faint model view
     const nv = m.V.length / 3, step = Math.max(1, Math.floor(nv / 3000));
     mesh.dots = []; for (let i = 0; i < nv; i += step) mesh.dots.push([m.V[3 * i], m.V[3 * i + 1], m.V[3 * i + 2]]);
+    anim.parts = parts; anim.Ms = Ms;
+    startAnim();
   }
+  const makeGroup = (g, M, gi) => { const curve = resample3(g, M); return { curve, fr: fourier3(curve), rec: null, recN: -1, lp: null, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
+
+  // ---------- motion: the lines are tied to the surface (anchors), so they move with the bones
+  const FPS = 15;
+  const anim = { parts: null, Ms: null, frames: [], t: 0, job: null, motion: null, vmd: null };
+  const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
+  function startAnim() {
+    if (anim.job) anim.job.cancel = true;
+    anim.frames = []; anim.t = 0;
+    syncMotionUI();
+    if (!mesh || !mesh.model || anim.motion == null) return;
+    const my = anim.job = { cancel: false };
+    bake(my).catch(e => { console.error(e); toast(T('m3Err')); });
+  }
+  async function bake(my) {
+    const model = mesh.model, motion = anim.motion === 'vmd' ? anim.vmd : anim.motion;
+    if (motion == null) return;
+    const dur = Math.max(.5, Math.min(30, motionDur(model, motion))), nF = Math.max(2, Math.min(450, Math.round(dur * FPS)));
+    // vertices the lines need (welded id -> original vertex)
+    const need = new Set();
+    for (const g of anim.parts) for (const l of g) for (const q of l) { const k = q.k; need.add(k[0]); need.add(k[1]); need.add(k[2]); }
+    const wids = [...need], oids = wids.map(w => mesh.orig[w]);
+    const raw = new Float32Array(model.V.length), W = new Float64Array(mesh.V.length), { c, s } = mesh.xf, fz = mesh.fz;
+    const out = [];
+    for (let f = 0; f < nF; f++) {
+      if (my.cancel) return;
+      poseVerts(model, motion, f / FPS, oids, raw);
+      for (let i = 0; i < wids.length; i++) {
+        const w = wids[i], o = oids[i];
+        W[3 * w] = (raw[3 * o] - c[0]) * s; W[3 * w + 1] = (raw[3 * o + 1] - c[1]) * s; W[3 * w + 2] = (raw[3 * o + 2] * fz - c[2]) * s;
+      }
+      const place = (q) => { const [a, b, e, u, v] = q.k; return [0, 1, 2].map(x => W[3 * a + x] + (W[3 * b + x] - W[3 * a + x]) * u + (W[3 * e + x] - W[3 * a + x]) * v); };
+      out.push(anim.parts.map((g, gi) => makeGroup(g.map(l => l.map(place)), anim.Ms[gi], gi)));
+      if (f % 3 === 2) {
+        anim.prog = Math.round((f + 1) / nF * 100);
+        await new Promise(r => setTimeout(r, 0));
+        if (my.cancel) return;
+        if (f === 2) { anim.frames = out; } // start playing early
+      }
+    }
+    if (my.cancel) return;
+    anim.frames = out; anim.job = null;
+    toast(T('m3Moving'), true);
+  }
+  function syncMotionUI() {
+    const box = $('m3mot'), sel = $('s-3mot');
+    const rig = !!(mesh && mesh.model);
+    box.hidden = !rig;
+    if (!rig) return;
+    const opts = [['', T('motNone')], ...MOTIONS.map(k => [k, T('mot_' + k)])];
+    if (anim.vmd) opts.push(['vmd', T('motVmd') + (anim.vmdName ? ': ' + anim.vmdName : '')]);
+    (mesh.model.anims || []).forEach((a, i) => opts.push(['a' + i, a.name]));
+    const cur = anim.motion == null ? '' : anim.motion === 'vmd' ? 'vmd' : typeof anim.motion === 'number' ? 'a' + anim.motion : anim.motion;
+    sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t.replace(/[<>&"]/g, '')}</option>`).join('');
+    sel.value = cur;
+    $('b-vmd').hidden = !(mesh.model.rig && mesh.model.rig.bones);
+  }
+  function setMotion(v) {
+    anim.motion = v === '' ? null : v === 'vmd' ? 'vmd' : v[0] === 'a' && /^a\d+$/.test(v) ? +v.slice(1) : v;
+    startAnim();
+  }
+
   function loadSample(name) {
     lastName = name;
     if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'y'; $('s-3m').value = 'y'; }
-    srcFile = null;
+    srcFile = null; anim.vmd = null;
+    if (name === 'doll') { anim.motion = 'wave'; srcFile = weldIdx(dollModel()); build(srcFile); return; }
+    anim.motion = null;
     build(weld(SAMPLES[name]()));
   }
   let srcFile = null;
-  async function loadFile(f) {
+  async function loadFiles(files) {
     try {
-      const buf = await f.arrayBuffer(), ext = f.name.toLowerCase().split('.').pop();
-      const pos = ext === 'obj' ? parseOBJ(new TextDecoder().decode(buf)) : ext === 'stl' ? parseSTL(buf) : ext === 'glb' ? parseGLB(buf) : null;
-      if (!pos || pos.length < 9) throw new Error('empty');
-      srcFile = weld(pos); build(srcFile);
+      toast(T('m3Loading'));
+      const { model, motion, motionName } = await readModel(files);
+      anim.vmd = null; anim.vmdName = '';
+      if (model.pos) {
+        if (model.pos.length < 9) throw new Error('empty');
+        anim.motion = null; srcFile = weld(model.pos);
+      } else {
+        if (model.F.length < 3) throw new Error('empty');
+        srcFile = weldIdx(model);
+        if (motion) { anim.vmd = motion; anim.vmdName = (files.find(f => /\.vmd$/i.test(f.name)) || {}).name || motionName || ''; anim.motion = 'vmd'; }
+        else if (model.anims && model.anims.length) anim.motion = 0;
+        else anim.motion = null;
+      }
+      build(srcFile);
+      toast(model.rig ? T('m3Rigged') : T('m3Loaded'), true);
       api.closeSheet();
-    } catch (e) { console.error(e); toast(e.message === 'draco' ? T('m3Draco') : T('m3Err')); }
+    } catch (e) {
+      console.warn(e);
+      const k = { draco: 'm3Draco', unsupported: 'm3Unsup', vmdonly: 'm3VmdOnly', zip: 'm3Zip', gltfbuf: 'm3Missing' }[e.message] || 'm3Err';
+      toast(T(k));
+    }
+  }
+  async function loadVMD(f) {
+    try {
+      if (!mesh || !mesh.model) return;
+      anim.vmd = parseVMD(await f.arrayBuffer()); anim.vmdName = f.name; anim.motion = 'vmd';
+      startAnim();
+    } catch (e) { console.error(e); toast(T('m3VmdErr')); }
   }
 
   // ---------- UI
   $('b-mdl').onclick = () => $('f-mdl').click();
-  $('f-mdl').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadFile(f); };
+  $('f-mdl').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) loadFiles(fs); };
+  $('b-vmd').onclick = () => $('f-vmd').click();
+  $('f-vmd').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVMD(f); };
+  $('s-3mot').onchange = (e) => setMotion(e.target.value);
   document.querySelectorAll('#m3s [data-s]').forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
   $('s-3m').onchange = (e) => { P.method = e.target.value; if (srcFile) build(srcFile); else if (mesh) build(mesh); };
   $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
@@ -401,8 +441,15 @@ export function create(api) {
     api.drawBg(ctx, W, H, opts);
     if (!fr) return;
     if (P.rot && !drag && !pinch && S.playing) yaw += .35 * fdt;
+    const moving = animOn();
+    if (moving) {
+      if (S.playing) anim.t += fdt;
+      const nF = anim.frames.length, full = anim.job ? Infinity : nF;
+      const i = Math.floor(anim.t * FPS) % (full === Infinity ? Math.max(1, nF) : full);
+      groups = anim.frames[Math.min(i, nF - 1)]; fr = groups[0].fr;
+    }
     if (S.playing) {
-      if (api.revealing) { done = false; tm = (tm + TAU * fdt / S.dur) % TAU; }
+      if (api.revealing || moving) { done = false; tm = (tm + TAU * fdt / S.dur) % TAU; }
       else if (!done) { tm += TAU * fdt / S.dur; if (tm >= TAU) { tm = TAU; done = true; pause = 1; } }
       else if (S.fx.loop) { pause -= fdt; if (pause <= 0) { done = false; tm = 0; } }
     }
@@ -456,7 +503,7 @@ export function create(api) {
     else { if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; } rec = g.rec; }
     const col = g.color || S.col.tr;
     // curve, bucketed by depth for a 3D feel
-    const kEnd = done || api.revealing ? M : Math.floor(tm / TAU * M), B = 8, paths = Array.from({ length: B }, () => new Path2D());
+    const kEnd = done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M), B = 8, paths = Array.from({ length: B }, () => new Path2D());
     const Q = new Float32Array((kEnd + 1) * 3);
     for (let m = 0; m <= kEnd; m++) { const q = pr(rec[0][m % M], rec[1][m % M], rec[2][m % M]); Q[3 * m] = q[0]; Q[3 * m + 1] = q[1]; Q[3 * m + 2] = q[2]; }
     for (let m = 0; m < kEnd; m++) {
@@ -507,11 +554,11 @@ export function create(api) {
     activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },
-    restart() { tm = 0; done = false; },
+    restart() { tm = 0; done = false; anim.t = 0; },
     canReveal() { return !!groups.length; },
     revealStart() { tm = 0; done = false; },
     revealEnd() { done = true; pause = 1; },
-    seconds() { return S.dur + 1.5; },
+    seconds() { return animOn() ? Math.min(30, Math.max(S.dur, anim.frames.length / FPS)) : S.dur + 1.5; },
     down(e, p) {
       api.cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, p);
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; drag = null; }
@@ -529,7 +576,8 @@ export function create(api) {
     status() {
       if (!fr) return '';
       const lap = S.basis === 'laplace', n = lap ? Math.min(api.effN(), lapK()) : Math.min(api.effN(), fr.terms.length);
-      return `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${groups.length} ${T('stGroups')} · ${n} ${T(lap ? 'stSpirals' : 'stEll')}${lap && lapLeft ? ' · ' + T('stLapCalc', { n: lapLeft }) : ''}`;
+      const bk = anim.job ? ' · ' + T('m3Baking', { p: anim.prog || 0 }) : '';
+      return `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${groups.length} ${T('stGroups')} · ${n} ${T(lap ? 'stSpirals' : 'stEll')}${lap && lapLeft ? ' · ' + T('stLapCalc', { n: lapLeft }) : ''}${bk}`;
     },
   };
 }

@@ -125,7 +125,7 @@
           "name": "可以使用哪些视频和 3D 格式？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "视频可以使用浏览器能播放的格式（例如 MP4 或 WebM）。3D 模型支持 OBJ、STL 和 GLB（不支持 Draco 压缩）。"
+            "text": "视频可以使用浏览器能播放的格式，包括 iPhone 拍摄的 MOV。iPhone“高效”（HEVC）视频打不开时，请用 Safari 打开，或在“设置 > 相机 > 格式”中选择“兼容性最佳”。3D 模型支持 OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD（也可用 ZIP，不支持 Draco 压缩）。"
           }
         },
         {
@@ -234,7 +234,7 @@
         <div class="card"><h3>文字</h3><p>描出文字和<b>表情符号</b>（😀🐱🌸 等）的轮廓，表情符号还会保留眼睛、嘴巴等内部线条。除了系统字体，还可以选择圆体、手写、像素、毛笔等<b>免费字体（Google Fonts）</b>，也可以载入自己的字体（TTF / OTF / WOFF）。修改文字、字体或大小会立即重新绘制。</p></div>
         <div class="card"><h3>示例</h3><p>一键调出星星、爱心、无穷、π、蝴蝶、方波、猫、螺旋、DNA 和傅里叶肖像。</p></div>
         <div class="card"><h3>视频</h3><p>找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带示例视频。</p></div>
-        <div class="card"><h3>3D</h3><p>载入 3D 模型（OBJ / STL / GLB），用 x、y、z 三个方向的傅里叶级数画出来。附带 4 个示例形状。</p></div>
+        <div class="card"><h3>3D</h3><p>载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 5 个示例，其中一个是会动的人偶。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="把文字“Fourier ♥”转换成轮廓。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>把文字“Fourier ♥”转换成轮廓。</figcaption></figure></div>
       <h3>让图片转换效果更好的技巧</h3>
@@ -268,10 +268,11 @@
       <p>拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带甜甜圈、纽结、花瓶和多面体 4 个示例。</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="用三维傅里叶级数画出的纽结。圆变成了空间中的椭圆。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>用三维傅里叶级数画出的纽结。圆变成了空间中的椭圆。</figcaption></figure>
       <ul>
-        <li>支持格式：OBJ、STL（二进制 / ASCII）和 GLB。不支持经 Draco 等压缩的 GLB，请导出为 OBJ 或 STL。</li>
+        <li>支持格式：OBJ、STL（二进制 / ASCII）、GLB、glTF、VRM、FBX 以及 MMD 模型（PMX / PMD）。可以把模型和贴图、.mtl、.bin 一起选择，也可以选择打包好的一个 ZIP。不支持经 Draco 等压缩的 GLB，请以不压缩方式导出。</li>
         <li>圆润的形状适合“切片”，有棱角的形状适合“尖锐边”。可以选择切片方向（上下、左右、前后），或在三个方向上切的“网格”。增加圆组数量后，每个部分会用各自的一串椭圆来画。</li>
         <li>模型只在你的设备上处理，不会被上传。</li>
         <li>“铺满表面的线”会在模型整个表面均匀撒点，再按远近连成一条线，因此能画出表面本身而不只是切片（“切片数量”控制线的密度）。3D 也可以使用拉普拉斯（会伸缩的椭圆）。</li>
+        <li><b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。</li>
       </ul>
     </section>
 
@@ -391,7 +392,7 @@
       <details><summary>我的画、图片、视频或模型会上传到服务器吗？</summary><p>不会。傅里叶变换、边缘检测、视频分析、3D 处理和体验实验室都在你的浏览器中完成，文件不会被发送到服务器。</p></details>
       <details><summary>增加圆的数量会有什么变化？</summary><p>圆的数量就是使用的频率分量个数。圆少时形状又圆又模糊；圆越多，棱角和细节越接近原样。最多可以使用 5000 个。</p></details>
       <details><summary>拉普拉斯画法和傅里叶画法有什么不同？</summary><p>傅里叶只用大小不变的圆。拉普拉斯中每个圆可以一边旋转一边变大或变小，因此用同样数量的圆就能更接近原来的形状。</p></details>
-      <details><summary>可以使用哪些视频和 3D 格式？</summary><p>视频可以使用浏览器能播放的格式（例如 MP4 或 WebM）。3D 模型支持 OBJ、STL 和 GLB（不支持 Draco 压缩）。</p></details>
+      <details><summary>可以使用哪些视频和 3D 格式？</summary><p>视频可以使用浏览器能播放的格式，包括 iPhone 拍摄的 MOV。iPhone“高效”（HEVC）视频打不开时，请用 Safari 打开，或在“设置 > 相机 > 格式”中选择“兼容性最佳”。3D 模型支持 OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD（也可用 ZIP，不支持 Draco 压缩）。</p></details>
       <details><summary>手机上能用吗？</summary><p>可以。用手指在画布上画即可，设置可以通过右上角的按钮打开面板进行修改。</p></details>
       <details><summary>可以保存做好的动画吗？</summary><p>在“保存与分享”中可以生成分享链接、PNG、透明 PNG、JPEG 图片、WebM 视频、GIF 动画，以及之后可以继续编辑的 JSON 作品数据。</p></details>
       <details><summary>运行卡顿怎么办？</summary><p>当绘制跟不上时，FouriTre 会自动稍微降低绘制分辨率，让动画保持流畅。减少圆组数量或关闭“霓虹”“残影”等效果也会更轻快。</p></details>

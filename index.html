@@ -52,7 +52,7 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
   "image": "https://fouritre.vercel.app/assets/og.jpg",
   "screenshot": "https://fouritre.vercel.app/assets/screenshot-app-ja.jpg",
-  "featureList": ["手描きの線をエピサイクルで再現", "画像の輪郭抽出", "テキスト・絵文字の輪郭変換", "動画をフレームごとにフーリエで描画", "3Dモデル（OBJ / STL / GLB）を3次元のフーリエ級数で描画", "JPEG・MP3の圧縮体験", "STFT・ウェーブレット・ラプラス変換の可視化", "PNG・JPEG・WebM・GIFの書き出し"],
+  "featureList": ["手描きの線をエピサイクルで再現", "画像の輪郭抽出", "テキスト・絵文字の輪郭変換", "動画をフレームごとにフーリエで描画", "3Dモデル（OBJ・GLB・VRM・FBX・PMX など）を3次元のフーリエ級数で描画、ボーンで動かせる", "JPEG・MP3の圧縮体験", "STFT・ウェーブレット・ラプラス変換の可視化", "PNG・JPEG・WebM・GIFの書き出し"],
   "subjectOf": { "@type": "TechArticle", "url": "https://fouritre.vercel.app/guide/", "name": "FouriTre 使い方ガイド" }
 }
 </script>
@@ -256,7 +256,7 @@
             <button class="btn pri" id="b-vid" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="chooseVid"></span></button>
             <button class="btn" id="b-vidSample" type="button"><span data-i="sampleVid"></span></button>
           </div>
-          <input type="file" id="f-vid" accept="video/*" hidden>
+          <input type="file" id="f-vid" accept="video/*,.mov,.mp4,.m4v,.webm,.3gp" hidden>
           <div class="prog" id="vProg" hidden><div class="bar"><i id="vProgBar"></i></div><span id="vProgTxt"></span><button class="btn sm" id="vCancel" type="button"><span data-i="cancel"></span></button></div>
           <div class="fld"><div class="fh"><label for="r-vgrp" data-i="lGroups"></label><output id="o-vgrp"></output></div><input type="range" id="r-vgrp" min="1" max="64" value="6" aria-describedby="h-vgrp"><small id="h-vgrp" data-i="hVgrp"></small></div>
           <div class="fld"><div class="fh"><span class="lb" id="l-vbg" data-i="lVbg"></span></div>
@@ -277,13 +277,17 @@
         <div class="pane" id="p-3d" role="tabpanel" aria-labelledby="tab-3d" hidden>
           <p class="hint" data-i="h3d"></p>
           <button class="btn pri wide" id="b-mdl" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="choose3d"></span></button>
-          <input type="file" id="f-mdl" accept=".obj,.stl,.glb,model/obj,model/stl,model/gltf-binary" hidden>
+          <input type="file" id="f-mdl" multiple hidden>
           <div class="tpl t3" id="m3s">
             <button type="button" data-s="torus"><span data-i="s3Torus"></span></button>
             <button type="button" data-s="knot"><span data-i="s3Knot"></span></button>
             <button type="button" data-s="vase"><span data-i="s3Vase"></span></button>
             <button type="button" data-s="ico"><span data-i="s3Ico"></span></button>
+            <button type="button" data-s="doll"><span data-i="s3Doll"></span></button>
           </div>
+          <div class="fld" id="m3mot" hidden><div class="fh"><label for="s-3mot" data-i="l3motion"></label></div>
+            <div class="row"><select id="s-3mot"></select><button class="btn" id="b-vmd" type="button"><span data-i="loadMotion"></span></button></div>
+            <input type="file" id="f-vmd" hidden><small data-i="h3motion"></small></div>
           <div class="fld"><div class="fh"><label for="s-3m" data-i="l3method"></label></div><select id="s-3m"><option value="y" data-i="m3sliceY"></option><option value="x" data-i="m3sliceX"></option><option value="z" data-i="m3sliceZ"></option><option value="grid" data-i="m3grid"></option><option value="edge" data-i="m3edge"></option><option value="surf" data-i="m3surf"></option></select><small data-i="h3method"></small></div>
           <div class="fld"><div class="fh"><label for="r-3grp" data-i="lGroups"></label><output id="o-3grp"></output></div><input type="range" id="r-3grp" min="1" max="32" value="4" aria-describedby="h-3grp"><small id="h-3grp" data-i="h3grp"></small></div>
           <div class="fld adv"><div class="fh"><label for="r-3sl" data-i="l3slices"></label><output id="o-3sl"></output></div><input type="range" id="r-3sl" min="4" max="60" value="22"></div>

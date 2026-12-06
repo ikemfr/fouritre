@@ -125,7 +125,7 @@
           "name": "¿Qué formatos de vídeo y 3D puedo usar?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Cualquier vídeo que tu navegador pueda reproducir (por ejemplo MP4 o WebM). Para modelos 3D: OBJ, STL y GLB (sin compresión Draco)."
+            "text": "Cualquier vídeo que tu navegador pueda reproducir, incluidos los del iPhone (MOV). Para vídeos HEVC («Alta eficiencia») usa Safari o pon Ajustes › Cámara › Formatos en «Más compatible». Para modelos 3D: OBJ, STL, GLB, glTF, VRM, FBX, PMX y PMD (también en ZIP; sin compresión Draco)."
           }
         },
         {
@@ -234,7 +234,7 @@
         <div class="card"><h3>Texto</h3><p>Traza el contorno de texto y <b>emojis</b> (😀🐱🌸…); los emojis conservan líneas interiores como ojos y boca. Además de las fuentes del sistema puedes elegir <b>fuentes gratuitas (Google Fonts)</b> —redondeadas, manuscritas, de píxeles, de pincel…— o cargar la tuya (TTF / OTF / WOFF). Al cambiar el texto, la fuente o el tamaño se redibuja al instante.</p></div>
         <div class="card"><h3>Ejemplos</h3><p>Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.</p></div>
         <div class="card"><h3>Vídeo</h3><p>Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye un vídeo de ejemplo.</p></div>
-        <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ / STL / GLB) y dibújalo con series de Fourier en x, y y z. Incluye cuatro formas de ejemplo.</p></div>
+        <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye cinco ejemplos, uno de ellos un muñeco que se mueve.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El texto “Fourier ♥” convertido en contornos."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>El texto “Fourier ♥” convertido en contornos.</figcaption></figure></div>
       <h3>Consejos para convertir mejor las imágenes</h3>
@@ -268,10 +268,11 @@
       <p>Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay cuatro ejemplos: dona, nudo, jarrón y poliedro.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Un nudo dibujado con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>Un nudo dibujado con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.</figcaption></figure>
       <ul>
-        <li>Formatos: OBJ, STL (binario / ASCII) y GLB. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos como OBJ o STL.</li>
+        <li>Formatos: OBJ, STL (binario / ASCII), GLB, glTF, VRM, FBX y modelos de MMD (PMX / PMD). Puedes elegir el modelo junto con sus texturas, .mtl o .bin, o un único ZIP que lo contenga todo. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos sin compresión.</li>
         <li>Las formas redondeadas quedan bien con «Cortes» y las angulosas con «Aristas». Puedes elegir la dirección de los cortes (arriba–abajo, izquierda–derecha, delante–detrás) o una «Retícula» en las tres direcciones. Más grupos dibujan cada parte con su propia cadena de elipses.</li>
         <li>Los modelos se procesan en tu dispositivo y nunca se suben.</li>
         <li>«Línea que cubre la superficie» reparte puntos por toda la superficie y los une por cercanía en una sola línea, así se ve la superficie y no solo cortes («Cortes» ajusta la densidad). En 3D también puedes usar Laplace (elipses que crecen o se encogen).</li>
+        <li><b>Muévelo con huesos</b>: al cargar un modelo con huesos (PMX, PMD, VRM, glTF, FBX) aparece «Movimiento» con saludar, caminar, bailar y más. También se reproducen movimientos de MMD (VMD) y las animaciones del modelo. Las líneas siguen pegadas a la superficie del cuerpo, así que la forma no se deshace al moverse.</li>
       </ul>
     </section>
 
@@ -391,7 +392,7 @@
       <details><summary>¿Se suben mis dibujos, imágenes, vídeos o modelos a un servidor?</summary><p>No. La transformada de Fourier, la detección de bordes, el análisis de vídeo, el procesamiento 3D y los Laboratorios se ejecutan en tu navegador, y tus archivos nunca se envían a un servidor.</p></details>
       <details><summary>¿Qué cambia al añadir más círculos?</summary><p>El número de círculos es el número de componentes de frecuencia. Con pocos, la forma es redonda y borrosa; con más, las esquinas y los detalles se parecen al original. Puedes usar hasta 5000.</p></details>
       <details><summary>¿En qué se diferencia dibujar con Laplace y con Fourier?</summary><p>Fourier usa solo círculos de tamaño fijo. Con Laplace cada círculo puede crecer o encogerse al girar, así que con el mismo número de círculos se acerca más a la forma original.</p></details>
-      <details><summary>¿Qué formatos de vídeo y 3D puedo usar?</summary><p>Cualquier vídeo que tu navegador pueda reproducir (por ejemplo MP4 o WebM). Para modelos 3D: OBJ, STL y GLB (sin compresión Draco).</p></details>
+      <details><summary>¿Qué formatos de vídeo y 3D puedo usar?</summary><p>Cualquier vídeo que tu navegador pueda reproducir, incluidos los del iPhone (MOV). Para vídeos HEVC («Alta eficiencia») usa Safari o pon Ajustes › Cámara › Formatos en «Más compatible». Para modelos 3D: OBJ, STL, GLB, glTF, VRM, FBX, PMX y PMD (también en ZIP; sin compresión Draco).</p></details>
       <details><summary>¿Funciona en el móvil?</summary><p>Sí. Dibuja en el lienzo con el dedo y abre el panel de ajustes con el botón de arriba a la derecha.</p></details>
       <details><summary>¿Puedo guardar mi animación?</summary><p>«Guardar y compartir» crea un enlace, imágenes PNG, PNG transparente o JPEG, vídeo WebM, animación GIF y datos del proyecto en JSON para editarlos después.</p></details>
       <details><summary>¿Y si va lento?</summary><p>Cuando el dibujo no da abasto, FouriTre baja un poco la resolución automáticamente para que el movimiento siga fluido. Usar menos grupos de círculos o quitar efectos como Neón o Estela también ayuda.</p></details>

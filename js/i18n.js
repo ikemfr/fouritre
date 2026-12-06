@@ -215,8 +215,8 @@ add({
   vErr: ['この動画は読み込めませんでした（形式に未対応の可能性があります）', 'Could not read this video (the format may be unsupported)', 'No se pudo leer el vídeo (puede que el formato no sea compatible)', 'Não foi possível ler o vídeo (o formato pode não ser suportado)', '无法读取此视频（可能是格式不支持）'],
   stFrames: ['コマ', 'frames', 'fotogramas', 'quadros', '帧'],
   // 3D
-  h3d: ['3Dモデルを輪切りにしてできた線を、x・y・z の3方向のフーリエ級数で描きます。円は3D空間の楕円になります。', 'A 3D model is sliced into a line, then drawn with Fourier series in x, y and z. The circles become ellipses in 3D space.', 'El modelo 3D se corta en una línea y se dibuja con series de Fourier en x, y, z. Los círculos se vuelven elipses en 3D.', 'O modelo 3D é fatiado em uma linha e desenhado com séries de Fourier em x, y e z. Os círculos viram elipses em 3D.', '把 3D 模型切片成一条线，再用 x、y、z 三个方向的傅里叶级数描绘。圆会变成 3D 空间中的椭圆。'],
-  choose3d: ['3Dモデルを選ぶ（OBJ・STL・GLB）', 'Choose a 3D model (OBJ, STL, GLB)', 'Elegir modelo 3D (OBJ, STL, GLB)', 'Escolher modelo 3D (OBJ, STL, GLB)', '选择 3D 模型（OBJ、STL、GLB）'],
+  h3d: ['3Dモデルを輪切りにしてできた線を、x・y・z の3方向のフーリエ級数で描きます。円は3D空間の楕円になります。OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMDに対応。テクスチャー付きのファイルやZIPもそのまま選べます。', 'A 3D model is sliced into a line, then drawn with Fourier series in x, y and z. The circles become ellipses in 3D space. Supports OBJ, STL, GLB, glTF, VRM, FBX, PMX and PMD. Files with textures, or a ZIP, can be chosen as they are.', 'El modelo 3D se corta en una línea y se dibuja con series de Fourier en x, y, z. Los círculos se vuelven elipses en 3D. Admite OBJ, STL, GLB, glTF, VRM, FBX, PMX y PMD. Puedes elegir archivos con texturas o un ZIP tal cual.', 'O modelo 3D é fatiado em uma linha e desenhado com séries de Fourier em x, y e z. Os círculos viram elipses em 3D. Suporta OBJ, STL, GLB, glTF, VRM, FBX, PMX e PMD. Arquivos com texturas ou um ZIP podem ser escolhidos como estão.', '把 3D 模型切片成一条线，再用 x、y、z 三个方向的傅里叶级数描绘。圆会变成 3D 空间中的椭圆。支持 OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD。带贴图的文件或 ZIP 也可以直接选择。'],
+  choose3d: ['3Dモデルを選ぶ', 'Choose a 3D model', 'Elegir modelo 3D', 'Escolher modelo 3D', '选择 3D 模型'],
   s3Torus: ['ドーナツ', 'Donut', 'Dona', 'Rosquinha', '甜甜圈'],
   s3Knot: ['結び目', 'Knot', 'Nudo', 'Nó', '纽结'],
   s3Vase: ['花びん', 'Vase', 'Jarrón', 'Vaso', '花瓶'],
@@ -230,7 +230,7 @@ add({
   showMesh: ['元のモデルを表示', 'Show model', 'Mostrar modelo', 'Mostrar modelo', '显示原模型'],
   h3drag: ['ドラッグで回転、ホイール・ピンチで拡大縮小、ダブルクリックで元に戻ります。', 'Drag to rotate, wheel or pinch to zoom, double-click to reset.', 'Arrastra para girar, rueda o pellizco para zoom, doble clic para restablecer.', 'Arraste para girar, roda ou pinça para zoom, clique duplo para redefinir.', '拖动旋转，滚轮或双指缩放，双击复位。'],
   m3Err: ['このモデルは読み込めませんでした', 'Could not read this model', 'No se pudo leer el modelo', 'Não foi possível ler o modelo', '无法读取此模型'],
-  m3Draco: ['圧縮されたGLB（Draco等）には未対応です。OBJかSTLで書き出してください', 'Compressed GLB (e.g. Draco) is not supported. Please export as OBJ or STL', 'GLB comprimido (p. ej. Draco) no es compatible. Exporta como OBJ o STL', 'GLB comprimido (ex.: Draco) não é suportado. Exporte como OBJ ou STL', '不支持压缩的 GLB（如 Draco）。请导出为 OBJ 或 STL'],
+  m3Draco: ['圧縮されたGLB（Draco等）には未対応です。圧縮なしで書き出してください', 'Compressed GLB (e.g. Draco) is not supported. Please export without compression', 'GLB comprimido (p. ej. Draco) no es compatible. Exporta sin compresión', 'GLB comprimido (ex.: Draco) não é suportado. Exporte sem compressão', '不支持压缩的 GLB（如 Draco）。请以不压缩方式导出'],
   stTris: ['三角形', 'triangles', 'triángulos', 'triângulos', '个三角形'],
   stEll: ['個の楕円', 'ellipses', 'elipses', 'elipses', '个椭圆'],
 });
@@ -335,4 +335,31 @@ add({
   shCopyFail: ['コピーできませんでした。欄から手動でコピーしてください', 'Couldn\'t copy. Please copy it from the box', 'No se pudo copiar. Cópialo del cuadro', 'Não foi possível copiar. Copie da caixa', '无法复制，请从输入框手动复制'],
   shSaved: ['この端末では直接共有できないため保存しました', 'Saved (direct sharing isn\'t available here)', 'Guardado (aquí no se puede compartir directamente)', 'Salvo (compartilhar direto não está disponível aqui)', '此设备无法直接分享，已保存文件'],
   shOpened: ['共有された絵を開きました', 'Opened the shared drawing', 'Se abrió el dibujo compartido', 'O desenho compartilhado foi aberto', '已打开分享的图画'],
+});
+
+add({
+  s3Doll: ['人形（動く）', 'Doll (moves)', 'Muñeco (se mueve)', 'Boneco (se move)', '人偶（会动）'],
+  l3motion: ['動き', 'Motion', 'Movimiento', 'Movimento', '动作'],
+  motNone: ['止める', 'Still', 'Quieto', 'Parado', '静止'],
+  mot_wave: ['手をふる', 'Wave', 'Saludar', 'Acenar', '挥手'],
+  mot_sway: ['ゆれる', 'Sway', 'Balancearse', 'Balançar', '摇摆'],
+  mot_walk: ['歩く', 'Walk', 'Caminar', 'Andar', '走路'],
+  mot_nod: ['うなずく', 'Nod', 'Asentir', 'Acenar com a cabeça', '点头'],
+  mot_dance: ['おどる', 'Dance', 'Bailar', 'Dançar', '跳舞'],
+  motVmd: ['モーション', 'Motion file', 'Archivo de movimiento', 'Arquivo de movimento', '动作文件'],
+  loadMotion: ['VMDを読む', 'Load VMD', 'Cargar VMD', 'Carregar VMD', '读取 VMD'],
+  h3motion: ['ボーン入りのモデル（PMX・PMD・VRM・glTF・FBX）は動かせます。MMDのモーション（VMD）も使えます。', 'Models with bones (PMX, PMD, VRM, glTF, FBX) can move. MMD motions (VMD) work too.', 'Los modelos con huesos (PMX, PMD, VRM, glTF, FBX) pueden moverse. También sirven los movimientos de MMD (VMD).', 'Modelos com ossos (PMX, PMD, VRM, glTF, FBX) podem se mover. Movimentos do MMD (VMD) também funcionam.', '带骨骼的模型（PMX、PMD、VRM、glTF、FBX）可以动。也支持 MMD 动作（VMD）。'],
+  m3Loading: ['モデルを読み込んでいます…', 'Loading the model…', 'Cargando el modelo…', 'Carregando o modelo…', '正在读取模型…'],
+  m3Loaded: ['モデルを読み込みました', 'Model loaded', 'Modelo cargado', 'Modelo carregado', '已读取模型'],
+  m3Rigged: ['ボーン付きモデルを読み込みました。「動き」から動かせます', 'Model with bones loaded. Pick a motion to move it', 'Modelo con huesos cargado. Elige un movimiento', 'Modelo com ossos carregado. Escolha um movimento', '已读取带骨骼的模型。可在“动作”中让它动起来'],
+  m3Moving: ['動きの準備ができました', 'Motion ready', 'Movimiento listo', 'Movimento pronto', '动作已准备好'],
+  m3Baking: ['動きを計算中 {p}%', 'Preparing motion {p}%', 'Preparando movimiento {p}%', 'Preparando movimento {p}%', '正在计算动作 {p}%'],
+  m3Unsup: ['この形式には未対応です。OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD（ZIPも可）で選んでください', 'This format isn\'t supported. Use OBJ, STL, GLB, glTF, VRM, FBX, PMX or PMD (ZIP is fine)', 'Formato no compatible. Usa OBJ, STL, GLB, glTF, VRM, FBX, PMX o PMD (ZIP también)', 'Formato não suportado. Use OBJ, STL, GLB, glTF, VRM, FBX, PMX ou PMD (ZIP também)', '不支持此格式。请使用 OBJ、STL、GLB、glTF、VRM、FBX、PMX 或 PMD（也可用 ZIP）'],
+  m3VmdOnly: ['モーション（VMD）だけでは表示できません。先にモデル（PMX・PMD）を読み込んでください', 'A motion (VMD) alone can\'t be shown. Load a model (PMX, PMD) first', 'Un movimiento (VMD) solo no se puede mostrar. Carga antes un modelo (PMX, PMD)', 'Um movimento (VMD) sozinho não pode ser exibido. Carregue antes um modelo (PMX, PMD)', '仅有动作（VMD）无法显示。请先读取模型（PMX、PMD）'],
+  m3Zip: ['ZIPの中にモデルが見つかりませんでした', 'No model found in the ZIP', 'No se encontró ningún modelo en el ZIP', 'Nenhum modelo encontrado no ZIP', 'ZIP 中未找到模型'],
+  m3Missing: ['データファイル（.bin）が足りません。モデルと一緒に選ぶか、ZIPにまとめてください', 'The data file (.bin) is missing. Select it together with the model, or put them in a ZIP', 'Falta el archivo de datos (.bin). Selecciónalo junto con el modelo o ponlos en un ZIP', 'Falta o arquivo de dados (.bin). Selecione-o junto com o modelo ou coloque-os em um ZIP', '缺少数据文件（.bin）。请与模型一起选择，或打包成 ZIP'],
+  m3VmdErr: ['このモーションは読み込めませんでした', 'Could not read this motion', 'No se pudo leer el movimiento', 'Não foi possível ler o movimento', '无法读取此动作'],
+});
+add({
+  vErrHevc: ['この動画はHEVC（iPhoneの「高効率」）形式で、このブラウザでは開けません。Safariで開くか、iPhoneの「設定 > カメラ > フォーマット」を「互換性優先」にして撮影してください', 'This video is HEVC (iPhone "High Efficiency") and this browser can\'t open it. Try Safari, or set iPhone Settings > Camera > Formats to "Most Compatible"', 'Este vídeo es HEVC («Alta eficiencia» del iPhone) y este navegador no puede abrirlo. Prueba Safari o pon Ajustes > Cámara > Formatos en «Más compatible»', 'Este vídeo é HEVC ("Alta eficiência" do iPhone) e este navegador não consegue abri-lo. Tente o Safari ou ajuste Ajustes > Câmera > Formatos para "Mais compatível"', '此视频为 HEVC（iPhone“高效”）格式，此浏览器无法打开。请用 Safari 打开，或在 iPhone“设置 > 相机 > 格式”中选择“兼容性最佳”'],
 });
