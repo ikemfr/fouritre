@@ -921,6 +921,11 @@ function exportAs(fmt, then) {
   $('dlgExport').close();
   if (fmt === 'json') return saveProject(name);
   if (fmt === 'png' || fmt === 'jpeg') { snapshot(b => { download(b, name + (fmt === 'png' ? '.png' : '.jpg')); toast(T('saved'), true); }, fmt === 'png' ? 'image/png' : 'image/jpeg'); return; }
+  if (fmt === 'svg' || fmt === 'obj') {
+    const sc = scenes[S.scene], txt = sc && (fmt === 'svg' ? sc.exportSvg && sc.exportSvg() : sc.exportObj && sc.exportObj());
+    if (!txt) { toast(T('noRec')); return; }
+    download(new Blob([txt], { type: fmt === 'svg' ? 'image/svg+xml' : 'text/plain' }), name + '.' + fmt); toast(T('saved'), true); return;
+  }
   if (fmt === 'png-t') {
     const tc = document.createElement('canvas'); tc.width = cv.width; tc.height = cv.height;
     const t = tc.getContext('2d'); t.setTransform(dp, 0, 0, dp, 0, 0);
@@ -1163,7 +1168,12 @@ if (store.get('fouritre-panel') === 'off') document.body.classList.add('nopanel'
 matchMedia('(max-width: 880px)').addEventListener('change', syncPanel);
 syncPanel();
 $('b-splane').onclick = () => { S.splane = !S.splane; $('b-splane').setAttribute('aria-pressed', String(S.splane)); $('b-splane').classList.toggle('on', S.splane); };
-$('b-export').onclick = () => { $('dlgExport').showModal(); prepShare(); };
+$('b-export').onclick = () => {
+  const sc = scenes[S.scene];
+  $('dlgExport').querySelectorAll('[data-exp="svg"]').forEach(b => { b.hidden = !(sc && sc.exportSvg); });
+  $('dlgExport').querySelectorAll('[data-exp="obj"]').forEach(b => { b.hidden = !(sc && sc.exportObj); });
+  $('dlgExport').showModal(); prepShare();
+};
 // ---- share
 let shareUrl = location.origin + location.pathname;
 async function makeLink() {

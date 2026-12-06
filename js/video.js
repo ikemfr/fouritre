@@ -495,8 +495,25 @@ export function create(api) {
     }
   }
 
+  function exportSvg() {
+    if (!frames.length) return null;
+    const W = api.W, H = api.H, i = Math.min(frames.length - 1, Math.floor(lastT * fps)), s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2, N = api.effN(), f = x => Math.round(x * 10) / 10, out = [];
+    frames[i].forEach((g, gi) => {
+      const M = g.sp.M, n = Math.min(N, M); if (g.recN !== n || !g.rec) { g.rec = rebuild(g.sp, n); g.recN = n; }
+      const r = g.rec, X = ox + g.mx * s, Y = oy + g.my * s, bins = new Map(), base = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
+      for (let m = 0; m < M; m++) {
+        if (g.jump[m]) continue;
+        const k = ((m + 1) % M) * 2, key = P.vcol && g.bins ? binCss(g.bins[m]) : base;
+        let d = bins.get(key); if (!d) bins.set(key, d = []);
+        d.push(`M${f(X + r[2 * m] * s)} ${f(Y + r[2 * m + 1] * s)}L${f(X + r[k] * s)} ${f(Y + r[k + 1] * s)}`);
+      }
+      for (const [c, d] of bins) out.push(`<path d="${d.join('')}" stroke="${c}"/>`);
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${Math.max(1, S.lw * .8)}" stroke-linecap="round">${out.join('')}</g></svg>`;
+  }
+
   return {
-    draw,
+    draw, exportSvg,
     activate() { setupBar(); api.heroVisible(false); const a = actx(); if (a && a.state === 'suspended') a.resume().catch(() => {}); if (!everLoaded && !job) run(sampleSource()); },
     deactivate() { $('vbar').hidden = true; if (au) au.pause(); },
     setN() { pending.clear(); gen++; },

@@ -621,9 +621,54 @@ export function create(api) {
     }
   }
 
+  // ---------- export: the drawn curve as vector art (SVG, current view) or as 3D lines (OBJ)
+  function recOfGroup(g) {
+    const lap = useLap(g), fr = g.fr, n = lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), fr.terms.length);
+    if (lap) return lapRec(g, n);
+    if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; }
+    return g.rec;
+  }
+  function exportSvg() {
+    if (!groups.length) return null;
+    const W = api.W, H = api.H, pr = proj(W, H), f = x => Math.round(x * 10) / 10, out = [];
+    for (const g of groups) {
+      const rec = recOfGroup(g), M = g.fr.M, curve = g.curve, bins = new Map();
+      const CC = curve.C && !S.fx.rain ? curve.C : null, base = g.color || S.col.tr;
+      let prev = pr(rec[0][0], rec[1][0], rec[2][0]);
+      for (let m = 0; m < M; m++) {
+        const q = pr(rec[0][(m + 1) % M], rec[1][(m + 1) % M], rec[2][(m + 1) % M]);
+        if (!curve.jump[m]) {
+          const key = CC ? `rgb(${(CC[3 * m] >> 4) * 16 + 8},${(CC[3 * m + 1] >> 4) * 16 + 8},${(CC[3 * m + 2] >> 4) * 16 + 8})` : base;
+          let d = bins.get(key); if (!d) bins.set(key, d = []);
+          d.push(`M${f(prev[0])} ${f(prev[1])}L${f(q[0])} ${f(q[1])}`);
+        }
+        prev = q;
+      }
+      for (const [c, d] of bins) out.push(`<path d="${d.join('')}" stroke="${c}"/>`);
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${Math.max(1, S.lw * .85)}" stroke-linecap="round">${out.join('')}</g></svg>`;
+  }
+  function exportObj() {
+    if (!groups.length) return null;
+    const L = ['# FouriTre: curve drawn by 3D Fourier series (polylines)'];
+    let base = 0;
+    groups.forEach((g, gi) => {
+      const rec = recOfGroup(g), M = g.fr.M, jump = g.curve.jump, v = [], ls = [];
+      for (let m = 0; m < M; m++) v.push(`v ${rec[0][m].toFixed(5)} ${rec[1][m].toFixed(5)} ${rec[2][m].toFixed(5)}`);
+      L.push(`o group${gi + 1}`, ...v);
+      let run = [];
+      for (let m = 0; m < M; m++) {
+        run.push(base + m + 1);
+        if (jump[m] || m === M - 1) { if (run.length > 1) ls.push('l ' + run.join(' ')); run = []; }
+      }
+      L.push(...ls); base += M;
+    });
+    return L.join('\n') + '\n';
+  }
+
   // ---------- pointer: orbit and pinch
   return {
-    draw,
+    draw, exportSvg, exportObj,
     activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },

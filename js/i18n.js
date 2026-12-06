@@ -181,6 +181,8 @@ add({
   expJpg: ['JPEG', 'JPEG', 'JPEG', 'JPEG', 'JPEG'],
   expWebm: ['動画（WebM）', 'Video (WebM)', 'Vídeo (WebM)', 'Vídeo (WebM)', '视频（WebM）'],
   expGif: ['GIFアニメ', 'Animated GIF', 'GIF animado', 'GIF animado', 'GIF 动画'],
+  expSvg: ['ベクター画像（SVG・今のコマ）', 'Vector image (SVG, current frame)', 'Imagen vectorial (SVG, fotograma actual)', 'Imagem vetorial (SVG, quadro atual)', '矢量图（SVG·当前帧）'],
+  expObj: ['3Dの線（OBJ）', '3D lines (OBJ)', 'Líneas 3D (OBJ)', 'Linhas 3D (OBJ)', '3D 线条（OBJ）'],
   expProj: ['作品データ（JSON）', 'Project data (JSON)', 'Datos del proyecto (JSON)', 'Dados do projeto (JSON)', '作品数据（JSON）'],
   expNote: ['アニメーションは最初から描き直して録画します。', 'Animations are recorded from the start.', 'Las animaciones se graban desde el principio.', 'As animações são gravadas desde o início.', '动画会从头重新绘制并录制。'],
   recording: ['録画中', 'Recording', 'Grabando', 'Gravando', '录制中'],
