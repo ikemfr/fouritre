@@ -341,6 +341,7 @@ add({
   s3Doll: ['人形（動く）', 'Doll (moves)', 'Muñeco (se mueve)', 'Boneco (se move)', '人偶（会动）'],
   l3motion: ['動き', 'Motion', 'Movimiento', 'Movimento', '动作'],
   motNone: ['止める', 'Still', 'Quieto', 'Parado', '静止'],
+  mot_idle: ['立ちポーズ（ゆらゆら）', 'Standing (gentle)', 'De pie (suave)', 'Em pé (suave)', '站姿（轻轻摇）'],
   mot_wave: ['手をふる', 'Wave', 'Saludar', 'Acenar', '挥手'],
   mot_sway: ['ゆれる', 'Sway', 'Balancearse', 'Balançar', '摇摆'],
   mot_walk: ['歩く', 'Walk', 'Caminar', 'Andar', '走路'],
@@ -362,4 +363,8 @@ add({
 });
 add({
   vErrHevc: ['この動画はHEVC（iPhoneの「高効率」）形式で、このブラウザでは開けません。Safariで開くか、iPhoneの「設定 > カメラ > フォーマット」を「互換性優先」にして撮影してください', 'This video is HEVC (iPhone "High Efficiency") and this browser can\'t open it. Try Safari, or set iPhone Settings > Camera > Formats to "Most Compatible"', 'Este vídeo es HEVC («Alta eficiencia» del iPhone) y este navegador no puede abrirlo. Prueba Safari o pon Ajustes > Cámara > Formatos en «Más compatible»', 'Este vídeo é HEVC ("Alta eficiência" do iPhone) e este navegador não consegue abri-lo. Tente o Safari ou ajuste Ajustes > Câmera > Formatos para "Mais compatível"', '此视频为 HEVC（iPhone“高效”）格式，此浏览器无法打开。请用 Safari 打开，或在 iPhone“设置 > 相机 > 格式”中选择“兼容性最佳”'],
+});
+add({
+  lCshow: ['はっきり見せる円の数', 'Circles shown clearly', 'Círculos visibles', 'Círculos visíveis', '清晰显示的圆数'],
+  hCshow: ['大きい円から順に太く描きます。残りの小さな円は細い線にまとめます。', 'The biggest circles are drawn boldly; the many tiny ones are folded into a thin line.', 'Se dibujan con fuerza los círculos más grandes; los muy pequeños se pliegan en una línea fina.', 'Os maiores círculos são desenhados em destaque; os minúsculos viram uma linha fina.', '从大到小依次加粗绘制，其余很小的圆合并成一条细线。'],
 });

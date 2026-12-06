@@ -983,3 +983,20 @@ _upd3('en', '<b>Move it with bones</b>: load a model with bones (PMX, PMD, VRM, 
 _upd3('es', '<b>Muévelo con huesos</b>: al cargar un modelo con huesos (PMX, PMD, VRM, glTF, FBX) aparece «Movimiento» con saludar, caminar, bailar y más. También se reproducen movimientos de MMD (VMD) y las animaciones del modelo. Las líneas siguen pegadas a la superficie del cuerpo, así que la forma no se deshace al moverse.')
 _upd3('pt', '<b>Mova com ossos</b>: ao carregar um modelo com ossos (PMX, PMD, VRM, glTF, FBX) aparece “Movimento” com acenar, andar, dançar e outros. Movimentos do MMD (VMD) e animações do próprio modelo também tocam. As linhas ficam presas à superfície do corpo, então a forma não se desfaz ao se mover.')
 _upd3('zh', '<b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。')
+
+
+def _upd4(code, shown_t, shown_d, m3d_col):
+    T[code]['settings'].append((shown_t, shown_d))
+    T[code]['m3d_tips'].append(m3d_col)
+
+
+_upd4('ja', 'はっきり見せる円の数', '大きい円から順に太く描き、残りの小さな円は細い線にまとめて、円がどうつながっているか見やすくします（「くわしく」）。',
+      '<b>モデルの色で描く</b>：テクスチャーのあるモデル（VRM・glTF など）は、髪・服・肌の色のまま線を描きます。ボーン入りのモデルは、読み込むと自然に立つポーズでゆらゆら動き、「動き」から手をふる・おどるなども選べます。')
+_upd4('en', 'Circles shown clearly', 'The biggest circles are drawn boldly and the many tiny ones are folded into one thin line, so you can see how the circles connect (Detailed mode).',
+      '<b>Drawn in the model’s colours</b>: models with textures (VRM, glTF…) are drawn in their own hair, clothes and skin colours. A model with bones starts in a relaxed standing pose with a gentle sway; pick wave, dance and more from “Motion”.')
+_upd4('es', 'Círculos visibles', 'Los círculos más grandes se dibujan con fuerza y los muy pequeños se pliegan en una línea fina, para ver cómo se encadenan (modo Detallado).',
+      '<b>Con los colores del modelo</b>: los modelos con texturas (VRM, glTF…) se dibujan con el color de su pelo, ropa y piel. Un modelo con huesos empieza de pie, relajado y con un suave balanceo; elige saludar, bailar y más en «Movimiento».')
+_upd4('pt', 'Círculos visíveis', 'Os maiores círculos são desenhados em destaque e os minúsculos viram uma linha fina, para ver como os círculos se encadeiam (modo Detalhado).',
+      '<b>Com as cores do modelo</b>: modelos com texturas (VRM, glTF…) são desenhados com a cor do cabelo, da roupa e da pele. Um modelo com ossos começa em pé, relaxado e com um balanço suave; escolha acenar, dançar e outros em “Movimento”.')
+_upd4('zh', '清晰显示的圆数', '从大到小依次加粗绘制，其余很小的圆合并成一条细线，更容易看清圆是如何连接的（“详细”模式）。',
+      '<b>使用模型自身的颜色</b>：带贴图的模型（VRM、glTF 等）会按头发、衣服和肌肤的颜色绘制。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。')

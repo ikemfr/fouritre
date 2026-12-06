@@ -28,7 +28,7 @@ const store = {
 const S = {
   ui: store.get('fouritre-ui') === 'pro' ? 'pro' : 'simple',
   mode: 'draw', scene: '2d', playing: true,
-  N: 400, dur: 5, lw: 2, wt: 6, sm: 3,
+  N: 400, dur: 5, lw: 2, wt: 6, sm: 3, cshow: 16,
   img: { thr: 60, k: 100, mono: false },
   txt: { sz: 160, grp: 'char' },
   basis: 'fourier',
@@ -313,17 +313,25 @@ function rebuildFz() {
   for (const l of layers) for (const c of l) if (c.done && !reveal) drawDone(fzx, c);
   fzDirty = false;
 }
+/**
+ * The chain of rotating circles. Only the first few (largest) circles are drawn boldly, so the idea reads at a glance:
+ * big circle -> smaller circle on its rim -> ... -> pen. The many tiny circles after them are folded into one thin tail.
+ */
+function chainStyle(i, K) { const k = K > 1 ? i / (K - 1) : 0; return { k, cw: 1.5 - .7 * k, aw: 2.8 - 1.8 * k, ca: .6 - .3 * k, aa: .95 - .35 * k, dr: 2.8 - 1.4 * k }; }
+const NB = 3, bOf = (i, K) => Math.min(NB - 1, Math.floor((K > 1 ? i / K : 0) * NB)), bStyle = (b, K) => chainStyle(Math.round((b + .5) / NB * (K - 1)), K);
+function lighten(c, t) { return [c[0] + (255 - c[0]) * t, c[1] + (255 - c[1]) * t, c[2] + (255 - c[2]) * t]; }
 function drawEpi(ctx, c, t, n) {
   const sp = c.sp, X = c.ox + c.dx, Y = c.oy + c.dy;
   const lap = useLap(c), L = c.lp;
   n = lap ? Math.min(n, L.K) : Math.min(n, sp.M);
-  const nDraw = S.fx.circles ? Math.min(n, layersCount > 12 ? 80 : 500) : 0;
-  const cc = rgb(S.col.ci), ca = cc[3], B = 4;
-  const circ = [], arms = [], trail = S.fx.trail ? new Path2D() : null;
-  for (let b = 0; b < B; b++) { circ.push(new Path2D()); arms.push(new Path2D()); }
+  const K = S.fx.circles ? Math.max(1, Math.min(n, Math.round(S.cshow * (layersCount > 12 ? .25 : layersCount > 4 ? .6 : 1)))) : 0;
+  const cc = rgb(S.col.ci), ca = cc[3], arm = lighten(cc, .4);
+  const trail = S.fx.trail ? new Path2D() : null;
   let x = X, y = Y;
   if (lap) { x += L.mx; y += L.my; }
   const u = t / TAU; // Laplace terms: c·e^{s u}, s = σ + iω per drawing
+  const jx = [], jy = [], jr = [];
+  const tail = K < n ? new Path2D() : null; let sx = 0, sy = 0;
   for (let i = 0; i < n; i++) {
     let nx, ny, rad;
     if (lap) {
@@ -333,21 +341,31 @@ function drawEpi(ctx, c, t, n) {
       const a = sp.F[i] * t, co = Math.cos(a), si = Math.sin(a);
       nx = x + sp.R[i] * co - sp.I[i] * si; ny = y + sp.R[i] * si + sp.I[i] * co; rad = sp.A[i];
     }
-    if (i < nDraw && rad > .5) {
-      const b = Math.min(B - 1, Math.floor(i / nDraw * B));
-      circ[b].moveTo(x + rad, y); circ[b].arc(x, y, rad, 0, TAU);
-      arms[b].moveTo(x, y); arms[b].lineTo(nx, ny);
-      if (trail && i < 40) { trail.moveTo(x, y); trail.lineTo(nx, ny); }
-    }
+    if (i < K) { jx.push(x); jy.push(y); jr.push(rad); if (trail && i < 40) { trail.moveTo(x, y); trail.lineTo(nx, ny); } }
+    else if (tail) { if (i === K) { tail.moveTo(x, y); sx = x; sy = y; } tail.lineTo(nx, ny); }
     x = nx; y = ny;
   }
-  if (nDraw) {
-    ctx.lineWidth = .7;
-    for (let b = 0; b < B; b++) {
-      const k = 1 - b / B;
-      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${(.05 + .16 * k) * ca})`; ctx.stroke(circ[b]);
-      ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${(.2 + .45 * k) * ca})`; ctx.stroke(arms[b]);
+  if (K) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // circles / arms / joints, batched into a few paths by size rank (big ones first)
+    const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
+    for (let i = 0; i < K; i++) {
+      const bb = bOf(i, K), ex = i + 1 < K ? jx[i + 1] : K < n ? sx : x, ey = i + 1 < K ? jy[i + 1] : K < n ? sy : y;
+      if (jr[i] >= 1.6) { cp[bb].moveTo(jx[i] + jr[i], jy[i]); cp[bb].arc(jx[i], jy[i], jr[i], 0, TAU); }
+      ap[bb].moveTo(jx[i], jy[i]); ap[bb].lineTo(ex, ey);
+      dp[bb].moveTo(jx[i] + 2, jy[i]); dp[bb].arc(jx[i], jy[i], bStyle(bb, K).dr, 0, TAU);
     }
+    for (let q = 0; q < NB; q++) { const st = bStyle(q, K); ctx.lineWidth = st.cw; ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${st.ca * ca})`; ctx.stroke(cp[q]); if (q === 0) { ctx.fillStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.04 * ca})`; ctx.fill(cp[q]); } }
+    if (tail) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
+    for (let q = 0; q < NB; q++) {
+      const st = bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
+      ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]);
+      ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
+    }
+    // the pen: a glowing dot so the eye can follow it
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 3.8, 0, TAU); ctx.fillStyle = `rgba(255,255,255,${.95 * ca})`; ctx.fill();
+    ctx.restore();
   }
   if (trail && S.playing) { tlx.lineWidth = .8; tlx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.35 * ca})`; tlx.stroke(trail); }
   return [x, y];
@@ -876,7 +894,7 @@ const api = {
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
   drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
   active: (id) => S.scene === id,
-  effN, get revealing() { return !!reveal; }, LAPMAX,
+  effN, get revealing() { return !!reveal; }, LAPMAX, chainStyle, lighten, NB, bOf, bStyle,
 };
 
 // ---------------------------------------------------------------- export
@@ -943,7 +961,7 @@ function exportAs(fmt, then) {
     });
   }
 }
-const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis });
+const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis });
 function saveProject(name) {
   const data = {
     v: 7, app: 'FouriTre', w: Math.round(W), h: Math.round(H),
@@ -969,6 +987,7 @@ function loadProject(text) {
   if (st.N || st.mc) setN(st.N || st.mc);
   if (st.dur) setRange('r-dt', S.dur = st.dur);
   if (st.lw) setRange('r-lw', S.lw = st.lw);
+  if (st.cshow >= 3 && st.cshow <= 120) setRange('r-cshow', S.cshow = Math.round(st.cshow));
   const col = st.col || { tr: st.cTr, ci: st.cCi, bg: st.cBg, gr: st.cGr };
   for (const k of ['tr', 'ci', 'bg', 'gr']) if (HEX.test(col[k] || '')) S.col[k] = col[k].toLowerCase();
   syncCol();
@@ -1007,6 +1026,7 @@ bindRange('r-tsz', v => { S.txt.sz = v; });
 bindRange('r-kn', v => { S.kal = v; fzDirty = true; });
 bindRange('r-dt', v => { S.dur = v; });
 bindRange('r-lw', v => { S.lw = v; fzDirty = true; });
+bindRange('r-cshow', v => { S.cshow = v; });
 bindRange('r-ma', v => { S.mir.ang = v; fzDirty = true; }, v => v + '°');
 bindRange('r-mp', v => { S.mir.pos = v; fzDirty = true; }, v => v + '%');
 bindRange('r-gs', v => { S.gsp = v; });

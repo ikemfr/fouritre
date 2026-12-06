@@ -387,7 +387,7 @@ class NodeRig {
 }
 
 // ---------------------------------------------------------------- glTF / GLB / VRM
-function parseGLTFDoc(json, buffers) {
+function parseGLTFDoc(json, buffers, lib) {
   const req = (json.extensionsRequired || []).concat(json.extensionsUsed || []);
   if (req.some(e => /draco|meshopt/i.test(e))) throw new Error('draco');
   const CS = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
@@ -408,7 +408,7 @@ function parseGLTFDoc(json, buffers) {
     return out;
   };
   // collect primitives (every node that has a mesh), with skin data when present
-  const prims = [], F = []; let nv = 0;
+  const prims = [], F = [], uvPart = []; let nv = 0;
   (json.nodes || []).forEach((n, ni) => {
     if (n.mesh == null) return;
     for (const pr of json.meshes[n.mesh].primitives) {
@@ -417,6 +417,7 @@ function parseGLTFDoc(json, buffers) {
       const ix = pr.indices != null ? acc(pr.indices) : null;
       for (let i = 0; i < (ix ? ix.length : cnt); i++) F.push(nv + (ix ? ix[i] : i));
       const sk = n.skin != null && pr.attributes.JOINTS_0 != null && pr.attributes.WEIGHTS_0 != null;
+      uvPart.push({ base: nv, n: cnt, UV: pr.attributes.TEXCOORD_0 != null ? acc(pr.attributes.TEXCOORD_0) : null, mat: pr.material != null ? pr.material : -1 });
       prims.push({ base: nv, n: cnt, P, node: ni, skin: sk ? n.skin : null, jt: sk ? acc(pr.attributes.JOINTS_0) : null, wt: sk ? acc(pr.attributes.WEIGHTS_0) : null });
       nv += cnt;
     }
@@ -433,11 +434,41 @@ function parseGLTFDoc(json, buffers) {
   if (vrm0) for (const b of vrm0) { if (H[b.bone] && (roles[H[b.bone]] == null || b.bone === 'chest')) roles[H[b.bone]] = b.node; }
   else if (vrm1) for (const k in vrm1) { if (H[k] && (roles[H[k]] == null || k === 'chest')) roles[H[k]] = vrm1[k].node; }
   const hasBones = prims.some(p => p.skin != null) || rig.anims.length;
+  const col = buildColor(json, buffers, lib, uvPart, nv);
   return {
-    V, F: new Uint32Array(F), rig: hasBones ? rig : null, flipZ: false,
+    V, F: new Uint32Array(F), col, rig: hasBones ? rig : null, flipZ: false,
     front: vrm0 ? -1 : 1, roles: Object.keys(roles).length ? roles : null,
     names: (json.nodes || []).map(n => n.name || ''), anims: rig.anims,
   };
+}
+/** Per-vertex UV + material, and a loader that decodes the base-colour textures (used to colour the lines). */
+function buildColor(json, buffers, lib, parts, nv) {
+  if (!(json.materials || []).length) return null;
+  const uv = new Float32Array(nv * 2), mat = new Int32Array(nv).fill(-1);
+  for (const p of parts) for (let i = 0; i < p.n; i++) { mat[p.base + i] = p.mat; if (p.UV) { uv[2 * (p.base + i)] = p.UV[2 * i]; uv[2 * (p.base + i) + 1] = p.UV[2 * i + 1]; } }
+  const mats = json.materials.map(m => {
+    const pb = m.pbrMetallicRoughness || {}, bt = pb.baseColorTexture, tt = bt && bt.extensions && bt.extensions.KHR_texture_transform;
+    const t = bt && json.textures && json.textures[bt.index];
+    return { f: (pb.baseColorFactor || [1, 1, 1, 1]).slice(0, 3), img: t && t.source != null ? t.source : -1, off: (tt && tt.offset) || [0, 0], sc: (tt && tt.scale) || [1, 1] };
+  });
+  const C = { uv, mat, mats, imgs: {}, ready: false };
+  const readImg = async (i) => {
+    const im = json.images[i]; let bytes, type = im.mimeType || 'image/png';
+    if (im.bufferView != null) { const bv = json.bufferViews[im.bufferView], b = buffers[bv.buffer || 0]; if (!b) return null; bytes = b.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength); }
+    else if (/^data:/.test(im.uri || '')) { const sx = atob(im.uri.split(',')[1]); bytes = new Uint8Array(sx.length); for (let k = 0; k < sx.length; k++) bytes[k] = sx.charCodeAt(k); }
+    else { const f = lib && im.uri && lib.find(decodeURIComponent(im.uri)); if (!f) return null; bytes = new Uint8Array(await f.read()); type = /jpe?g$/i.test(im.uri) ? 'image/jpeg' : 'image/png'; }
+    const bmp = await createImageBitmap(new Blob([bytes], { type }));
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
+    return { w, h, d: x.getImageData(0, 0, w, h).data };
+  };
+  C.load = async () => {
+    const used = new Set(mats.filter((m, i) => m.img >= 0 && mat.includes(i)).map(m => m.img));
+    for (const i of used) { try { C.imgs[i] = await readImg(i); } catch (e) { C.imgs[i] = null; } }
+    C.ready = true;
+  };
+  return C;
 }
 async function parseGLB(buf, files) {
   const dv = new DataView(buf);
@@ -450,7 +481,7 @@ async function parseGLB(buf, files) {
     off += 8 + len;
   }
   const buffers = await loadBuffers(json, files, bin);
-  return parseGLTFDoc(json, buffers);
+  return parseGLTFDoc(json, buffers, files);
 }
 async function loadBuffers(json, files, bin) {
   const out = [];
@@ -602,8 +633,8 @@ function vmdSpec(rig, vmd, time) {
 }
 
 // ---------------------------------------------------------------- built-in motions (work on any humanoid)
-export const MOTIONS = ['wave', 'sway', 'walk', 'nod', 'dance'];
-const MDUR = { wave: 2, sway: 3, walk: 1.2, nod: 2, dance: 2.4 };
+export const MOTIONS = ['idle', 'wave', 'sway', 'dance', 'walk', 'nod'];
+const MDUR = { idle: 4, wave: 2.4, sway: 3.2, walk: 1.2, nod: 2, dance: 2.4 };
 /** Find humanoid bones by role (MMD names, VRM mapping, or common English names). */
 function humanoid(model) {
   if (model.roles && model.roles.armL != null && model.roles.armR != null) return model.roles;
@@ -624,36 +655,67 @@ function humanoid(model) {
   for (const k in roles) if (roles[k] == null) delete roles[k];
   return roles;
 }
+// Gentle, "cute" motions. Every one starts from relaxed arms (not the stiff T-pose).
 function motionWorld(model, name, time) {
   const rig = model.rig, R = model.hum || (model.hum = humanoid(model)), rots = new Map();
   const pos = (b) => rig.restOf(b), Y = [0, 1, 0], down = [0, -1, 0];
   const front = [0, 0, model.front || 1], back = [0, 0, -(model.front || 1)];
   const put = (b, axis, ang) => { if (b == null || !isFinite(ang)) return; rots.set(b, Q.mul(rots.get(b) || Q.id(), Q.axis(axis, ang))); };
   const toward = (v, w) => nrm(cross(v, w)); // rotating v about this axis moves it toward w
-  const w = TAU * time / MDUR[name];
-  const raise = (arm, elbow, up, wav) => {
-    if (arm == null || elbow == null) return;
-    const d = nrm(sub(pos(elbow), pos(arm))), el = Math.asin(Math.max(-1, Math.min(1, d[1])));
-    put(arm, toward(d, Y), (up - el));
-    if (wav) put(elbow, front, wav);
+  const w = TAU * time / MDUR[name], s = Math.sin(w), c = Math.cos(w);
+  const dirOf = (arm, elbow) => nrm(sub(pos(elbow), pos(arm)));
+  // swing the upper arm so it points at elevation `up` (radians, 0 = horizontal, negative = down)
+  const elev = (arm, elbow, up) => {
+    if (arm == null || elbow == null) return null;
+    const d = dirOf(arm, elbow), el = Math.asin(Math.max(-1, Math.min(1, d[1])));
+    put(arm, toward(d, Y), up - el);
+    return d;
   };
-  if (name === 'wave') { raise(R.armR, R.elbowR, 1.1, .55 * Math.sin(w * 2)); put(R.head, toward(Y, front), .08 * Math.sin(w)); }
-  if (name === 'sway') { put(R.upper, front, .16 * Math.sin(w)); put(R.head, front, -.1 * Math.sin(w)); }
-  if (name === 'nod') put(R.head != null ? R.head : R.neck, toward(Y, front), .22 * Math.max(0, Math.sin(w)) + .05 * Math.sin(2 * w));
+  // bend the elbow so the forearm rises (+) or drops (-) in the arm's plane
+  const bend = (arm, elbow, ang) => { if (arm == null || elbow == null) return; put(elbow, toward(dirOf(arm, elbow), Y), ang); };
+  const REL = -1.25; // relaxed upper-arm elevation
+  const relaxed = (k = 1) => { elev(R.armL, R.elbowL, REL * k + (k < 1 ? -.1 : 0)); elev(R.armR, R.elbowR, REL * k + (k < 1 ? -.1 : 0)); };
+  const tilt = (b, a) => put(b, front, a);          // head / body tilt sideways
+  const turn = (b, a) => put(b, Y, a);              // twist
+  const nodAx = toward(Y, front);                    // forward bow
+  if (name === 'idle') {
+    relaxed();
+    put(R.upper, nodAx, .025 * Math.sin(w * 2));      // breathing
+    tilt(R.head, .09 * s); turn(R.head, .12 * Math.sin(w * .5)); tilt(R.upper, -.03 * s);
+    put(R.armL, toward(dirOf(R.armL ?? 0, R.elbowL ?? 0), Y), 0);
+  }
+  if (name === 'wave') {
+    const d = elev(R.armR, R.elbowR, .1);
+    if (d) bend(R.armR, R.elbowR, 1.3 + .4 * Math.sin(w * 3));
+    elev(R.armL, R.elbowL, REL);
+    tilt(R.head, -.12); turn(R.head, -.12 * s); tilt(R.upper, .04 * s);
+    put(R.upper, nodAx, .03 * Math.sin(w * 2));
+  }
+  if (name === 'sway') {
+    relaxed();
+    tilt(R.upper, .13 * s); tilt(R.head, -.17 * s); turn(R.upper, .1 * Math.sin(w + 1));
+    elev(R.armL, R.elbowL, REL + .12 * s); elev(R.armR, R.elbowR, REL - .12 * s);
+  }
+  if (name === 'nod') {
+    relaxed(); put(R.head != null ? R.head : R.neck, nodAx, .2 * Math.max(0, Math.sin(w)) + .04 * Math.sin(2 * w)); tilt(R.head, .05 * s);
+  }
   if (name === 'walk') {
-    const s = Math.sin(w), sw = .45;
+    relaxed(.9);
+    const sw = .42;
     put(R.legL, toward(down, front), sw * s); put(R.legR, toward(down, front), -sw * s);
-    put(R.kneeL, toward(down, back), .7 * Math.max(0, -Math.cos(w))); put(R.kneeR, toward(down, back), .7 * Math.max(0, Math.cos(w)));
-    put(R.armL, toward(down, front), -.35 * s); put(R.armR, toward(down, front), .35 * s);
-    put(R.upper, Y, .08 * s);
+    put(R.kneeL, toward(down, back), .6 * Math.max(0, -c)); put(R.kneeR, toward(down, back), .6 * Math.max(0, c));
+    put(R.armL, toward(down, front), -.32 * s); put(R.armR, toward(down, front), .32 * s);
+    turn(R.upper, .1 * s); tilt(R.head, .03 * s);
   }
   if (name === 'dance') {
-    const s = Math.sin(w);
-    put(R.upper, front, .14 * s);
-    raise(R.armL, R.elbowL, .2 + .9 * Math.max(0, s), .3 * Math.sin(2 * w));
-    raise(R.armR, R.elbowR, .2 + .9 * Math.max(0, -s), -.3 * Math.sin(2 * w));
-    put(R.head, front, -.12 * s);
-    put(R.legL, toward(down, front), .15 * Math.max(0, s)); put(R.legR, toward(down, front), .15 * Math.max(0, -s));
+    // cheerful sway: hands up by the cheeks, bouncing knees, head tilting with the beat
+    const hop = Math.abs(Math.sin(w)), s2 = Math.sin(w * 2);
+    elev(R.armL, R.elbowL, -.05 + .3 * s); elev(R.armR, R.elbowR, -.05 - .3 * s);
+    bend(R.armL, R.elbowL, 1.35 + .2 * Math.sin(w * 2)); bend(R.armR, R.elbowR, 1.35 - .2 * Math.sin(w * 2));
+    turn(R.upper, .2 * s); tilt(R.upper, .1 * s); tilt(R.head, -.16 * s); turn(R.head, -.12 * s);
+    put(R.kneeL, toward(down, back), .25 * hop + .1); put(R.kneeR, toward(down, back), .25 * hop + .1);
+    put(R.legL, toward(down, front), -.1 * hop); put(R.legR, toward(down, front), -.1 * hop);
+    put(R.legL, Y, .05 * s2); put(R.legR, Y, -.05 * s2);
   }
   return rots;
 }
@@ -756,7 +818,7 @@ export async function readModel(files) {
   if (ext === 'pmx') model = parsePMX(buf);
   else if (ext === 'pmd') model = parsePMD(buf);
   else if (ext === 'glb' || ext === 'vrm') model = await parseGLB(buf, lib);
-  else if (ext === 'gltf') { const json = JSON.parse(new TextDecoder().decode(buf)); model = parseGLTFDoc(json, await loadBuffers(json, lib, null)); }
+  else if (ext === 'gltf') { const json = JSON.parse(new TextDecoder().decode(buf)); model = parseGLTFDoc(json, await loadBuffers(json, lib, null), lib); }
   else if (ext === 'fbx') model = { pos: await parseFBX(buf) };
   else if (ext === 'obj') model = { pos: parseOBJ(new TextDecoder().decode(buf)) };
   else model = { pos: parseSTL(buf) };

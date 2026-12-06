@@ -47,7 +47,7 @@ export function create(api) {
       if (a !== b && b !== c && a !== c) F.push(a, b, c);
     }
     const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
-    m.orig = Int32Array.from(orig); m.model = model.rig ? model : null; m.fz = fz;
+    m.orig = Int32Array.from(orig); m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
     return m;
   }
   function normalize(m) {
@@ -172,6 +172,37 @@ export function create(api) {
     }
     return order;
   }
+  /** Colour (0-255 rgb, lifted so it reads on a dark background) of a surface point, from the model's textures. */
+  function colorAt(m, k) {
+    const C = m.col; if (!C) return null;
+    const o = m.orig, a = o[k[0]], b = o[k[1]], c = o[k[2]], w1 = k[3], w2 = k[4], U = C.uv;
+    let u = U[2 * a] + (U[2 * b] - U[2 * a]) * w1 + (U[2 * c] - U[2 * a]) * w2, v = U[2 * a + 1] + (U[2 * b + 1] - U[2 * a + 1]) * w1 + (U[2 * c + 1] - U[2 * a + 1]) * w2;
+    if (Math.max(Math.abs(U[2 * a] - U[2 * b]), Math.abs(U[2 * a] - U[2 * c]), Math.abs(U[2 * a + 1] - U[2 * b + 1]), Math.abs(U[2 * a + 1] - U[2 * c + 1])) > .3) {
+      const n = w1 > .5 && w1 >= w2 ? b : w2 > .5 ? c : a; u = U[2 * n]; v = U[2 * n + 1]; // a seam: take the nearest corner
+    }
+    const M = C.mats[C.mat[a]]; if (!M) return null;
+    let r = 255, g = 255, bl = 255;
+    if (M.img >= 0) {
+      const T = C.imgs[M.img]; if (!T) return null;
+      let uu = u * M.sc[0] + M.off[0], vv = v * M.sc[1] + M.off[1]; uu -= Math.floor(uu); vv -= Math.floor(vv);
+      const i = 4 * (Math.min(T.h - 1, Math.floor(vv * T.h)) * T.w + Math.min(T.w - 1, Math.floor(uu * T.w)));
+      if (T.d[i + 3] < 80) return null;
+      r = T.d[i]; g = T.d[i + 1]; bl = T.d[i + 2];
+    }
+    const f = M.f.map(x => Math.pow(Math.max(0, Math.min(1, x)), 1 / 2.2));
+    r *= f[0]; g *= f[1]; bl *= f[2];
+    // dark hair / clothes would vanish on the dark background: raise the lightness, keep hue and saturation
+    return liftRgb(r, g, bl);
+  }
+  function liftRgb(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let l = (mx + mn) / 2, h = 0, sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    if (sat > .08) { sat = Math.min(1, sat * 1.15 + .05); l = Math.max(l, .58); } else l = Math.max(l, .72); // grey stays soft grey
+    const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = l - c / 2;
+    const [R, G, B2] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
+    return [(R + m) * 255, (G + m) * 255, (B2 + m) * 255];
+  }
   function resample3(order, M) {
     const P3 = [], id = [];
     order.forEach((l, k) => l.forEach(p => { P3.push(p); id.push(k); }));
@@ -180,7 +211,7 @@ export function create(api) {
       const a = P3[i - 1], b = P3[i % n], d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       cum[i] = cum[i - 1] + (id[i - 1] !== id[i % n] || i === n ? d * .35 : d);
     }
-    const X = new Float64Array(M), Y = new Float64Array(M), Z = new Float64Array(M), seg = new Int32Array(M);
+    const X = new Float64Array(M), Y = new Float64Array(M), Z = new Float64Array(M), seg = new Int32Array(M), C = P3[0] && P3[0].c ? new Uint8Array(M * 3) : null;
     let j = 0;
     for (let m = 0; m < M; m++) {
       const t = cum[n] * m / M;
@@ -188,10 +219,11 @@ export function create(api) {
       const a = P3[j], b = P3[(j + 1) % n], sl = cum[j + 1] - cum[j], f = sl ? (t - cum[j]) / sl : 0;
       X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f;
       seg[m] = id[j] !== id[(j + 1) % n] || j === n - 1 ? -1 : id[j];
+      if (C) { const ca = a.c || [200, 200, 220], cb = b.c || ca; for (let q = 0; q < 3; q++) C[3 * m + q] = ca[q] + (cb[q] - ca[q]) * f; }
     }
     const jump = new Uint8Array(M);
     for (let m = 0; m < M; m++) { const a = seg[m], b = seg[(m + 1) % M]; if (a < 0 || b < 0 || a !== b) jump[m] = 1; }
-    return { X, Y, Z, jump, M };
+    return { X, Y, Z, jump, M, C };
   }
   function fourier3(c) {
     const M = c.M, H = M / 2, spec = [];
@@ -296,6 +328,7 @@ export function create(api) {
       else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[P.method] ?? 1);
     }
     if (!order.length) { toast(T('m3Err')); return; }
+    if (m.col) for (const l of order) for (const q of l) if (q.k) q.c = colorAt(m, q.k);
     const parts = chunks(order, P.groups).filter(g => g.length), tot = order.reduce((a, l) => a + l.length, 0);
     const Ms = parts.map(g => { const len = g.reduce((a, l) => a + l.length, 0); let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2; return M; });
     groups = parts.map((g, gi) => makeGroup(g, Ms[gi], gi));
@@ -337,7 +370,7 @@ export function create(api) {
         const w = wids[i], o = oids[i];
         W[3 * w] = (raw[3 * o] - c[0]) * s; W[3 * w + 1] = (raw[3 * o + 1] - c[1]) * s; W[3 * w + 2] = (raw[3 * o + 2] * fz - c[2]) * s;
       }
-      const place = (q) => { const [a, b, e, u, v] = q.k; return [0, 1, 2].map(x => W[3 * a + x] + (W[3 * b + x] - W[3 * a + x]) * u + (W[3 * e + x] - W[3 * a + x]) * v); };
+      const place = (q) => { const [a, b, e, u, v] = q.k; const o = [0, 1, 2].map(x => W[3 * a + x] + (W[3 * b + x] - W[3 * a + x]) * u + (W[3 * e + x] - W[3 * a + x]) * v); o.c = q.c; return o; };
       out.push(anim.parts.map((g, gi) => makeGroup(g.map(l => l.map(place)), anim.Ms[gi], gi)));
       if (f % 3 === 2) {
         anim.prog = Math.round((f + 1) / nF * 100);
@@ -372,7 +405,7 @@ export function create(api) {
     lastName = name;
     if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'y'; $('s-3m').value = 'y'; }
     srcFile = null; anim.vmd = null;
-    if (name === 'doll') { anim.motion = 'wave'; srcFile = weldIdx(dollModel()); build(srcFile); return; }
+    if (name === 'doll') { anim.motion = 'idle'; srcFile = weldIdx(dollModel()); build(srcFile); return; }
     anim.motion = null;
     build(weld(SAMPLES[name]()));
   }
@@ -381,6 +414,7 @@ export function create(api) {
     try {
       toast(T('m3Loading'));
       const { model, motion, motionName } = await readModel(files);
+      if (model.col) await model.col.load();
       anim.vmd = null; anim.vmdName = '';
       if (model.pos) {
         if (model.pos.length < 9) throw new Error('empty');
@@ -390,7 +424,7 @@ export function create(api) {
         srcFile = weldIdx(model);
         if (motion) { anim.vmd = motion; anim.vmdName = (files.find(f => /\.vmd$/i.test(f.name)) || {}).name || motionName || ''; anim.motion = 'vmd'; }
         else if (model.anims && model.anims.length) anim.motion = 0;
-        else anim.motion = null;
+        else anim.motion = model.rig ? 'idle' : null;
       }
       build(srcFile);
       toast(model.rig ? T('m3Rigged') : T('m3Loaded'), true);
@@ -503,48 +537,77 @@ export function create(api) {
     else { if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; } rec = g.rec; }
     const col = g.color || S.col.tr;
     // curve, bucketed by depth for a 3D feel
-    const kEnd = done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M), B = 8, paths = Array.from({ length: B }, () => new Path2D());
+    const kEnd = done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M), B = 8;
     const Q = new Float32Array((kEnd + 1) * 3);
     for (let m = 0; m <= kEnd; m++) { const q = pr(rec[0][m % M], rec[1][m % M], rec[2][m % M]); Q[3 * m] = q[0]; Q[3 * m + 1] = q[1]; Q[3 * m + 2] = q[2]; }
-    for (let m = 0; m < kEnd; m++) {
-      if (curve.jump[m]) continue;
-      const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(B - 1, Math.floor((z + 1.2) / 2.4 * B)));
-      paths[b].moveTo(Q[3 * m], Q[3 * m + 1]); paths[b].lineTo(Q[3 * m + 3], Q[3 * m + 4]);
-    }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, S.lw * .85);
     if (S.fx.glow) { ctx.shadowBlur = 10; ctx.shadowColor = col; }
-    for (let b = B - 1; b >= 0; b--) {
-      const a = 1 - b / B * .75;
-      ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.rgba(col, a);
-      ctx.stroke(paths[b]);
+    const CC = curve.C && !S.fx.rain ? curve.C : null;
+    if (CC) {
+      // the model's own colours: one path per (colour bin, depth)
+      const bins = new Map(), BD = 4;
+      for (let m = 0; m < kEnd; m++) {
+        if (curve.jump[m]) continue;
+        const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(BD - 1, Math.floor((z + 1.2) / 2.4 * BD)));
+        const key = ((CC[3 * m] >> 4) << 9) | ((CC[3 * m + 1] >> 4) << 5) | ((CC[3 * m + 2] >> 4) << 1) | 0, kk = key * 4 + b;
+        let pth = bins.get(kk); if (!pth) { pth = new Path2D(); bins.set(kk, pth); }
+        pth.moveTo(Q[3 * m], Q[3 * m + 1]); pth.lineTo(Q[3 * m + 3], Q[3 * m + 4]);
+      }
+      const list = [...bins.entries()].sort((x, y) => (y[0] & 3) - (x[0] & 3));
+      for (const [kk, pth] of list) {
+        const key = kk >> 2, b = kk & 3, r = ((key >> 9) & 15) * 16 + 8, g = ((key >> 5) & 15) * 16 + 8, bl = ((key >> 1) & 15) * 16 + 8;
+        ctx.strokeStyle = `rgba(${r},${g},${bl},${1 - b / BD * .6})`; ctx.stroke(pth);
+      }
+    } else {
+      const paths = Array.from({ length: B }, () => new Path2D());
+      for (let m = 0; m < kEnd; m++) {
+        if (curve.jump[m]) continue;
+        const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(B - 1, Math.floor((z + 1.2) / 2.4 * B)));
+        paths[b].moveTo(Q[3 * m], Q[3 * m + 1]); paths[b].lineTo(Q[3 * m + 3], Q[3 * m + 4]);
+      }
+      for (let b = B - 1; b >= 0; b--) {
+        const a = 1 - b / B * .75;
+        ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.rgba(col, a);
+        ctx.stroke(paths[b]);
+      }
     }
     ctx.shadowBlur = 0;
-    // ellipse chain
+    // ellipse chain: the biggest few drawn boldly, the rest folded into one thin line
     if (!done && S.fx.circles) {
       const T3 = lap ? g.lp.fit.terms : fr.terms;
+      const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
+      const cc = api.rgb(S.col.ci), ca = cc[3] * (curve.C ? .55 : 1), arm = api.lighten(cc, .4), u = tm / TAU;
       let c = (lap ? g.lp.fit.c0 : fr.c0).slice();
-      const nd = Math.min(n, groups.length > 6 ? 30 : 70), circ = new Path2D(), arms = new Path2D(), u = tm / TAU;
+      const tail = K < n ? new Path2D() : null, NB = api.NB;
+      const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (let i = 0; i < n; i++) {
         const tr = T3[i], e = lap ? Math.exp(tr.sg * u) : 1, co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
         const nx = [0, 1, 2].map(a => c[a] + (tr.A[a] * co + tr.B[a] * si) * e);
-        if (i < nd) {
-          const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
-          arms.moveTo(p0[0], p0[1]); arms.lineTo(p1[0], p1[1]);
+        const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
+        if (i < K) {
+          const bb = api.bOf(i, K);
+          ap[bb].moveTo(p0[0], p0[1]); ap[bb].lineTo(p1[0], p1[1]); dp[bb].moveTo(p0[0] + 2, p0[1]); dp[bb].arc(p0[0], p0[1], api.bStyle(bb, K).dr, 0, TAU);
           if (tr.mag * e > .004) {
-            for (let s = 0; s <= 28; s++) {
-              const th = s / 28 * TAU, ct = Math.cos(th) * e, st = Math.sin(th) * e;
-              const q = pr(c[0] + tr.A[0] * ct + tr.B[0] * st, c[1] + tr.A[1] * ct + tr.B[1] * st, c[2] + tr.A[2] * ct + tr.B[2] * st);
-              if (s) circ.lineTo(q[0], q[1]); else circ.moveTo(q[0], q[1]);
+            for (let s = 0; s <= 32; s++) {
+              const th = s / 32 * TAU, ct = Math.cos(th) * e, st2 = Math.sin(th) * e;
+              const q = pr(c[0] + tr.A[0] * ct + tr.B[0] * st2, c[1] + tr.A[1] * ct + tr.B[1] * st2, c[2] + tr.A[2] * ct + tr.B[2] * st2);
+              if (s) cp[bb].lineTo(q[0], q[1]); else cp[bb].moveTo(q[0], q[1]);
             }
           }
-        }
+        } else if (tail) { if (i === K) tail.moveTo(p0[0], p0[1]); tail.lineTo(p1[0], p1[1]); }
         c = nx;
       }
-      ctx.lineWidth = .8;
-      ctx.strokeStyle = api.rgba(S.col.ci, .22); ctx.stroke(circ);
-      ctx.strokeStyle = api.rgba(S.col.ci, .6); ctx.stroke(arms);
+      for (let q = 0; q < NB; q++) { const st = api.bStyle(q, K); ctx.lineWidth = st.cw; ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${st.ca * ca})`; ctx.stroke(cp[q]); }
+      if (tail) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
+      for (let q = 0; q < NB; q++) {
+        const st = api.bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
+        ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
+      }
       const tp = pr(c[0], c[1], c[2]);
-      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.2, 0, TAU); ctx.fillStyle = col; ctx.fill();
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+      ctx.restore();
     }
   }
 
