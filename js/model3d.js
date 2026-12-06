@@ -198,7 +198,7 @@ export function create(api) {
     r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let l = (mx + mn) / 2, h = 0, sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
     if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    if (sat > .08) { sat = Math.min(1, sat * 1.15 + .05); l = Math.max(l, .58); } else l = Math.max(l, .72); // grey stays soft grey
+    if (sat > .08) { sat = Math.min(1, sat * 1.4 + .12); l = Math.max(l, .6); } else l = Math.max(l, .72); // grey stays soft grey
     const c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = l - c / 2;
     const [R, G, B2] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
     return [(R + m) * 255, (G + m) * 255, (B2 + m) * 255];
@@ -426,7 +426,7 @@ export function create(api) {
         else if (model.anims && model.anims.length) anim.motion = 0;
         else anim.motion = model.rig ? 'idle' : null;
       }
-      build(srcFile);
+      build(srcFile); yaw = frontYaw();
       toast(model.rig ? T('m3Rigged') : T('m3Loaded'), true);
       api.closeSheet();
     } catch (e) {
@@ -460,7 +460,10 @@ export function create(api) {
   rg.addEventListener('input', ug); rg.addEventListener('change', () => { P.groups = +rg.value; if (mesh) build(mesh); }); ug();
   const tog = (id, k) => { $(id).onclick = () => { P[k] = !P[k]; $(id).setAttribute('aria-pressed', String(P[k])); $(id).classList.toggle('on', P[k]); }; };
   tog('b-3rot', 'rot'); tog('b-3mesh', 'mesh');
-  api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { yaw = .6; pitch = .35; zoom = 1; } });
+  api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { yaw = frontYaw(); pitch = .35; zoom = 1; } });
+  /** viewing angle at which the model faces the camera (files: by their stated front; samples keep the old 3/4 view) */
+  function frontYaw() { return mesh && mesh.model && mesh.model.rig ? 0 : .6; }
+  { const hook = () => { window.FouriTre.view3d = (y, p, r) => { if (y != null) yaw = y; if (p != null) pitch = p; if (r != null) P.rot = r; }; }; window.FouriTre ? hook() : setTimeout(hook, 0); }
 
   // ---------- drawing
   function proj(W, H) {
@@ -576,7 +579,11 @@ export function create(api) {
     if (!done && S.fx.circles) {
       const T3 = lap ? g.lp.fit.terms : fr.terms;
       const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
-      const cc = api.rgb(S.col.ci), ca = cc[3] * (curve.C ? .55 : 1), arm = api.lighten(cc, .4), u = tm / TAU;
+      let cc = api.rgb(S.col.ci); const ca = cc[3] * (curve.C ? .55 : 1);
+      if (curve.C) { // circles take the colour of the part the pen is drawing right now
+        const ix = Math.min(M - 1, Math.floor((tm / TAU % 1) * M)) * 3; cc = [curve.C[ix], curve.C[ix + 1], curve.C[ix + 2], cc[3]];
+      }
+      const arm = api.lighten(cc, .4), u = tm / TAU;
       let c = (lap ? g.lp.fit.c0 : fr.c0).slice();
       const tail = K < n ? new Path2D() : null, NB = api.NB;
       const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }

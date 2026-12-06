@@ -633,8 +633,8 @@ function vmdSpec(rig, vmd, time) {
 }
 
 // ---------------------------------------------------------------- built-in motions (work on any humanoid)
-export const MOTIONS = ['idle', 'wave', 'sway', 'dance', 'walk', 'nod'];
-const MDUR = { idle: 4, wave: 2.4, sway: 3.2, walk: 1.2, nod: 2, dance: 2.4 };
+export const MOTIONS = ['idle', 'wave', 'cheer', 'bow', 'sway', 'dance', 'walk', 'nod'];
+const MDUR = { idle: 4, wave: 2.4, sway: 3.2, walk: 1.2, nod: 2, dance: 2.4, cheer: 2.6, bow: 3 };
 /** Find humanoid bones by role (MMD names, VRM mapping, or common English names). */
 function humanoid(model) {
   if (model.roles && model.roles.armL != null && model.roles.armR != null) return model.roles;
@@ -707,15 +707,25 @@ function motionWorld(model, name, time) {
     put(R.armL, toward(down, front), -.32 * s); put(R.armR, toward(down, front), .32 * s);
     turn(R.upper, .1 * s); tilt(R.head, .03 * s);
   }
+  if (name === 'cheer') {
+    // both arms swing up over the head and come back, with a little knee bounce
+    const k = (1 - c) / 2, up = REL + (1.35 - REL) * k;
+    elev(R.armL, R.elbowL, up); elev(R.armR, R.elbowR, up);
+    put(R.kneeL, toward(down, back), .12 * (1 - k)); put(R.kneeR, toward(down, back), .12 * (1 - k));
+    put(R.upper, nodAx, -.05 * k); tilt(R.head, .06 * s);
+  }
+  if (name === 'bow') {
+    relaxed();
+    const k = Math.min(1, Math.max(0, Math.sin(w) * 1.6)); // quick down, hold, up
+    put(R.upper, nodAx, .55 * k); put(R.head != null ? R.head : R.neck, nodAx, .18 * k);
+  }
   if (name === 'dance') {
-    // cheerful sway: hands up by the cheeks, bouncing knees, head tilting with the beat
-    const hop = Math.abs(Math.sin(w)), s2 = Math.sin(w * 2);
-    elev(R.armL, R.elbowL, -.05 + .3 * s); elev(R.armR, R.elbowR, -.05 - .3 * s);
-    bend(R.armL, R.elbowL, 1.35 + .2 * Math.sin(w * 2)); bend(R.armR, R.elbowR, 1.35 - .2 * Math.sin(w * 2));
-    turn(R.upper, .2 * s); tilt(R.upper, .1 * s); tilt(R.head, -.16 * s); turn(R.head, -.12 * s);
-    put(R.kneeL, toward(down, back), .25 * hop + .1); put(R.kneeR, toward(down, back), .25 * hop + .1);
-    put(R.legL, toward(down, front), -.1 * hop); put(R.legR, toward(down, front), -.1 * hop);
-    put(R.legL, Y, .05 * s2); put(R.legR, Y, -.05 * s2);
+    // arms swing up and down in turn like a cheerful step, body leaning with them
+    const kl = (1 + s) / 2, kr = (1 - s) / 2;
+    elev(R.armL, R.elbowL, REL + (.75 - REL) * kl); elev(R.armR, R.elbowR, REL + (.75 - REL) * kr);
+    tilt(R.upper, -.1 * s); tilt(R.head, .14 * s); turn(R.upper, .1 * s);
+    const hop = Math.abs(s);
+    put(R.kneeL, toward(down, back), .2 * hop); put(R.kneeR, toward(down, back), .2 * hop);
   }
   return rots;
 }

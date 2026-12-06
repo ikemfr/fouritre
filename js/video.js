@@ -141,6 +141,33 @@ export function create(api) {
     const s0 = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
     return `hsl(${Math.round(h * 60)},${Math.round(Math.max(.55, s0) * 100)}%,${Math.round(Math.min(.75, Math.max(.6, l)) * 100)}%)`;
   }
+  /** per-point colour of a traced outline: sample the frame, smooth along the line, lift to read on dark, pack into a 6x6x6 bin id (0..215) */
+  const NQ = 6;
+  function pointBins(d, xs, ys, M) {
+    const R = new Float32Array(M), G = new Float32Array(M), B = new Float32Array(M);
+    for (let m = 0; m < M; m++) {
+      const cx = Math.round(xs[m]), cy = Math.round(ys[m]); let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const px = Math.min(aw - 1, Math.max(0, cx + dx)), py = Math.min(ah - 1, Math.max(0, cy + dy)), o = (py * aw + px) * 4;
+        r += d[o]; g += d[o + 1]; b += d[o + 2]; n++;
+      }
+      R[m] = r / n; G[m] = g / n; B[m] = b / n;
+    }
+    const out = new Uint8Array(M), W = 4;
+    for (let m = 0; m < M; m++) {
+      let r = 0, g = 0, b = 0;
+      for (let k = -W; k <= W; k++) { const j = (m + k + M) % M; r += R[j]; g += G[j]; b += B[j]; }
+      r /= 2 * W + 1; g /= 2 * W + 1; b /= 2 * W + 1;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, dd = (mx - mn) / 255;
+      const s = dd ? dd / (1 - Math.abs(2 * l - 1) + 1e-6) : 0, s2 = Math.min(1, s * 1.35), l2 = Math.min(.8, Math.max(.55, l));
+      const c = (1 - Math.abs(2 * l2 - 1)) * s2, h = dd ? (mx === r ? ((g - b) / (mx - mn) + 6) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4) : 0, x2 = c * (1 - Math.abs(h % 2 - 1)), mm = l2 - c / 2;
+      const q = [[c, x2, 0], [x2, c, 0], [0, c, x2], [0, x2, c], [x2, 0, c], [c, 0, x2]][Math.min(5, Math.floor(h))];
+      const f = v => Math.min(NQ - 1, Math.max(0, Math.round((v + mm) * (NQ - 1))));
+      out[m] = f(q[0]) * NQ * NQ + f(q[1]) * NQ + f(q[2]);
+    }
+    return out;
+  }
+  const binCss = b => { const f = v => Math.round(v / (NQ - 1) * 255); return `rgb(${f(Math.floor(b / (NQ * NQ)))},${f(Math.floor(b / NQ) % NQ)},${f(b % NQ)})`; };
   async function analyse(src) {
     if (job) job.cancel = true;
     const my = job = { cancel: false };
@@ -175,8 +202,9 @@ export function create(api) {
             cr += d[o]; cg += d[o + 1]; cb += d[o + 2];
           }
           mx /= M; mY /= M;
+          const bins = pointBins(d, jr.xs, jr.ys, M);
           for (let m = 0; m < M; m++) { jr.xs[m] -= mx; jr.ys[m] -= mY; }
-          groups.push({ sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY, col: vivid(cr / M, cg / M, cb / M), rec: null, recN: -1, lp: null });
+          groups.push({ sp: spectrum(jr.xs, jr.ys), jump: jr.jump, mx, my: mY, col: vivid(cr / M, cg / M, cb / M), bins, rec: null, recN: -1, lp: null });
         });
       }
       out.push(groups);
@@ -398,6 +426,17 @@ export function create(api) {
       const col = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
       if (glow) { ctx.shadowBlur = 12; ctx.shadowColor = col; }
       const segs = S.fx.rain ? 12 : 1;
+      if (P.vcol && g.bins && !S.fx.rain) {
+        // colour follows the picture: one batched path per colour bin
+        const paths = new Map();
+        for (let m = 0; m < M; m++) {
+          if (g.jump[m]) continue;
+          const k = ((m + 1) % M) * 2, b = g.bins[m];
+          let p = paths.get(b); if (!p) paths.set(b, p = new Path2D());
+          p.moveTo(X + r[2 * m] * s, Y + r[2 * m + 1] * s); p.lineTo(X + r[k] * s, Y + r[k + 1] * s);
+        }
+        for (const [b, p] of paths) { ctx.strokeStyle = binCss(b); ctx.stroke(p); }
+      } else
       for (let q = 0; q < segs; q++) {
         const a = Math.floor(M * q / segs), b = Math.floor(M * (q + 1) / segs);
         ctx.beginPath(); ctx.moveTo(X + r[2 * a] * s, Y + r[2 * a + 1] * s);

@@ -346,6 +346,8 @@ add({
   mot_sway: ['ゆれる', 'Sway', 'Balancearse', 'Balançar', '摇摆'],
   mot_walk: ['歩く', 'Walk', 'Caminar', 'Andar', '走路'],
   mot_nod: ['うなずく', 'Nod', 'Asentir', 'Acenar com a cabeça', '点头'],
+  mot_cheer: ['ばんざい', 'Cheer (arms up)', 'Hurra (brazos arriba)', 'Viva (braços ao alto)', '万岁'],
+  mot_bow: ['おじぎ', 'Bow', 'Reverencia', 'Reverência', '鞠躬'],
   mot_dance: ['おどる', 'Dance', 'Bailar', 'Dançar', '跳舞'],
   motVmd: ['モーション', 'Motion file', 'Archivo de movimiento', 'Arquivo de movimento', '动作文件'],
   loadMotion: ['VMDを読む', 'Load VMD', 'Cargar VMD', 'Carregar VMD', '读取 VMD'],
