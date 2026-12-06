@@ -673,6 +673,8 @@ function motionWorld(model, name, time) {
   };
   // bend the elbow so the forearm rises (+) or drops (-) in the arm's plane
   const bend = (arm, elbow, ang) => { if (arm == null || elbow == null) return; put(elbow, toward(dirOf(arm, elbow), Y), ang); };
+  // turn the hand so the palm faces the viewer (rest palm points down; twist the forearm about its own axis)
+  const palm = (arm, elbow) => { if (arm == null || elbow == null) return; const d = dirOf(arm, elbow); put(elbow, d, -(model.front || 1) * Math.sign(d[0] || 1) * Math.PI / 2); };
   const REL = -1.25; // relaxed upper-arm elevation
   const relaxed = (k = 1) => { elev(R.armL, R.elbowL, REL * k + (k < 1 ? -.1 : 0)); elev(R.armR, R.elbowR, REL * k + (k < 1 ? -.1 : 0)); };
   const tilt = (b, a) => put(b, front, a);          // head / body tilt sideways
@@ -685,10 +687,11 @@ function motionWorld(model, name, time) {
     put(R.armL, toward(dirOf(R.armL ?? 0, R.elbowL ?? 0), Y), 0);
   }
   if (name === 'wave') {
-    const d = elev(R.armR, R.elbowR, .1);
-    if (d) bend(R.armR, R.elbowR, 1.3 + .4 * Math.sin(w * 3));
+    // "hello": upper arm out, forearm up, open palm toward the viewer, the hand swings side to side
+    const d = elev(R.armR, R.elbowR, .25);
+    if (d) { bend(R.armR, R.elbowR, 1.15 + .35 * Math.sin(w * 3)); palm(R.armR, R.elbowR); }
     elev(R.armL, R.elbowL, REL);
-    tilt(R.head, -.12); turn(R.head, -.12 * s); tilt(R.upper, .04 * s);
+    tilt(R.head, -.1); turn(R.head, -.1 * s); tilt(R.upper, .03 * s);
     put(R.upper, nodAx, .03 * Math.sin(w * 2));
   }
   if (name === 'sway') {
@@ -711,6 +714,7 @@ function motionWorld(model, name, time) {
     // both arms swing up over the head and come back, with a little knee bounce
     const k = (1 - c) / 2, up = REL + (1.35 - REL) * k;
     elev(R.armL, R.elbowL, up); elev(R.armR, R.elbowR, up);
+    palm(R.armL, R.elbowL); palm(R.armR, R.elbowR);
     put(R.kneeL, toward(down, back), .12 * (1 - k)); put(R.kneeR, toward(down, back), .12 * (1 - k));
     put(R.upper, nodAx, -.05 * k); tilt(R.head, .06 * s);
   }
