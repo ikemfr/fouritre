@@ -262,7 +262,6 @@
           <div class="fld"><div class="fh"><span class="lb" id="l-vbg" data-i="lVbg"></span></div>
             <div class="seg2" id="vBg" role="group" aria-labelledby="l-vbg"><button type="button" data-v="orig" aria-pressed="true"><span data-i="vbOrig"></span></button><button type="button" data-v="amb" aria-pressed="false"><span data-i="vbAmb"></span></button><button type="button" data-v="theme" aria-pressed="false"><span data-i="vbTheme"></span></button></div></div>
           <div class="chips">
-            <button class="btn tg on" id="v-col" type="button" aria-pressed="true"><span data-i="vColVid"></span></button>
             <button class="btn tg on" id="v-snd" type="button" aria-pressed="true"><svg class="i"><use href="#i-sound"/></svg><span data-i="vSound"></span></button>
           </div>
           <div class="fld adv"><div class="fh"><label for="r-vfps" data-i="lVfps"></label><output id="o-vfps"></output></div><input type="range" id="r-vfps" min="4" max="24" value="12"></div>
@@ -331,8 +330,8 @@
           <button class="btn tg" type="button" data-fx="trail" aria-pressed="false"><span data-i="fxTrail"></span></button>
           <button class="btn tg" type="button" data-fx="stars" aria-pressed="false"><span data-i="fxStars"></span></button>
           <button class="btn tg" type="button" data-fx="taper" aria-pressed="false"><span data-i="fxTaper"></span></button>
-          <button class="btn tg on" type="button" data-fx="circles" aria-pressed="true"><span data-i="fxCircles"></span></button>
-          <button class="btn tg on" type="button" data-fx="dots" aria-pressed="true"><span data-i="fxDots"></span></button>
+          <button class="btn tg" type="button" data-fx="circles" aria-pressed="true"><span data-i="fxCircles"></span></button>
+          <button class="btn tg" type="button" data-fx="dots" aria-pressed="true"><span data-i="fxDots"></span></button>
           <button class="btn tg adv" type="button" data-fx="loop" aria-pressed="false"><span data-i="fxLoop"></span></button>
           <button class="btn tg adv" type="button" data-fx="sync" aria-pressed="false"><span data-i="fxSync"></span></button>
         </div>
@@ -348,6 +347,9 @@
 
       <section class="card" id="cardCol">
         <h2 class="ct" data-i="ptCol"></h2>
+        <div class="fld" id="lineColBox" hidden><div class="fh"><span class="lb" id="l-lcol" data-i="lLineCol"></span></div>
+          <div class="seg2" id="lineCol" role="group" aria-labelledby="l-lcol"><button type="button" data-v="src" aria-pressed="true"><span data-i="lcSrc"></span></button><button type="button" data-v="mono" aria-pressed="false"><span data-i="lcMono"></span></button><button type="button" data-v="multi" aria-pressed="false"><span data-i="lcMulti"></span></button></div>
+          <small data-i="hLineCol"></small></div>
         <div class="seg2 ctg" id="colTgt" role="group" data-i-aria="colTarget">
           <button type="button" data-c="tr" aria-pressed="true"><i class="dot"></i><span data-i="cTrace"></span></button>
           <button type="button" data-c="ci" aria-pressed="false"><i class="dot"></i><span data-i="cCircle"></span></button>

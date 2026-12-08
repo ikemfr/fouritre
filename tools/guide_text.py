@@ -991,12 +991,23 @@ def _upd4(code, shown_t, shown_d, m3d_col):
 
 
 _upd4('ja', 'はっきり見せる円の数', '大きい円から順に太く描き、残りの小さな円は細い線にまとめて、円がどうつながっているか見やすくします（「くわしく」）。',
-      '<b>モデルの色で描く</b>：テクスチャーのあるモデル（VRM・glTF など）は、髪・服・肌の色のまま線を描きます。ボーン入りのモデルは、読み込むと自然に立つポーズでゆらゆら動き、「動き」から手をふる・おどるなども選べます。')
+      '<b>モデルの色で描く</b>：テクスチャーや材質の色があるモデル（VRM・glTF・MMD など）は、髪・服・肌の色のまま線と円を描きます。ボーン入りのモデルは、読み込むと自然に立つポーズでゆらゆら動き、「動き」から手をふる・おどるなども選べます。')
 _upd4('en', 'Circles shown clearly', 'The biggest circles are drawn boldly and the many tiny ones are folded into one thin line, so you can see how the circles connect (Detailed mode).',
-      '<b>Drawn in the model’s colours</b>: models with textures (VRM, glTF…) are drawn in their own hair, clothes and skin colours. A model with bones starts in a relaxed standing pose with a gentle sway; pick wave, dance and more from “Motion”.')
+      '<b>Drawn in the model’s colours</b>: models with textures or material colours (VRM, glTF, MMD…) are drawn in their own hair, clothes and skin colours, lines and circles alike. A model with bones starts in a relaxed standing pose with a gentle sway; pick wave, dance and more from “Motion”.')
 _upd4('es', 'Círculos visibles', 'Los círculos más grandes se dibujan con fuerza y los muy pequeños se pliegan en una línea fina, para ver cómo se encadenan (modo Detallado).',
-      '<b>Con los colores del modelo</b>: los modelos con texturas (VRM, glTF…) se dibujan con el color de su pelo, ropa y piel. Un modelo con huesos empieza de pie, relajado y con un suave balanceo; elige saludar, bailar y más en «Movimiento».')
+      '<b>Con los colores del modelo</b>: los modelos con texturas o colores de material (VRM, glTF, MMD…) se dibujan con el color de su pelo, ropa y piel. Un modelo con huesos empieza de pie, relajado y con un suave balanceo; elige saludar, bailar y más en «Movimiento».')
 _upd4('pt', 'Círculos visíveis', 'Os maiores círculos são desenhados em destaque e os minúsculos viram uma linha fina, para ver como os círculos se encadeiam (modo Detalhado).',
-      '<b>Com as cores do modelo</b>: modelos com texturas (VRM, glTF…) são desenhados com a cor do cabelo, da roupa e da pele. Um modelo com ossos começa em pé, relaxado e com um balanço suave; escolha acenar, dançar e outros em “Movimento”.')
+      '<b>Com as cores do modelo</b>: modelos com texturas ou cores de material (VRM, glTF, MMD…) são desenhados com a cor do cabelo, da roupa e da pele. Um modelo com ossos começa em pé, relaxado e com um balanço suave; escolha acenar, dançar e outros em “Movimento”.')
 _upd4('zh', '清晰显示的圆数', '从大到小依次加粗绘制，其余很小的圆合并成一条细线，更容易看清圆是如何连接的（“详细”模式）。',
-      '<b>使用模型自身的颜色</b>：带贴图的模型（VRM、glTF 等）会按头发、衣服和肌肤的颜色绘制。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。')
+      '<b>使用模型自身的颜色</b>：带贴图或材质颜色的模型（VRM、glTF、MMD 等）会按头发、衣服和肌肤的颜色绘制线和圆。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。')
+
+
+def _upd5(code, t, d):
+    T[code]['settings'].append((t, d))
+
+
+_upd5('ja', '線と円の色（動画・3D）', '「元の色」はモデルの髪や服、動画の映像の色で描きます。「単色」は選んだ線の色と円の色、「カラフル」は円群ごとに色を変えます。動画・3Dで線や円の色を選ぶと自動で「単色」になります。「円と腕を表示」「動く点を表示」で、円と点をそれぞれ消せます。')
+_upd5('en', 'Line & circle colour (video, 3D)', '“Original” uses the colours of the model (hair, clothes) or of the video. “One colour” uses the line and circle colours you pick; “Colourful” gives each circle group its own colour. Picking a line or circle colour in video or 3D switches to “One colour”. “Show circles & arms” and “Show moving dots” hide the circles and the dots separately.')
+_upd5('es', 'Color de líneas y círculos (vídeo, 3D)', '«Original» usa los colores del modelo (pelo, ropa) o del vídeo. «Un color» usa los colores de línea y círculo que elijas; «Multicolor» da un color a cada grupo de círculos. Elegir un color en vídeo o 3D cambia a «Un color». «Mostrar círculos y brazos» y «Mostrar puntos móviles» ocultan círculos y puntos por separado.')
+_upd5('pt', 'Cor das linhas e círculos (vídeo, 3D)', '“Original” usa as cores do modelo (cabelo, roupa) ou do vídeo. “Uma cor” usa as cores de linha e círculo escolhidas; “Colorido” dá uma cor a cada grupo de círculos. Escolher uma cor em vídeo ou 3D muda para “Uma cor”. “Mostrar círculos e braços” e “Mostrar pontos móveis” escondem círculos e pontos separadamente.')
+_upd5('zh', '线和圆的颜色（视频·3D）', '“原色”使用模型（头发、衣服）或视频的颜色；“单色”使用你选的线和圆的颜色；“多彩”让每个圆组颜色不同。在视频或 3D 中选择线或圆的颜色会自动切换为“单色”。“显示圆和连杆”“显示移动的点”可分别隐藏圆和点。')

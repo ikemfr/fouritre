@@ -33,6 +33,7 @@ const S = {
   txt: { sz: 160, grp: 'char' },
   basis: 'fourier',
   fx: { rain: false, spark: false, mirror: false, glow: false, kaleido: false, comet: false, trail: false, stars: false, taper: false, circles: true, dots: true, loop: false, sync: false },
+  lineCol: 'src', // video / 3D: 'src' colours of the model or video, 'mono' the set colours, 'multi' one colour per circle group
   kal: 6, colTgt: 'tr',
   mir: { ang: 90, pos: 50, axis: true },
   col: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' }, bgStyle: 'grid', gsp: 40,
@@ -878,6 +879,7 @@ async function selectMode(m, focus) {
   if (want !== S.scene) {
     const prev = scenes[S.scene]; if (prev && prev.deactivate) prev.deactivate();
     S.scene = want; particles = [];
+    $('lineColBox').hidden = want === '2d';
     $('vbar').hidden = true;
     if (want !== '2d') {
       heroVisible(false);
@@ -966,7 +968,7 @@ function exportAs(fmt, then) {
     });
   }
 }
-const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis });
+const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis, lineCol: S.lineCol });
 function saveProject(name) {
   const data = {
     v: 7, app: 'FouriTre', w: Math.round(W), h: Math.round(H),
@@ -1001,6 +1003,7 @@ function loadProject(text) {
   if (['grid', 'dot', 'none'].includes(st.bgStyle)) { S.bgStyle = st.bgStyle; $('s-bg').value = st.bgStyle; }
   if (st.gsp) setRange('r-gs', S.gsp = st.gsp);
   if (st.fx) for (const k in S.fx) if (typeof st.fx[k] === 'boolean') setFx(k, st.fx[k]);
+  if (st.lineCol) setLineCol(st.lineCol);
   if (st.mir) { S.mir = { ...S.mir, ...st.mir }; setRange('r-ma', S.mir.ang); setRange('r-mp', S.mir.pos); }
   else { if (st.mirAngle != null) setRange('r-ma', S.mir.ang = st.mirAngle % 181); if (st.mirPos != null) setRange('r-mp', S.mir.pos = st.mirPos); if (typeof st.mirror === 'boolean') setFx('mirror', st.mirror); if (typeof st.rainbow === 'boolean') setFx('rain', st.rainbow); }
   if (S.scene !== '2d') selectMode('draw');
@@ -1051,8 +1054,15 @@ $('b-reveal').onclick = () => {
   if (isMobile()) closeSheet();
 };
 // ---- colours: target (line / circles / background / grid), one-click swatches, fine picker, opacity, themes
+function setLineCol(v) {
+  if (!['src', 'mono', 'multi'].includes(v)) return;
+  S.lineCol = v;
+  document.querySelectorAll('#lineCol [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+}
 function setCol(k, v) {
   const old = S.col[k];
+  // in video / 3D, picking a line or circle colour means "draw in this colour"
+  if ((k === 'tr' || k === 'ci') && S.scene !== '2d' && S.lineCol !== 'mono') { setLineCol('mono'); toast(T('lcToMono')); }
   S.col[k] = v;
   // recolour drawings that use the line colour (multi-coloured ones keep their own colours)
   if (k === 'tr') for (const l of layers) for (const c of l) if (c.color === old) c.color = v;
@@ -1060,7 +1070,8 @@ function setCol(k, v) {
 }
 function syncCol() {
   const v = S.col[S.colTgt];
-  document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.c === S.colTgt)); b.querySelector('.dot').style.background = S.col[b.dataset.c]; });
+  document.querySelectorAll('#lineCol [data-v]').forEach(b => { b.onclick = () => setLineCol(b.dataset.v); });
+document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.c === S.colTgt)); b.querySelector('.dot').style.background = S.col[b.dataset.c]; });
   document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hex6(v))));
   $('c-pick').value = hex6(v);
   setRange('r-alpha', Math.round(alphaOf(v) * 100)); $('o-alpha').value = Math.round(alphaOf(v) * 100) + '%';
@@ -1076,7 +1087,7 @@ $('r-alpha').addEventListener('input', (e) => { fill(e.target); setCol(S.colTgt,
 $('s-bg').onchange = (e) => { S.bgStyle = e.target.value; };
 function setFx(k, v) {
   S.fx[k] = v;
-  const b = document.querySelector(`[data-fx="${k}"]`); if (b) b.setAttribute('aria-pressed', String(v));
+  const b = document.querySelector(`[data-fx="${k}"]`); if (b) { b.setAttribute('aria-pressed', String(v)); b.classList.toggle('on', v); }
   if (k === 'mirror') $('mirBox').hidden = !v;
   if (k === 'kaleido') $('kalBox').hidden = !v;
   if (k === 'spark' && !v) particles = [];
@@ -1274,4 +1285,4 @@ const q = new URLSearchParams(location.search).get('mode');
 if (['image', 'text', 'preset', 'video', '3d'].includes(q)) selectMode(q);
 openShared();
 requestAnimationFrame(frame);
-window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol };
+window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol, setLineCol };

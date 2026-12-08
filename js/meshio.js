@@ -451,24 +451,71 @@ function buildColor(json, buffers, lib, parts, nv) {
     const t = bt && json.textures && json.textures[bt.index];
     return { f: (pb.baseColorFactor || [1, 1, 1, 1]).slice(0, 3), img: t && t.source != null ? t.source : -1, off: (tt && tt.offset) || [0, 0], sc: (tt && tt.scale) || [1, 1] };
   });
-  const C = { uv, mat, mats, imgs: {}, ready: false };
   const readImg = async (i) => {
     const im = json.images[i]; let bytes, type = im.mimeType || 'image/png';
     if (im.bufferView != null) { const bv = json.bufferViews[im.bufferView], b = buffers[bv.buffer || 0]; if (!b) return null; bytes = b.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength); }
     else if (/^data:/.test(im.uri || '')) { const sx = atob(im.uri.split(',')[1]); bytes = new Uint8Array(sx.length); for (let k = 0; k < sx.length; k++) bytes[k] = sx.charCodeAt(k); }
-    else { const f = lib && im.uri && lib.find(decodeURIComponent(im.uri)); if (!f) return null; bytes = new Uint8Array(await f.read()); type = /jpe?g$/i.test(im.uri) ? 'image/jpeg' : 'image/png'; }
-    const bmp = await createImageBitmap(new Blob([bytes], { type }));
-    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
-    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
-    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
-    return { w, h, d: x.getImageData(0, 0, w, h).data };
+    else { const f = lib && im.uri && lib.find(decodeURIComponent(im.uri)); if (!f) return null; bytes = new Uint8Array(await f.read()); return decodeImage(bytes, im.uri); }
+    return decodeImage(bytes, '', type);
   };
+  return makeCol(uv, mat, mats, readImg, true);
+}
+/** Colour lookup shared by all formats: per-vertex uv + material; materials have a colour and maybe a texture. */
+function makeCol(uv, mat, mats, readImg, linear) {
+  const C = { uv, mat, mats, imgs: {}, ready: false, linear };
   C.load = async () => {
     const used = new Set(mats.filter((m, i) => m.img >= 0 && mat.includes(i)).map(m => m.img));
     for (const i of used) { try { C.imgs[i] = await readImg(i); } catch (e) { C.imgs[i] = null; } }
     C.ready = true;
   };
   return C;
+}
+/** Decode a texture (PNG / JPEG / BMP / GIF / WebP by the browser, TGA here) to small RGBA pixels. */
+async function decodeImage(bytes, name = '', type = '') {
+  let src;
+  if (/\.tga$/i.test(name) || type === 'image/x-tga') { const t = decodeTGA(bytes); if (!t) return null; src = await createImageBitmap(new ImageData(t.d, t.w, t.h)); }
+  else {
+    if (/\.dds$/i.test(name)) return null;
+    if (!type) type = /jpe?g$/i.test(name) ? 'image/jpeg' : /bmp$/i.test(name) ? 'image/bmp' : /gif$/i.test(name) ? 'image/gif' : /webp$/i.test(name) ? 'image/webp' : 'image/png';
+    src = await createImageBitmap(new Blob([bytes], { type }));
+  }
+  const k = Math.min(1, 1024 / Math.max(src.width, src.height)), w = Math.max(1, Math.round(src.width * k)), h = Math.max(1, Math.round(src.height * k));
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h);
+  return { w, h, d: x.getImageData(0, 0, w, h).data };
+}
+/** TGA (true-colour / grey, raw or RLE), common for MMD textures. */
+function decodeTGA(b) {
+  if (b.length < 18) return null;
+  const idLen = b[0], cmT = b[1], it = b[2], cmLen = b[5] | b[6] << 8, cmBits = b[7], w = b[12] | b[13] << 8, h = b[14] | b[15] << 8, bpp = b[16], top = !!(b[17] & 32);
+  if (![2, 3, 10, 11].includes(it) || !w || !h) return null;
+  const px = bpp >> 3, grey = it === 3 || it === 11, out = new Uint8ClampedArray(w * h * 4);
+  let o = 18 + idLen + (cmT ? cmLen * ((cmBits + 7) >> 3) : 0), n = 0;
+  const put = (i) => {
+    const y = Math.floor(n / w), x = n % w, row = top ? y : h - 1 - y, d = (row * w + x) * 4;
+    if (grey) { out[d] = out[d + 1] = out[d + 2] = b[i]; out[d + 3] = 255; }
+    else if (px === 2) { const v = b[i] | b[i + 1] << 8; out[d] = (v >> 10 & 31) * 8.2; out[d + 1] = (v >> 5 & 31) * 8.2; out[d + 2] = (v & 31) * 8.2; out[d + 3] = 255; }
+    else { out[d] = b[i + 2]; out[d + 1] = b[i + 1]; out[d + 2] = b[i]; out[d + 3] = px === 4 ? b[i + 3] : 255; }
+    n++;
+  };
+  const N = w * h;
+  if (it < 9) { while (n < N && o + px <= b.length) { put(o); o += px; } }
+  else while (n < N && o < b.length) {
+    const c = b[o++], k = (c & 127) + 1;
+    if (c & 128) { for (let j = 0; j < k && n < N; j++) put(o); o += px; }
+    else for (let j = 0; j < k && n < N; j++) { put(o); o += px; }
+  }
+  return { w, h, d: out };
+}
+/** MMD materials -> colour lookup (texture if it can be read, else the diffuse colour). */
+function mmdColor(nv, uv, F, mats, texNames, lib) {
+  if (!mats.length) return null;
+  const mat = new Int32Array(nv).fill(-1);
+  let f0 = 0;
+  mats.forEach((m, i) => { for (let k = f0; k < f0 + m.n && k < F.length; k++) if (mat[F[k]] < 0) mat[F[k]] = i; f0 += m.n; });
+  const M = mats.map(m => ({ f: m.d, img: m.tex, off: [0, 0], sc: [1, 1] }));
+  const readImg = async (i) => { const nm = texNames[i]; const f = nm && lib && lib.find(nm); if (!f) return null; return decodeImage(new Uint8Array(await f.read()), nm); };
+  return makeCol(uv, mat, M, readImg, false);
 }
 async function parseGLB(buf, files) {
   const dv = new DataView(buf);
@@ -496,7 +543,7 @@ async function loadBuffers(json, files, bin) {
 }
 
 // ---------------------------------------------------------------- MMD: PMX / PMD
-function parsePMX(buf) {
+function parsePMX(buf, lib) {
   const r = reader(buf);
   if (new TextDecoder().decode(r.bytes(4)) !== 'PMX ') throw new Error('pmx');
   r.f32();
@@ -506,10 +553,10 @@ function parsePMX(buf) {
   const txt = () => { const n = r.i32(); return dec.decode(r.bytes(n)); };
   const idx = (sz, unsigned) => sz === 1 ? (unsigned ? r.u8() : r.i8()) : sz === 2 ? (unsigned ? r.u16() : r.i16()) : r.i32();
   txt(); txt(); txt(); txt();
-  const nv = r.i32(), V = new Float32Array(nv * 3), skI = new Int32Array(nv * 4).fill(-1), skW = new Float32Array(nv * 4);
+  const nv = r.i32(), V = new Float32Array(nv * 3), UV = new Float32Array(nv * 2), skI = new Int32Array(nv * 4).fill(-1), skW = new Float32Array(nv * 4);
   for (let i = 0; i < nv; i++) {
     const p = r.f3(); V[3 * i] = p[0]; V[3 * i + 1] = p[1]; V[3 * i + 2] = p[2];
-    r.skip(12 + 8 + 16 * addUV);
+    r.skip(12); UV[2 * i] = r.f32(); UV[2 * i + 1] = r.f32(); r.skip(16 * addUV);
     const t = r.u8();
     if (t === 0) { skI[4 * i] = idx(bSz); skW[4 * i] = 1; }
     else if (t === 1 || t === 3) { skI[4 * i] = idx(bSz); skI[4 * i + 1] = idx(bSz); const w = r.f32(); skW[4 * i] = w; skW[4 * i + 1] = 1 - w; if (t === 3) r.skip(36); }
@@ -519,12 +566,12 @@ function parsePMX(buf) {
   const nf = r.i32(), F = new Uint32Array(nf);
   for (let i = 0; i < nf; i++) F[i] = idx(vSz, true);
   // faces are clockwise in MMD; the order does not matter for lines
-  const nt = r.i32(); for (let i = 0; i < nt; i++) txt();
-  const nm = r.i32();
+  const nt = r.i32(), texNames = []; for (let i = 0; i < nt; i++) texNames.push(txt());
+  const nm = r.i32(), mats = [];
   for (let i = 0; i < nm; i++) {
-    txt(); txt(); r.skip(16 + 12 + 4 + 12 + 1 + 16 + 4); idx(tSz); idx(tSz); r.u8();
+    txt(); txt(); const d = [r.f32(), r.f32(), r.f32()]; r.skip(4 + 12 + 4 + 12 + 1 + 16 + 4); const tex = idx(tSz); idx(tSz); r.u8();
     const toon = r.u8(); if (toon === 0) idx(tSz); else r.u8();
-    txt(); r.i32();
+    txt(); mats.push({ d, tex: tex >= 0 && tex < nt ? tex : -1, n: r.i32() });
   }
   const nb = r.i32(), bones = [];
   for (let i = 0; i < nb; i++) {
@@ -544,21 +591,30 @@ function parsePMX(buf) {
     }
     bones.push(b);
   }
-  return mmdModel(V, F, bones, skI, skW);
+  const model = mmdModel(V, F, bones, skI, skW);
+  model.col = mmdColor(nv, UV, F, mats, texNames, lib);
+  return model;
 }
-function parsePMD(buf) {
+function parsePMD(buf, lib) {
   const r = reader(buf);
   if (new TextDecoder().decode(r.bytes(3)) !== 'Pmd') throw new Error('pmd');
   r.f32(); r.skip(20 + 256);
-  const nv = r.u32(), V = new Float32Array(nv * 3), skI = new Int32Array(nv * 4).fill(-1), skW = new Float32Array(nv * 4);
+  const nv = r.u32(), V = new Float32Array(nv * 3), UV = new Float32Array(nv * 2), skI = new Int32Array(nv * 4).fill(-1), skW = new Float32Array(nv * 4);
   for (let i = 0; i < nv; i++) {
     const p = r.f3(); V[3 * i] = p[0]; V[3 * i + 1] = p[1]; V[3 * i + 2] = p[2];
-    r.skip(20);
+    r.skip(12); UV[2 * i] = r.f32(); UV[2 * i + 1] = r.f32();
     skI[4 * i] = r.u16(); skI[4 * i + 1] = r.u16(); const w = r.u8() / 100; skW[4 * i] = w; skW[4 * i + 1] = 1 - w; r.u8();
   }
   const nf = r.u32(), F = new Uint32Array(nf);
   for (let i = 0; i < nf; i++) F[i] = r.u16();
-  const nm = r.u32(); r.skip(nm * 70);
+  const nm = r.u32(), mats = [], texNames = [];
+  for (let i = 0; i < nm; i++) {
+    const d = [r.f32(), r.f32(), r.f32()]; r.skip(4 + 4 + 12 + 12 + 1 + 1); const n = r.u32();
+    // "tex.bmp*sphere.sph": keep the colour texture, not the sphere map
+    const tn = r.sj(20).split('*').find(s => s && !/\.(sph|spa)$/i.test(s)) || '';
+    let tex = -1; if (tn) { tex = texNames.indexOf(tn); if (tex < 0) { tex = texNames.length; texNames.push(tn); } }
+    mats.push({ d, tex, n });
+  }
   const nb = r.u16(), bones = [];
   for (let i = 0; i < nb; i++) {
     const name = r.sj(20), parent = r.u16(); r.u16(); r.u8(); r.u16();
@@ -574,7 +630,9 @@ function parsePMD(buf) {
     }
     if (bones[ikb]) bones[ikb].ik = { target, loops, limit, links };
   }
-  return mmdModel(V, F, bones, skI, skW);
+  const model = mmdModel(V, F, bones, skI, skW);
+  model.col = mmdColor(nv, UV, F, mats, texNames, lib);
+  return model;
 }
 function mmdModel(V, F, bones, skI, skW) {
   const rig = new BoneRig(bones, skI, skW, V.length / 3);
@@ -829,8 +887,8 @@ export async function readModel(files) {
   }
   const ext = extOf(best.it), buf = await best.it.read();
   let model;
-  if (ext === 'pmx') model = parsePMX(buf);
-  else if (ext === 'pmd') model = parsePMD(buf);
+  if (ext === 'pmx') model = parsePMX(buf, lib);
+  else if (ext === 'pmd') model = parsePMD(buf, lib);
   else if (ext === 'glb' || ext === 'vrm') model = await parseGLB(buf, lib);
   else if (ext === 'gltf') { const json = JSON.parse(new TextDecoder().decode(buf)); model = parseGLTFDoc(json, await loadBuffers(json, lib, null), lib); }
   else if (ext === 'fbx') model = { pos: await parseFBX(buf) };

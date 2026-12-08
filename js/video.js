@@ -7,7 +7,7 @@ import { evalLap, lapFitPath } from './laplace.js';
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, groups: 6, bg: 'orig', vcol: true, sound: true };
+  const P = { fps: 12, sec: 10, thr: 50, pts: 1024, speed: 1, groups: 6, bg: 'orig', sound: true };
   const AMB_W = 48;
   let frames = [], thumbs = [], amb = [], aw = 0, ah = 0, ambH = 30, fps = 12, t = 0, playing = true, job = null, source = null;
   let everLoaded = false, gen = 0;
@@ -167,6 +167,7 @@ export function create(api) {
     }
     return out;
   }
+  const binRgb = b => { const f = v => Math.round(v / (NQ - 1) * 255); return [f(Math.floor(b / (NQ * NQ))), f(Math.floor(b / NQ) % NQ), f(b % NQ)]; };
   const binCss = b => { const f = v => Math.round(v / (NQ - 1) * 255); return `rgb(${f(Math.floor(b / (NQ * NQ)))},${f(Math.floor(b / NQ) % NQ)},${f(b % NQ)})`; };
   async function analyse(src) {
     if (job) job.cancel = true;
@@ -312,7 +313,6 @@ export function create(api) {
   $('vPlay').onclick = () => api.setPlaying(!playing);
   $('vMute').onclick = () => setSound(!P.sound);
   $('v-snd').onclick = () => setSound(!P.sound);
-  $('v-col').onclick = () => { P.vcol = !P.vcol; $('v-col').setAttribute('aria-pressed', String(P.vcol)); $('v-col').classList.toggle('on', P.vcol); };
   segPick('vBg', 'bg');
   $('vSeek').oninput = () => { t = +$('vSeek').value / fps + .001; api.fill($('vSeek')); if (au) au.currentTime = t; };
   const bind = (id, k, fmt, live) => {
@@ -423,10 +423,10 @@ export function create(api) {
         r = g.rec;
       }
       const X = ox + g.mx * s, Y = oy + g.my * s;
-      const col = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
+      const mode = S.lineCol, col = mode === 'src' ? g.col : mode === 'multi' ? api.PAL[gi % api.PAL.length] : S.col.tr;
       if (glow) { ctx.shadowBlur = 12; ctx.shadowColor = col; }
       const segs = S.fx.rain ? 12 : 1;
-      if (P.vcol && g.bins && !S.fx.rain) {
+      if (mode === 'src' && g.bins && !S.fx.rain) {
         // colour follows the picture: one batched path per colour bin
         const paths = new Map();
         for (let m = 0; m < M; m++) {
@@ -450,7 +450,11 @@ export function create(api) {
       if (glow) ctx.shadowBlur = 0;
       if (S.fx.circles || S.fx.dots) {
         const sp = g.sp, K = Math.max(1, Math.min(n, Math.round(S.cshow * (fr.length > 16 ? .2 : fr.length > 6 ? .45 : 1)))), u = ph / TAU;
-        const cc = api.rgb(S.col.ci), ca = cc[3], arm = api.lighten(cc, .4);
+        // circles: the set circle colour ('mono'), else the colour of what this chain is drawing right now
+        let cc = api.rgb(S.col.ci);
+        if (mode === 'src' && g.bins) { const q = binRgb(g.bins[Math.floor(ph / TAU * M) % M]); cc = [q[0], q[1], q[2], cc[3]]; }
+        else if (mode === 'multi') { const q = api.rgb(col); cc = [q[0], q[1], q[2], cc[3]]; }
+        const ca = cc[3], arm = api.lighten(cc, mode === 'mono' ? .4 : .2);
         let x = X, y = Y;
         if (L) { x += L.mx * s; y += L.my * s; }
         const jx = [], jy = [], jr = [], tail = K < n ? new Path2D() : null; let sx = 0, sy = 0;
@@ -500,10 +504,10 @@ export function create(api) {
     const W = api.W, H = api.H, i = Math.min(frames.length - 1, Math.floor(lastT * fps)), s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2, N = api.effN(), f = x => Math.round(x * 10) / 10, out = [];
     frames[i].forEach((g, gi) => {
       const M = g.sp.M, n = Math.min(N, M); if (g.recN !== n || !g.rec) { g.rec = rebuild(g.sp, n); g.recN = n; }
-      const r = g.rec, X = ox + g.mx * s, Y = oy + g.my * s, bins = new Map(), base = P.vcol ? g.col : gi ? api.PAL[gi % api.PAL.length] : S.col.tr;
+      const r = g.rec, X = ox + g.mx * s, Y = oy + g.my * s, bins = new Map(), mode = S.lineCol, base = mode === 'src' ? g.col : mode === 'multi' ? api.PAL[gi % api.PAL.length] : S.col.tr;
       for (let m = 0; m < M; m++) {
         if (g.jump[m]) continue;
-        const k = ((m + 1) % M) * 2, key = P.vcol && g.bins ? binCss(g.bins[m]) : base;
+        const k = ((m + 1) % M) * 2, key = mode === 'src' && g.bins ? binCss(g.bins[m]) : base;
         let d = bins.get(key); if (!d) bins.set(key, d = []);
         d.push(`M${f(X + r[2 * m] * s)} ${f(Y + r[2 * m + 1] * s)}L${f(X + r[k] * s)} ${f(Y + r[k + 1] * s)}`);
       }

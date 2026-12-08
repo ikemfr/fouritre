@@ -161,6 +161,8 @@ export function create(api) {
       }
       polys.push(line);
     }
+    // smooth parts (long hair, round shapes) have almost no sharp edges and would vanish: fill them with slices
+    for (const l of fillGaps(m, polys, edges, nrm, cosT)) polys.push(l);
     if (!polys.length) return null;
     // chain polylines by nearest endpoint
     const left = polys.slice(1), order = [polys[0]];
@@ -172,6 +174,79 @@ export function create(api) {
     }
     return order;
   }
+  /**
+   * Faces far from every sharp-edge line are "uncovered". Group them into connected patches and slice each patch
+   * across its longest side, so a smooth twin tail or a ball still gets drawn.
+   */
+  function fillGaps(m, polys, edges, nrm, cosT) {
+    const V = m.V, F = m.F, nf = F.length / 3;
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < V.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], V[i + a]); hi[a] = Math.max(hi[a], V[i + a]); }
+    const D = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1, cs = D / 45;
+    const key = (x, y, z) => (Math.floor((x - lo[0]) / cs) * 4096 + Math.floor((y - lo[1]) / cs)) * 4096 + Math.floor((z - lo[2]) / cs);
+    const cov = new Set();
+    for (const l of polys) for (let i = 0; i < l.length; i++) {
+      const p = l[i], q = l[Math.min(l.length - 1, i + 1)], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / (cs * .5)));
+      for (let s = 0; s <= n; s++) {
+        const x = p[0] + (q[0] - p[0]) * s / n, y = p[1] + (q[1] - p[1]) * s / n, z = p[2] + (q[2] - p[2]) * s / n;
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) cov.add(key(x + dx * cs, y + dy * cs, z + dz * cs));
+      }
+    }
+    // uncovered faces, joined into patches across smooth (not sharp) edges
+    const unc = new Uint8Array(nf), par = new Int32Array(nf).map((_, i) => i), fnd = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+    for (let f = 0; f < nf; f++) {
+      const a = F[3 * f], b = F[3 * f + 1], c = F[3 * f + 2];
+      unc[f] = cov.has(key((V[3 * a] + V[3 * b] + V[3 * c]) / 3, (V[3 * a + 1] + V[3 * b + 1] + V[3 * c + 1]) / 3, (V[3 * a + 2] + V[3 * b + 2] + V[3 * c + 2]) / 3)) ? 0 : 1;
+    }
+    for (const fs of edges.values()) {
+      if (fs.length !== 2 || !unc[fs[0]] || !unc[fs[1]]) continue;
+      const p = nrm[fs[0]], q = nrm[fs[1]];
+      if (p[0] * q[0] + p[1] * q[1] + p[2] * q[2] >= cosT) par[fnd(fs[1])] = fnd(fs[0]);
+    }
+    const patches = new Map();
+    for (let f = 0; f < nf; f++) if (unc[f]) { const r = fnd(f); if (!patches.has(r)) patches.set(r, []); patches.get(r).push(f); }
+    const out = [];
+    for (const fs of patches.values()) {
+      const pl = [Infinity, Infinity, Infinity], ph = [-Infinity, -Infinity, -Infinity];
+      for (const f of fs) for (let e = 0; e < 3; e++) { const i = F[3 * f + e]; for (let a = 0; a < 3; a++) { pl[a] = Math.min(pl[a], V[3 * i + a]); ph[a] = Math.max(ph[a], V[3 * i + a]); } }
+      const ext = [0, 1, 2].map(a => ph[a] - pl[a]), ax = ext.indexOf(Math.max(...ext));
+      if (ext[ax] < cs * 2.5) continue; // a speck
+      // flat panels stay empty (that is the look of this mode); only curved patches get slices
+      let sx = 0, sy = 0, sz = 0; for (const f of fs) { sx += nrm[f][0]; sy += nrm[f][1]; sz += nrm[f][2]; }
+      if (Math.hypot(sx, sy, sz) / fs.length > .75) continue;
+      const K = Math.max(2, Math.min(28, Math.round(ext[ax] / (cs * 2.2))));
+      for (let k = 0; k < K; k++) for (const ch of sliceFaces(V, F, fs, ax, pl[ax] + (k + .5) / K * ext[ax] + 1e-7)) if (ch.length > 2) out.push(ch);
+    }
+    return out;
+  }
+  /** Cut the given faces with the plane coordinate[ax] = h: open chains and closed loops, points anchored to the mesh. */
+  function sliceFaces(V, F, faces, ax, h) {
+    const adj = new Map(), pt = new Map();
+    const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
+    const cut = (a, b) => {
+      const k = ekey(a, b);
+      if (!pt.has(k)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0]; pt.set(k, q); }
+      return k;
+    };
+    for (const f of faces) {
+      const ids = [F[3 * f], F[3 * f + 1], F[3 * f + 2]], s = ids.map(i => V[3 * i + ax] > h);
+      if (s[0] === s[1] && s[1] === s[2]) continue;
+      const ks = [];
+      for (let e = 0; e < 3; e++) if (s[e] !== s[(e + 1) % 3]) ks.push(cut(ids[e], ids[(e + 1) % 3]));
+      if (ks.length !== 2 || ks[0] === ks[1]) continue;
+      for (const [x, y] of [[ks[0], ks[1]], [ks[1], ks[0]]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
+    }
+    const used = new Set(), chains = [];
+    const walk = (start) => {
+      const ch = []; let cur = start, prev = -1;
+      while (cur !== undefined && !used.has(cur)) { used.add(cur); ch.push(pt.get(cur)); const nx = (adj.get(cur) || []).find(x => x !== prev && !used.has(x)); prev = cur; cur = nx; }
+      if (cur !== undefined && cur === start && ch.length > 3) ch.push(ch[0]);
+      return ch;
+    };
+    for (const [k, nb] of adj) if (nb.length === 1 && !used.has(k)) chains.push(walk(k)); // open ends first
+    for (const k of adj.keys()) if (!used.has(k)) chains.push(walk(k)); // closed loops
+    return chains;
+  }
   /** Colour (0-255 rgb, lifted so it reads on a dark background) of a surface point, from the model's textures. */
   function colorAt(m, k) {
     const C = m.col; if (!C) return null;
@@ -181,16 +256,19 @@ export function create(api) {
       const n = w1 > .5 && w1 >= w2 ? b : w2 > .5 ? c : a; u = U[2 * n]; v = U[2 * n + 1]; // a seam: take the nearest corner
     }
     const M = C.mats[C.mat[a]]; if (!M) return null;
-    let r = 255, g = 255, bl = 255;
+    let r = 255, g = 255, bl = 255, tex = false;
     if (M.img >= 0) {
-      const T = C.imgs[M.img]; if (!T) return null;
-      let uu = u * M.sc[0] + M.off[0], vv = v * M.sc[1] + M.off[1]; uu -= Math.floor(uu); vv -= Math.floor(vv);
-      const i = 4 * (Math.min(T.h - 1, Math.floor(vv * T.h)) * T.w + Math.min(T.w - 1, Math.floor(uu * T.w)));
-      if (T.d[i + 3] < 80) return null;
-      r = T.d[i]; g = T.d[i + 1]; bl = T.d[i + 2];
+      const T = C.imgs[M.img];
+      if (T) {
+        let uu = u * M.sc[0] + M.off[0], vv = v * M.sc[1] + M.off[1]; uu -= Math.floor(uu); vv -= Math.floor(vv);
+        const i = 4 * (Math.min(T.h - 1, Math.floor(vv * T.h)) * T.w + Math.min(T.w - 1, Math.floor(uu * T.w)));
+        if (T.d[i + 3] < 80) return null;
+        r = T.d[i]; g = T.d[i + 1]; bl = T.d[i + 2]; tex = true;
+      }
     }
-    const f = M.f.map(x => Math.pow(Math.max(0, Math.min(1, x)), 1 / 2.2));
-    r *= f[0]; g *= f[1]; bl *= f[2];
+    // glTF: colour factor (linear) times texture; MMD: the texture alone, or the diffuse colour when there is none
+    if (C.linear) { const f = M.f.map(x => Math.pow(Math.max(0, Math.min(1, x)), 1 / 2.2)); r *= f[0]; g *= f[1]; bl *= f[2]; }
+    else if (!tex) { r = 255 * Math.min(1, M.f[0]); g = 255 * Math.min(1, M.f[1]); bl = 255 * Math.min(1, M.f[2]); }
     // dark hair / clothes would vanish on the dark background: raise the lightness, keep hue and saturation
     return liftRgb(r, g, bl);
   }
@@ -339,7 +417,7 @@ export function create(api) {
     anim.parts = parts; anim.Ms = Ms;
     startAnim();
   }
-  const makeGroup = (g, M, gi) => { const curve = resample3(g, M); return { curve, fr: fourier3(curve), rec: null, recN: -1, lp: null, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
+  const makeGroup = (g, M, gi) => { const curve = resample3(g, M); return { curve, fr: fourier3(curve), rec: null, recN: -1, lp: null, gi, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
 
   // ---------- motion: the lines are tied to the surface (anchors), so they move with the bones
   const FPS = 15;
@@ -538,14 +616,15 @@ export function create(api) {
     let rec;
     if (lap) rec = lapRec(g, n);
     else { if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; } rec = g.rec; }
-    const col = g.color || S.col.tr;
+    // line colour: the model's own colours ('src'), one colour ('mono') or one colour per circle group ('multi')
+    const mode = S.lineCol, col = mode === 'mono' ? S.col.tr : mode === 'multi' ? api.PAL[g.gi % api.PAL.length] : g.color || S.col.tr;
     // curve, bucketed by depth for a 3D feel
     const kEnd = done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M), B = 8;
     const Q = new Float32Array((kEnd + 1) * 3);
     for (let m = 0; m <= kEnd; m++) { const q = pr(rec[0][m % M], rec[1][m % M], rec[2][m % M]); Q[3 * m] = q[0]; Q[3 * m + 1] = q[1]; Q[3 * m + 2] = q[2]; }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, S.lw * .85);
     if (S.fx.glow) { ctx.shadowBlur = 10; ctx.shadowColor = col; }
-    const CC = curve.C && !S.fx.rain ? curve.C : null;
+    const CC = mode === 'src' && curve.C && !S.fx.rain ? curve.C : null;
     if (CC) {
       // the model's own colours: one path per (colour bin, depth)
       const bins = new Map(), BD = 4;
@@ -579,11 +658,11 @@ export function create(api) {
     if (!done && (S.fx.circles || S.fx.dots)) {
       const T3 = lap ? g.lp.fit.terms : fr.terms;
       const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
-      let cc = api.rgb(S.col.ci); const ca = cc[3] * (curve.C ? .55 : 1);
-      if (curve.C) { // circles take the colour of the part the pen is drawing right now
-        const ix = Math.min(M - 1, Math.floor((tm / TAU % 1) * M)) * 3; cc = [curve.C[ix], curve.C[ix + 1], curve.C[ix + 2], cc[3]];
-      }
-      const arm = api.lighten(cc, .4), u = tm / TAU;
+      // circles: the set circle colour ('mono'), else the colour of what this group is drawing right now
+      let cc = api.rgb(S.col.ci); const ca = cc[3] * (mode === 'mono' ? 1 : .85);
+      if (CC) { const ix = Math.min(M - 1, Math.floor((tm / TAU % 1) * M)) * 3; cc = [CC[ix], CC[ix + 1], CC[ix + 2], cc[3]]; }
+      else if (mode !== 'mono') { const q = api.rgb(col); cc = [q[0], q[1], q[2], cc[3]]; }
+      const arm = api.lighten(cc, mode === 'mono' ? .4 : .2), u = tm / TAU;
       let c = (lap ? g.lp.fit.c0 : fr.c0).slice();
       const tail = K < n ? new Path2D() : null, NB = api.NB;
       const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
@@ -633,7 +712,7 @@ export function create(api) {
     const W = api.W, H = api.H, pr = proj(W, H), f = x => Math.round(x * 10) / 10, out = [];
     for (const g of groups) {
       const rec = recOfGroup(g), M = g.fr.M, curve = g.curve, bins = new Map();
-      const CC = curve.C && !S.fx.rain ? curve.C : null, base = g.color || S.col.tr;
+      const mode = S.lineCol, CC = mode === 'src' && curve.C && !S.fx.rain ? curve.C : null, base = mode === 'mono' ? S.col.tr : mode === 'multi' ? api.PAL[g.gi % api.PAL.length] : g.color || S.col.tr;
       let prev = pr(rec[0][0], rec[1][0], rec[2][0]);
       for (let m = 0; m < M; m++) {
         const q = pr(rec[0][(m + 1) % M], rec[1][(m + 1) % M], rec[2][(m + 1) % M]);
