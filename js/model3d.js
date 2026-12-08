@@ -411,9 +411,7 @@ export function create(api) {
     const Ms = parts.map(g => { const len = g.reduce((a, l) => a + l.length, 0); let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2; return M; });
     groups = parts.map((g, gi) => makeGroup(g, Ms[gi], gi));
     fr = groups[0].fr; tm = 0; done = false; loaded = true;
-    // sample mesh vertices for the faint model view
-    const nv = m.V.length / 3, step = Math.max(1, Math.floor(nv / 3000));
-    mesh.dots = []; for (let i = 0; i < nv; i += step) mesh.dots.push([m.V[3 * i], m.V[3 * i + 1], m.V[3 * i + 2]]);
+    mesh.view = null; viewKey = -1;
     anim.parts = parts; anim.Ms = Ms;
     startAnim();
   }
@@ -421,6 +419,7 @@ export function create(api) {
 
   // ---------- motion: the lines are tied to the surface (anchors), so they move with the bones
   const FPS = 15;
+  const motionTime = (f) => f / FPS;
   const anim = { parts: null, Ms: null, frames: [], t: 0, job: null, motion: null, vmd: null };
   const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
   function startAnim() {
@@ -443,7 +442,7 @@ export function create(api) {
     const out = [];
     for (let f = 0; f < nF; f++) {
       if (my.cancel) return;
-      poseVerts(model, motion, f / FPS, oids, raw);
+      poseVerts(model, motion, motionTime(f), oids, raw);
       for (let i = 0; i < wids.length; i++) {
         const w = wids[i], o = oids[i];
         W[3 * w] = (raw[3 * o] - c[0]) * s; W[3 * w + 1] = (raw[3 * o + 1] - c[1]) * s; W[3 * w + 2] = (raw[3 * o + 2] * fz - c[2]) * s;
@@ -570,11 +569,87 @@ export function create(api) {
     }
     if (S.basis === 'laplace') lapWork();
     const pr = proj(W, H);
-    if (P.mesh && mesh && mesh.dots) {
-      ctx.fillStyle = 'rgba(160,175,220,.28)';
-      for (const d of mesh.dots) { const q = pr(d[0], d[1], d[2]); ctx.fillRect(q[0], q[1], 1.3, 1.3); }
-    }
+    if (P.mesh && mesh) drawModel(ctx, pr, W, H, moving);
     for (const g of groups) drawGroup(ctx, g, pr);
+  }
+  // ---------- the original model, shaded faces under the lines (posed like the lines when a motion plays)
+  const VIEW_MAX = 5000, SHADES = 8;
+  let viewKey = -1, viewCv = null;
+  function modelView() {
+    if (mesh.view) return mesh.view;
+    const V = mesh.V, F = mesh.F, nf = F.length / 3;
+    let ids = Array.from({ length: nf }, (_, i) => i);
+    if (nf > VIEW_MAX) { // keep the largest faces: the silhouette stays whole, only tiny details drop out
+      const area = new Float64Array(nf);
+      for (let i = 0; i < nf; i++) {
+        const a = 3 * F[3 * i], b = 3 * F[3 * i + 1], c = 3 * F[3 * i + 2];
+        const u = [V[b] - V[a], V[b + 1] - V[a + 1], V[b + 2] - V[a + 2]], v = [V[c] - V[a], V[c + 1] - V[a + 1], V[c + 2] - V[a + 2]];
+        area[i] = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+      }
+      ids.sort((x, y) => area[y] - area[x]); ids = ids.slice(0, VIEW_MAX);
+    }
+    const n = ids.length, tri = new Uint32Array(3 * n), col = new Uint8Array(3 * n), vmap = new Map(), wids = [];
+    const loc = (w) => { let j = vmap.get(w); if (j === undefined) { j = wids.length; vmap.set(w, j); wids.push(w); } return j; };
+    for (let t = 0; t < n; t++) {
+      const i = ids[t];
+      for (let k = 0; k < 3; k++) tri[3 * t + k] = loc(F[3 * i + k]);
+      const c = mesh.col && colorAt(mesh, [F[3 * i], F[3 * i + 1], F[3 * i + 2], 1 / 3, 1 / 3]);
+      const rgb = c ? hexRgb(c) : [150, 165, 210];
+      col[3 * t] = rgb[0]; col[3 * t + 1] = rgb[1]; col[3 * t + 2] = rgb[2];
+    }
+    const P0 = new Float64Array(3 * wids.length);
+    wids.forEach((w, j) => { P0[3 * j] = V[3 * w]; P0[3 * j + 1] = V[3 * w + 1]; P0[3 * j + 2] = V[3 * w + 2]; });
+    return (mesh.view = { tri, col, wids, oids: mesh.orig ? wids.map(w => mesh.orig[w]) : null, P0, Pt: new Float64Array(P0.length), raw: null, css: new Array(n * SHADES) });
+  }
+  function hexRgb(c) {
+    if (Array.isArray(c)) return c;
+    const m = /^#?([0-9a-f]{6})/i.exec(String(c)); if (m) { const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+    const r = /(\d+)\D+(\d+)\D+(\d+)/.exec(String(c)); return r ? [+r[1], +r[2], +r[3]] : [150, 165, 210];
+  }
+  /** vertex positions of the view at the current motion frame (same time base as the baked lines) */
+  function viewPose(v, moving) {
+    if (!moving || !mesh.model || !v.oids) return v.P0;
+    const nF = anim.frames.length, i = Math.floor(anim.t * FPS) % Math.max(1, anim.job ? nF : nF);
+    const f = Math.min(i, nF - 1);
+    if (f === viewKey) return v.Pt;
+    viewKey = f;
+    const model = mesh.model, motion = anim.motion === 'vmd' ? anim.vmd : anim.motion, { c, s } = mesh.xf, fz = mesh.fz;
+    if (!v.raw) v.raw = new Float32Array(model.V.length);
+    poseVerts(model, motion, motionTime(f), v.oids, v.raw);
+    for (let j = 0; j < v.oids.length; j++) {
+      const o = v.oids[j];
+      v.Pt[3 * j] = (v.raw[3 * o] - c[0]) * s; v.Pt[3 * j + 1] = (v.raw[3 * o + 1] - c[1]) * s; v.Pt[3 * j + 2] = (v.raw[3 * o + 2] * fz - c[2]) * s;
+    }
+    return v.Pt;
+  }
+  // flat-shade levels share one colour string, so neighbouring faces of one material fill as a single path
+  const shadeCss = (col, t, sh) => { const k = .4 + .6 * sh / (SHADES - 1); return `rgb(${col[3 * t] * k | 0},${col[3 * t + 1] * k | 0},${col[3 * t + 2] * k | 0})`; };
+  function drawModel(ctx, pr, W, H, moving) {
+    const v = modelView(), Pp = viewPose(v, moving), nv = Pp.length / 3, n = v.tri.length / 3;
+    const X = new Float32Array(nv), Y = new Float32Array(nv), Z = new Float32Array(nv);
+    for (let j = 0; j < nv; j++) { const q = pr(Pp[3 * j], Pp[3 * j + 1], Pp[3 * j + 2]); X[j] = q[0]; Y[j] = q[1]; Z[j] = q[2]; }
+    // far to near (painter's order), flat shading from the face normal
+    const order = new Uint32Array(n), depth = new Float32Array(n);
+    for (let t = 0; t < n; t++) { order[t] = t; depth[t] = Z[v.tri[3 * t]] + Z[v.tri[3 * t + 1]] + Z[v.tri[3 * t + 2]]; }
+    order.sort((a, b) => depth[b] - depth[a]);
+    let cur = null;
+    if (!viewCv || viewCv.width !== ctx.canvas.width || viewCv.height !== ctx.canvas.height) { viewCv = document.createElement('canvas'); viewCv.width = ctx.canvas.width; viewCv.height = ctx.canvas.height; }
+    const g = viewCv.getContext('2d'), tf = ctx.getTransform();
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, viewCv.width, viewCv.height); g.setTransform(tf);
+    for (let k = 0; k < n; k++) {
+      const t = order[k], a = v.tri[3 * t], b = v.tri[3 * t + 1], c = v.tri[3 * t + 2];
+      const ux = X[b] - X[a], uy = Y[b] - Y[a], uz = Z[b] - Z[a], wx = X[c] - X[a], wy = Y[c] - Y[a], wz = Z[c] - Z[a];
+      // screen-space normal: light from the viewer and a little from above
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, L = Math.hypot(nx, ny, nz) || 1;
+      const sh = Math.min(SHADES - 1, Math.round((SHADES - 1) * Math.min(1, Math.abs(nz / L) * .85 + Math.max(0, -ny / L) * .3)));
+      const st = v.css[t * SHADES + sh] || (v.css[t * SHADES + sh] = shadeCss(v.col, t, sh));
+      if (st !== cur) { if (cur) g.fill(); g.fillStyle = cur = st; g.beginPath(); }
+      // one winding for every triangle: overlapping faces in a shared path must not cancel out (nonzero rule)
+      if (nz >= 0) { g.moveTo(X[a], Y[a]); g.lineTo(X[b], Y[b]); g.lineTo(X[c], Y[c]); } else { g.moveTo(X[a], Y[a]); g.lineTo(X[c], Y[c]); g.lineTo(X[b], Y[b]); }
+      g.closePath();
+    }
+    if (cur) g.fill();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .42; ctx.drawImage(viewCv, 0, 0); ctx.restore();
   }
   // ---------- Laplace: damped ellipses e^{σu}(A cos 2πku + B sin 2πku), fitted a few groups per frame
   const lapK = () => Math.min(S.N, api.LAPMAX);
