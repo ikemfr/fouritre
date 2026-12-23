@@ -41,15 +41,16 @@ export function compact(layers, budget = 5000) {
     // close the loop exactly if the original was closed
     const a = c.pts[0], z = c.pts[c.pts.length - 1];
     if (Math.hypot(a.x - z.x, a.y - z.y) < 1 && (d.length > 2)) d.push(Math.round(a.x) - px, Math.round(a.y) - py);
-    return [c.color, Math.round(c.dx || 0), Math.round(c.dy || 0), d];
+    const ed = c.ed ? Object.entries(c.ed).map(([f, v]) => [+f, ...v.map(q => Math.round(q * 100) / 100)]) : null; // circles changed by hand
+    return ed ? [c.color, Math.round(c.dx || 0), Math.round(c.dy || 0), d, ed] : [c.color, Math.round(c.dx || 0), Math.round(c.dy || 0), d];
   }));
 }
 export function expand(L) {
   return L.map(l => ({
-    cons: l.map(([color, dx, dy, d]) => {
+    cons: l.map(([color, dx, dy, d, ed]) => {
       const pts = []; let x = 0, y = 0;
       for (let i = 0; i + 1 < d.length; i += 2) { x += d[i]; y += d[i + 1]; pts.push({ x, y }); }
-      return { color, dx, dy, pts };
+      return { color, dx, dy, pts, ...(Array.isArray(ed) ? { ed: Object.fromEntries(ed.map(([f, a, b]) => [f, [a, b]])) } : {}) };
     }),
   }));
 }

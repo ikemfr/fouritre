@@ -13,7 +13,7 @@
 <link rel="alternate" hreflang="ja" href="https://fouritre.vercel.app/guide/">
 <link rel="alternate" hreflang="x-default" href="https://fouritre.vercel.app/guide/en/">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#070a12">
+<meta name="theme-color" content="#16291f">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="FouriTre">
 <meta property="og:locale" content="en_US">
@@ -27,11 +27,11 @@
 <meta name="twitter:title" content="FouriTre Guide | Fourier transform epicycle drawing">
 <meta name="twitter:description" content="How to use FouriTre, the free web app that redraws your lines, videos and 3D models with spinning circles, and how the Fourier transform behind it works.">
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23070a12'/><circle cx='50' cy='50' r='35' fill='none' stroke='%236d8cff' stroke-width='3'/><circle cx='50' cy='15' r='5' fill='%23f5c451'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,7 +43,7 @@
       "description": "FouriTre is a free web app that redraws your drawings, images, text, videos and 3D models with chains of spinning circles (epicycles) using the Fourier transform. This guide covers every feature, the hands-on labs about JPEG and MP3 compression, and how the discrete Fourier transform (DFT) works.",
       "inLanguage": "en",
       "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-05",
+      "dateModified": "2026-12-23",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/en/",
       "about": [
         {
@@ -133,7 +133,7 @@
           "name": "Does it work on phones?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right."
+            "text": "Yes. Draw on the board with your finger, choose what to draw with the buttons at the top, and open the settings with the button at the top right."
           }
         },
         {
@@ -162,8 +162,9 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav"><div class="in">
-  <a class="brand" href="/?lang=en"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#3b4a7a" stroke-width="1.4"/><line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#6d8cff" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="2.2" fill="#f5c451"/></svg></span>FouriTre</a>
+  <a class="brand" href="/?lang=en"><span class="logo" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 28 28" fill="none"><circle cx="13" cy="15" r="9" stroke="#ff9fb0" stroke-width="3"/><path d="M13 15 21 6" stroke="#fbf8ee" stroke-width="3.4" stroke-linecap="round"/><circle cx="21" cy="6" r="3" fill="#fbf8ee"/></svg></span>FouriTre</a>
   <a class="lk" href="#quickstart">Quick start</a>
+  <a class="lk" href="#play">Play with the circles</a>
   <a class="lk" href="#labs">Labs</a>
   <a class="lk" href="#math">How it works</a>
   <a class="lk" href="#faq">FAQ</a>
@@ -172,7 +173,6 @@
 
 <section class="hero" aria-labelledby="top-h">
   <div>
-    <p class="eyebrow">How to use FouriTre</p>
     <h1 id="top-h"><span>Redraw anything<br>with spinning circles.</span></h1>
     <p class="lead"><b>FouriTre</b> applies the <b>Fourier transform</b> to your drawings, images, text, <b>videos</b> and <b>3D models</b>, then redraws them with a chain of spinning circles (<b>epicycles</b>). This guide explains every feature and the math behind it.</p>
     <a class="cta lg" href="/?lang=en">Start drawing →</a>
@@ -187,6 +187,7 @@
     <p>Contents</p>
     <a href="#what">What is FouriTre?</a>
     <a href="#quickstart">Get started in 3 steps</a>
+    <a href="#play">Play with the circles</a>
     <a href="#ui">Simple and Detailed</a>
     <a href="#modes">Six input modes</a>
     <a href="#video">Video</a>
@@ -202,37 +203,49 @@
   </nav>
   <main id="main">
     <section id="what">
-      <h2><small>About</small>What is FouriTre?</h2>
+      <h2>What is FouriTre?</h2>
       <p>Any closed curve can be seen as the path traced by the tip of a chain of circles spinning at different speeds. That is the idea behind the <b>Fourier series</b>, and FouriTre is a visual tool that lets you see and play with it.</p>
       <p>Draw a stroke on the canvas and the <b>discrete Fourier transform (DFT)</b> breaks it into frequency components. Each component becomes a circle; chained from largest to smallest, the last tip redraws your line. With few circles the shape is round and blurry; add more and the detail comes back, all in real time.</p>
       <p>It works for videos and 3D models too, and the <b>Labs</b> let you try how the same idea powers JPEG and MP3 compression. Use it as a teaching aid for the Fourier transform or just to make fun animations.</p>
     </section>
 
     <section id="quickstart">
-      <h2><small>Quick start</small>Get started in 3 steps</h2>
+      <h2>Get started in 3 steps</h2>
       <ol class="steps">
         <li><b>Open the app</b><br>Open <a href="/?lang=en">fouritre.vercel.app</a> in your browser. It starts in “Draw” mode.</li>
         <li><b>Draw one stroke</b><br>Drag with the mouse or your finger, then let go. Spinning circles appear and redraw your line.</li>
-        <li><b>Change the number of circles</b><br>Move the “Circles” slider in the panel (on phones, tap the settings button at the top right). When you like it, save it with “Export”.</li>
+        <li><b>Change the number of circles</b><br>Slide the handle on the strip of circles under the board. “Grow from 1 circle” shows the shape building up. When you like it, press “Save & share” at the top right.</li>
       </ol>
       <figure class="demo"><video poster="/assets/demo/quickstart-en.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Draw one stroke and spinning circles redraw it. Fewer circles make the shape rounder."><source src="/assets/demo/quickstart-en.webm" type="video/webm"><source src="/assets/demo/quickstart-en.mp4" type="video/mp4"></video><figcaption>Draw one stroke and spinning circles redraw it. Fewer circles make the shape rounder.</figcaption></figure>
-      <div class="note">Tip: don’t want to draw? Pick a heart or star in “Examples”, or press “Surprise me” at the bottom of the screen.</div>
+      <div class="note">Tip: don’t want to draw? Pick the flower or the heart in “Examples”, or press “Random” at the bottom of the screen.</div>
+    </section>
+
+    <section id="play">
+      <h2>Play with the circles</h2>
+      <p>The <b>strip of circles</b> under the board is the heart of FouriTre. It lines up the circles that are drawing your picture right now, biggest first.</p>
+      <div class="cards">
+        <div class="card"><h3>The strip of circles</h3><p>Slide the handle to change how many circles are used: rough shapes on the left, the original line on the right. Point at a circle in the strip and the same circle lights up in the drawing, with its rank, direction and speed.</p></div>
+        <div class="card"><h3>Grow from 1 circle</h3><p>Starts with a single circle and adds more, so you can watch the shape appear. Works for drawings, images, text, examples, <b>video and 3D</b>.</p></div>
+        <div class="card"><h3>Grab a circle</h3><p>Drag the round handle at the end of a circle’s arm to change its size and angle, and the whole drawing changes shape. The bigger the circle, the bigger the change. You can always undo it.</p></div>
+        <div class="card"><h3>Listen</h3><p>Turns the circles in use into sound: one circle is a pure tone, more circles make it richer. It is in stereo, so with earphones you hear the sideways movement on the left and the up-and-down movement on the right.</p></div>
+      </div>
+      <figure class="demo"><video poster="/assets/demo/grab.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Grab a circle: move one arm and the whole drawing changes."><source src="/assets/demo/grab.webm" type="video/webm"><source src="/assets/demo/grab.mp4" type="video/mp4"></video><figcaption>Grab a circle: move one arm and the whole drawing changes.</figcaption></figure>
     </section>
 
     <section id="ui">
-      <h2><small>Simple / Detailed</small>Simple and Detailed</h2>
-      <p>There are two views, switched at the top left. <b>Simple</b> shows only what you need: what to draw, the number of circles, the drawing time and three effects. It is the default, so you can start without reading anything.</p>
+      <h2>Simple and Detailed</h2>
+      <p>There are two views, switched at the top left. <b>Simple</b> shows only the settings you use most. It is the default, so you can start without reading anything. The settings have four parts (the current mode, View, Effects and Colours); press a heading at the top to jump to it.</p>
       <p><b>Detailed</b> shows every setting: stabilizer and smoothing, edge threshold, colors and opacity, extra effects, saving projects, and the fine settings for video and 3D. Editing tools (undo, move, copy, delete) live in the top bar in both views. Your choice is remembered next time.</p>
     </section>
 
     <section id="modes">
-      <h2><small>Input modes</small>Six input modes</h2>
-      <p>Choose what to turn into epicycles under “What to draw?”.</p>
+      <h2>Six input modes</h2>
+      <p>Choose what to turn into epicycles with the buttons on the left edge (at the top on phones).</p>
       <div class="cards">
         <div class="card"><h3>Draw</h3><p>Draw freely with the mouse or a finger. In Detailed view, “Stabilizer” reduces shaky lines and “Smoothing” rounds off the finished stroke.</p></div>
         <div class="card"><h3>Image</h3><p>Load a photo or drawing and its outlines are found and turned into lines. Try it with “Portrait of Fourier”. Changing the outline sensitivity, the number of lines or black-and-white <b>redraws it right away</b>.</p></div>
         <div class="card"><h3>Text</h3><p>Traces the outline of text and <b>emoji</b> (😀🐱🌸…); emoji keep their inner lines such as eyes and mouths. Besides the built-in fonts you can pick <b>free fonts (Google Fonts)</b> — rounded, handwritten, pixel, brush and more — or load your own (TTF / OTF / WOFF). Changing the text, font or size redraws it right away.</p></div>
-        <div class="card"><h3>Examples</h3><p>Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.</p></div>
+        <div class="card"><h3>Examples</h3><p>Hanamaru (the flower mark Japanese teachers draw on good work), star, heart, butterfly, cat, infinity, spiral, square wave, π, DNA and the Fourier portrait, picked by their pictures.</p></div>
         <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
         <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Five samples are included, one of them a moving doll.</p></div>
       </div>
@@ -248,7 +261,7 @@
     </section>
 
     <section id="video">
-      <h2><small>Video</small>Turn a video into epicycles</h2>
+      <h2>Turn a video into epicycles</h2>
       <p>In <b>Video</b> mode, pick a video file (or press “Sample video”). Each frame is outlined, the outlines are joined into one line, and that line is Fourier-transformed. During playback each frame is redrawn by a chain of circles.</p>
       <p>You can <b>change the number of circles while the video plays</b>: with few circles everything melts into rounded blobs, with many the original motion appears. The bar at the bottom lets you pause and seek.</p>
       <p>A video is split into parts, each drawn by its <b>own group of circles</b> (you can change how many). The <b>original sound plays in sync</b>, line colors are taken from the picture, and the background can follow the video’s colors (“ambient”), show the original faintly, or use the theme color.</p>
@@ -263,9 +276,9 @@
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small>Draw 3D models with Fourier series</h2>
+      <h2>Draw 3D models with Fourier series</h2>
       <p>In <b>3D</b> mode, a model is cut into slices (contours) or its sharp edges are picked out, and those lines are joined into one 3D path. Fourier series in x, y and z turn each pair of terms into an <b>ellipse in 3D space</b>, and the chain of ellipses draws the model.</p>
-      <p>Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Four samples are included: donut, knot, vase and polyhedron.</p>
+      <p>Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. “Show model” (Detailed) puts the model, with its colors and textures, under the lines and moves it along with them. The samples are a donut, a knot, a vase, a polyhedron and a moving doll.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="A knot drawn by 3D Fourier series. The circles become ellipses in space."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>A knot drawn by 3D Fourier series. The circles become ellipses in space.</figcaption></figure>
       <ul>
         <li>Supported formats: OBJ, STL (binary / ASCII), GLB, glTF, VRM, FBX and MMD models (PMX / PMD). You can choose a model together with its textures, .mtl or .bin files, or one ZIP that holds them all. Compressed GLB (such as Draco) is not supported; export it without compression.</li>
@@ -278,53 +291,55 @@
     </section>
 
     <section id="settings">
-      <h2><small>Settings</small>Circle settings</h2>
+      <h2>Circle settings</h2>
       <table>
-        <tr><th scope="row">Number of circles (1–5000)</th><td>How many frequency components are used. Fewer gives a simpler, rounder shape; more brings it closer to the original line. Use the slider, the − / + buttons or the ↑ ↓ keys.</td></tr>
-        <tr><th scope="row">Grow from 1 circle</th><td>Starts with one circle and adds more step by step, so you can watch the shape converge. Works not only for drawings, images, text and templates but also for <b>video and 3D</b>, and with the Laplace basis too.</td></tr>
+        <tr><th scope="row">Number of circles (1–5000)</th><td>How many frequency components are used. Fewer gives a simpler, rounder shape; more brings it closer to the original line. Use the strip under the board, the − / + buttons or the ↑ ↓ keys.</td></tr>
         <tr><th scope="row">Method: Fourier / Laplace</th><td><b>Fourier</b> draws with circles spinning at a steady size; <b>Laplace</b> uses “spiral circles” that grow or shrink as they spin. With Laplace, an s-plane chart shows where each component sits.</td></tr>
         <tr><th scope="row">Circle groups</th><td>Images, text, video and 3D are split into several parts, each drawn at the same time by its own chain of circles.</td></tr>
         <tr><th scope="row">Drawing time (0.5–30 s)</th><td>Seconds to draw one full loop. The speed is the same on 60 Hz and 120 Hz screens.</td></tr>
         <tr><th scope="row">Line width (Detailed)</th><td>Thickness of the traced line.</td></tr>
-        <tr><th scope="row">Colors</th><td>A palette of common colors you can pick in one click, a fine color picker and <b>opacity</b>. Change the line, circle, background and pattern colors, or switch everything at once with a theme (Night, Chalkboard, Paper, Neon, Ocean, Sunset).</td></tr>
+        <tr><th scope="row">Colors</th><td>A palette of common colors you can pick in one click, a fine color picker and <b>opacity</b>. Change the line, circle, background and pattern colors, or switch everything at once with a theme (Chalkboard, Paper, Night, Ocean, Sunset, Neon). Buttons and panels take on the colors you pick.</td></tr>
         <tr><th scope="row">Circles shown clearly</th><td>The biggest circles are drawn boldly and the many tiny ones are folded into one thin line, so you can see how the circles connect (Detailed mode).</td></tr>
         <tr><th scope="row">Line & circle colour (video, 3D)</th><td>“Original” uses the colours of the model (hair, clothes) or of the video. “One colour” uses the line and circle colours you pick; “Colourful” gives each circle group its own colour. Picking a line or circle colour in video or 3D switches to “One colour”. “Show circles & arms” and “Show moving dots” hide the circles and the dots separately.</td></tr>
       </table>
     </section>
 
     <section id="effects">
-      <h2><small>Effects</small>Effects</h2>
+      <h2>Effects</h2>
       <figure class="demo"><video poster="/assets/demo/effects.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Mirror + Rainbow + Sparkle."><source src="/assets/demo/effects.webm" type="video/webm"><source src="/assets/demo/effects.mp4" type="video/mp4"></video><figcaption>Mirror + Rainbow + Sparkle.</figcaption></figure>
       <table>
         <tr><th scope="row">Rainbow</th><td>Draws the line in rainbow colors.</td></tr>
         <tr><th scope="row">Sparkle</th><td>Sparkling particles fly from the pen tip.</td></tr>
         <tr><th scope="row">Mirror</th><td>Also draws a reflection across an axis. You can change the angle and position of the mirror and show or hide the axis.</td></tr>
-        <tr><th scope="row">Glow</th><td>The line glows softly.</td></tr>
+        <tr><th scope="row">Neon</th><td>The line glows softly.</td></tr>
         <tr><th scope="row">Kaleidoscope</th><td>Draws rotated copies around the center; the number of segments is adjustable.</td></tr>
         <tr><th scope="row">Comet</th><td>A bright head follows the pen tip.</td></tr>
         <tr><th scope="row">Afterimage</th><td>Motion leaves a fading trail.</td></tr>
         <tr><th scope="row">Starfield</th><td>Twinkling stars in the background.</td></tr>
-        <tr><th scope="row">Taper</th><td>The line gets thinner at its start and end.</td></tr>
-        <tr><th scope="row">Show circles (Detailed)</th><td>Show or hide the spinning circles.</td></tr>
+        <tr><th scope="row">Brush</th><td>The line gets thinner at its start and end.</td></tr>
+        <tr><th scope="row">Circles and dots</th><td>Show or hide the circles with their arms, and the bright moving dots, separately (under “View”).</td></tr>
         <tr><th scope="row">Loop (Detailed)</th><td>Keeps redrawing the same shape instead of leaving the finished line.</td></tr>
         <tr><th scope="row">In sync (Detailed)</th><td>With several outlines, they all finish at the same time. When off, smaller outlines finish sooner.</td></tr>
       </table>
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>Editing (top bar)</h2>
+      <h2>Editing (top bar)</h2>
       <ul>
         <li><b>Move</b>: turn it on in the top bar and drag near a shape to move it.</li>
         <li><b>Copy / Paste</b>: turn on Copy and click a shape, then press Paste to add a slightly shifted copy.</li>
         <li><b>Tap to delete</b>: turn it on and click to delete the nearest shape. “Clear all” removes everything (you can undo it).</li>
-        <li><b>Undo / Redo</b>: up to 40 steps. On phones the buttons are in the bar at the bottom.</li>
+        <li><b>Undo / Redo</b>: up to 40 steps. On phones the buttons are at the top left of the board.</li>
         <li><b>Save / Open project</b>: save your lines and settings as a file and continue later.</li>
       </ul>
       <h3>Keyboard shortcuts</h3>
       <table>
         <tr><th scope="row"><kbd>Space</kbd></th><td>Play / pause</td></tr>
         <tr><th scope="row"><kbd>R</kbd></th><td>Restart</td></tr>
+        <tr><th scope="row"><kbd>1</kbd></th><td>Grow from 1 circle</td></tr>
         <tr><th scope="row"><kbd>↑</kbd> / <kbd>↓</kbd></th><td>More / fewer circles</td></tr>
+        <tr><th scope="row"><kbd>G</kbd></th><td>Grab a circle</td></tr>
+        <tr><th scope="row"><kbd>L</kbd></th><td>Listen</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Z</kbd></th><td>Undo</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Y</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></th><td>Redo</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></th><td>Copy the last shape / paste (Detailed view)</td></tr>
@@ -334,13 +349,14 @@
     </section>
 
     <section id="export">
-      <h2><small>Export</small>Saving and sharing</h2>
+      <h2>Saving and sharing</h2>
       <p>Open “Save & share” in the header to make a share link, images, animations or project data.</p>
       <ul>
         <li><b>Share link</b>: the drawing itself is packed into the link, so it is drawn again on the other person’s screen (nothing is stored on a server). Copy it, use your phone’s share menu, or post to X, LINE, Facebook, Bluesky, Reddit or email.</li>
         <li><b>Share as image / GIF</b>: makes an image or GIF and hands it straight to an app (devices that can’t do this save the file instead).</li>
         <li><b>PNG / JPEG</b>: saves the current canvas as an image.</li>
         <li><b>PNG (transparent)</b>: an image with a transparent background, handy for video editing and design.</li>
+        <li><b>Vector image (SVG)</b>: the drawn lines in a format that stays sharp at any size. Works for video and 3D too; 3D lines can also be saved as OBJ.</li>
         <li><b>Video (WebM)</b>: records the animation from the start.</li>
         <li><b>Animated GIF</b>: a looping GIF that plays anywhere, e.g. on social media or in slides.</li>
         <li><b>Project data (JSON)</b>: saves your lines and settings. Open it later with “Open project” to keep editing.</li>
@@ -348,8 +364,8 @@
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small>Labs: Fourier in everyday tech</h2>
-      <p>Open the Labs from the panel to try, hands on, how “keep the big parts, drop the small ones” powers the compression you use every day. Everything runs in your browser.</p>
+      <h2>Labs: Fourier in everyday tech</h2>
+      <p>Press the flask, <b>Labs</b>, to try, hands on, how “keep the big parts, drop the small ones” powers the compression you use every day. Everything runs in your browser.</p>
       <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image."><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image.</figcaption></figure>
       <div class="cards">
         <div class="card"><h3>Image compression</h3><p>Step through JPEG: color conversion (YCbCr, chroma subsampling) → DCT → quantization → encoding (zigzag, run-length, Huffman). Look inside an 8×8 tile and the quantization table while watching the estimated size, bpp and PSNR, and try a 2D Fourier transform of the whole image with low-pass and high-pass filters.</p></div>
@@ -360,18 +376,18 @@
     </section>
 
     <section id="mobile">
-      <h2><small>Mobile</small>On phones and tablets</h2>
+      <h2>On phones and tablets</h2>
       <div class="mob">
         <div>
-          <p>On phones the settings panel is hidden so the canvas fills the screen. Tap the <b>settings button at the top right</b> and the panel slides up from the bottom. Touch the canvas and it closes, so you can start drawing right away.</p>
-          <p>Play, restart, undo and redo are in the bar at the bottom. Swipe with one finger to draw; for fine detail, a tablet and stylus work best.</p>
+          <p>Pick what to draw with the buttons at the top and its settings slide up from the bottom. While they are open the board shrinks into the space above, so you can change colors and numbers <b>while watching the drawing</b>. Touch the board, or the same button again, to close them.</p>
+          <p>The strip of circles, play, From 1, Grab and Listen are always at the bottom of the screen. Swipe with one finger to draw; for fine detail, a tablet and stylus work best.</p>
         </div>
         <img src="/assets/screenshot-mobile-en.jpg" width="780" height="1600" alt="FouriTre on a smartphone with the settings panel open" loading="lazy">
       </div>
     </section>
 
     <section id="math">
-      <h2><small>Math</small>How the Fourier transform works</h2>
+      <h2>How the Fourier transform works</h2>
       <h3>1. Turn the line into complex numbers</h3>
       <p>The line is resampled into N evenly spaced points. Treating each point (x, y) as the complex number <b>z = x + iy</b> turns the line into the sequence z[0], z[1], …, z[N−1].</p>
       <h3>2. Split it into frequencies with the discrete Fourier transform</h3>
@@ -390,13 +406,13 @@
     </section>
 
     <section id="faq">
-      <h2><small>FAQ</small>FAQ</h2>
+      <h2>FAQ</h2>
       <details open><summary>Is FouriTre free?</summary><p>Yes. There is nothing to sign up for or install; just open it in your browser.</p></details>
       <details><summary>Are my drawings, images, videos or models uploaded to a server?</summary><p>No. The Fourier transform, edge detection, video analysis, 3D processing and the Labs all run in your browser, and your files are never sent to a server.</p></details>
       <details><summary>What changes when I add more circles?</summary><p>The number of circles is the number of frequency components. With few, the shape is round and blurry; with more, corners and details match the original. You can use up to 5000.</p></details>
       <details><summary>How is Laplace drawing different from Fourier?</summary><p>Fourier uses only circles that keep the same size. With Laplace each circle can grow or shrink while it spins, so the same number of circles can get closer to the original shape.</p></details>
       <details><summary>Which video and 3D formats can I use?</summary><p>Any video your browser can play, including iPhone videos (MOV). For iPhone “High Efficiency” (HEVC) videos, use Safari or set Settings › Camera › Formats to “Most Compatible”. For 3D models: OBJ, STL, GLB, glTF, VRM, FBX, PMX and PMD (also in a ZIP; not Draco-compressed).</p></details>
-      <details><summary>Does it work on phones?</summary><p>Yes. Draw on the canvas with your finger and open the settings panel with the button at the top right.</p></details>
+      <details><summary>Does it work on phones?</summary><p>Yes. Draw on the board with your finger, choose what to draw with the buttons at the top, and open the settings with the button at the top right.</p></details>
       <details><summary>Can I save my animation?</summary><p>“Save & share” makes a share link, PNG, transparent PNG or JPEG images, WebM video, GIF animation, and JSON project data you can edit again later.</p></details>
       <details><summary>What if it runs slowly?</summary><p>When drawing can’t keep up, FouriTre automatically lowers the rendering resolution a little to keep the motion smooth. Fewer circle groups or turning off effects such as Neon and Afterimage also help.</p></details>
     </section>

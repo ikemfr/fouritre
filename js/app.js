@@ -1,22 +1,28 @@
 // FouriTre main: 2D epicycle scene, UI, input, export.
-import { TAU, resample, smooth, buildContour, rebuild, spectrum } from './fourier.js';
+import { TAU, resample, smooth, buildContour, rebuild, applyEdits, resort } from './fourier.js';
 import { canny, boundary, trace, group, startTopLeft } from './edges.js';
 import { evalLap, lapFitPath } from './laplace.js';
 import * as I18N from './i18n.js';
 import { pack, unpack, compact, expand, shareFile, snsLinks } from './share.js';
+import { applySkin } from './skin.js';
+import { createStrip } from './strip.js';
+import { createListen } from './listen.js';
 
 const { T } = I18N;
 const $ = (id) => document.getElementById(id);
-const PAL = ['#f5c451', '#34d399', '#a78bfa', '#60a5fa', '#f87171', '#38bdf8', '#a3e635', '#fb923c', '#e879f9', '#22d3ee', '#facc15', '#4ade80', '#818cf8', '#f472b6', '#2dd4bf'];
+// two sets of drawing colours: chalk for dark boards, pens for light ones (same order, so a theme change can swap them)
+const CHALK = ['#ffe28a', '#ff9fb0', '#9ad8f2', '#ffb877', '#c7e58b', '#d0b4f5', '#fbf8ee', '#7fdcc4', '#ff8f7d', '#a9c2ff', '#f7c6e8', '#e3d36f', '#8fe39a', '#f0a6ff', '#bfe9ff'];
+const PENS = ['#b67800', '#d6336c', '#1c7ed6', '#e8590c', '#5c940d', '#7048e8', '#343a40', '#0c8577', '#c92a2a', '#3b5bdb', '#a61e6d', '#8a6d00', '#2b8a3e', '#9c36b5', '#1098ad'];
+const PAL = CHALK.slice();
 const NMAX = 5000, LAPMAX = 64, LAPN = 256;
-const SWATCH = [['#f5c451', 'cnGold'], ['#ffffff', 'cnWhite'], ['#ff5a6e', 'cnRed'], ['#ff9f43', 'cnOrange'], ['#ffe066', 'cnYellow'], ['#34d399', 'cnGreen'], ['#22d3ee', 'cnCyan'], ['#6d8cff', 'cnBlue'], ['#a78bfa', 'cnViolet'], ['#f472b6', 'cnPink'], ['#8b96b3', 'cnGray'], ['#000000', 'cnBlack']];
+const SWATCH = [['#f5c451', 'cnGold'], ['#fbf8ee', 'cnWhite'], ['#ff5a6e', 'cnRed'], ['#ff9f43', 'cnOrange'], ['#ffe066', 'cnYellow'], ['#34d399', 'cnGreen'], ['#22d3ee', 'cnCyan'], ['#6d8cff', 'cnBlue'], ['#a78bfa', 'cnViolet'], ['#ff9fb0', 'cnPink'], ['#8b96b3', 'cnGray'], ['#000000', 'cnBlack']];
 const THEMES = {
-  night: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' },
-  chalk: { tr: '#f4f1e4', ci: '#9fd8a6', bg: '#1d3a2e', gr: '#2b5040' },
-  paper: { tr: '#1f2937', ci: '#e0567acc', bg: '#f6f1e7', gr: '#e3d9c5' },
-  neon: { tr: '#ff3df0', ci: '#22d3ee', bg: '#05010f', gr: '#1f0b40' },
-  ocean: { tr: '#7df9ff', ci: '#3b82f6', bg: '#04172b', gr: '#0d2c4d' },
-  sunset: { tr: '#ffd166', ci: '#ef476f', bg: '#2b0f2e', gr: '#4a1d4d' },
+  chalk: { tr: '#fbf8ee', ci: '#ff9fb0', bg: '#21402f', gr: '#2c4d3b' },
+  paper: { tr: '#243b6b', ci: '#e0567a', bg: '#f7f4ec', gr: '#dfe6e4' },
+  night: { tr: '#f5c451', ci: '#6d8cff', bg: '#0b1022', gr: '#18223f' },
+  ocean: { tr: '#9ff5ff', ci: '#4c9bff', bg: '#05243f', gr: '#0e3557' },
+  sunset: { tr: '#ffd166', ci: '#ff5f80', bg: '#3a1636', gr: '#4f2349' },
+  neon: { tr: '#ff5cf4', ci: '#22d3ee', bg: '#0d0520', gr: '#241044' },
 };
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const store = {
@@ -36,13 +42,17 @@ const S = {
   lineCol: 'src', // video / 3D: 'src' colours of the model or video, 'mono' the set colours, 'multi' one colour per circle group
   kal: 6, colTgt: 'tr',
   mir: { ang: 90, pos: 50, axis: true },
-  col: { tr: '#f5c451', ci: '#6d8cff', bg: '#070a12', gr: '#16223f' }, bgStyle: 'grid', gsp: 40,
-  tool: null, // 'move' | 'copy' | 'del'
+  col: { ...THEMES.chalk }, bgStyle: 'grid', gsp: 40,
+  tool: null, // 'move' | 'copy' | 'del' | 'grab'
   splane: true,
 };
 let layers = [], undoStack = [], redoStack = [], clipboard = null, lastImg = null, reveal = null;
 let particles = [], stroke = null, stab = [], dragging = null;
 const scenes = {};
+let hi = -1; // the circle being pointed at (rank by size), shown boldly in every chain
+let grabbed = null; // circle under the hand: { c, i, held, undo }
+let demo = null; // the drawing shown on the first screen until something is drawn
+const focus = new Set(); // the biggest chains (the ones that can be grabbed or pointed at)
 
 // ---------------------------------------------------------------- canvas
 const cv = $('cv'), cx = cv.getContext('2d'), stage = $('stage');
@@ -56,9 +66,13 @@ for (const c of [bgc, tl, fz]) { c.className = 'layer'; c.setAttribute('aria-hid
 let flatMode = false, bgKey = '';
 const setVis = (el, v) => { const d = v ? '' : 'hidden'; if (el.style.visibility !== d) el.style.visibility = d; };
 let fzDirty = true, stars = [];
+/** The board changed size: keep everything centred on it. */
+function shiftAll(x, y) { for (const l of layers) for (const c of l) { c.dx += x; c.dy += y; } if (demo) { demo.c.dx += x; demo.c.dy += y; } }
 function resize() {
   dp = Math.max(.75, Math.min(window.devicePixelRatio || 1, 2) * quality);
+  const w0 = W, h0 = H;
   W = stage.clientWidth; H = stage.clientHeight;
+  if (w0 && h0 && (w0 !== W || h0 !== H)) shiftAll((W - w0) / 2, (H - h0) / 2);
   cv.width = Math.round(W * dp); cv.height = Math.round(H * dp);
   fz.width = cv.width; fz.height = cv.height; tl.width = cv.width; tl.height = cv.height; bgKey = '';
   cx.setTransform(dp, 0, 0, dp, 0, 0); tlx.setTransform(dp, 0, 0, dp, 0, 0);
@@ -68,6 +82,7 @@ function resize() {
   const sc = scenes[S.scene]; if (sc && sc.resize) sc.resize();
 }
 resize();
+addEventListener('resize', () => peek());
 new ResizeObserver(resize).observe(stage);
 
 // ---------------------------------------------------------------- helpers
@@ -90,23 +105,57 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-const isMobile = () => matchMedia('(max-width: 880px)').matches;
-function closeSheet() { if (!isMobile()) return; $('ctrl').classList.remove('open'); $('b-panel').setAttribute('aria-expanded', 'false'); }
+const isMobile = () => matchMedia('(max-width: 880px), (max-height: 500px) and (orientation: landscape)').matches; // the settings are a sheet
+const sideSheet = () => matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+function sheet(open) { if (!isMobile()) return; $('ctrl').classList.toggle('open', open); $('b-panel').setAttribute('aria-expanded', String(open)); peek(); }
+/** Phones: while the settings sheet is up, the board shrinks into the part that stays visible, so every change can be seen. */
+function peek() {
+  const c = $('ctrl'), on = isMobile() && c.classList.contains('open'), st = cv.parentElement, h = st.clientHeight, w = st.clientWidth;
+  document.body.classList.toggle('sheet', on);
+  const put = (t) => { for (const el of [tl, fz, cv]) el.style.transform = t; };
+  if (!on) { put(''); return; }
+  if (sideSheet()) { const vw = Math.max(80, w - c.offsetWidth); put(`translateX(${((vw - w) / 2).toFixed(1)}px) scale(${Math.min(1, vw / Math.min(w, h * 1.3)).toFixed(3)})`); return; }
+  const vis = Math.max(60, $('main').getBoundingClientRect().top + c.offsetTop - st.getBoundingClientRect().top);
+  put(`translateY(${((vis - h) / 2).toFixed(1)}px) scale(${Math.min(1, vis / Math.min(h, w * 1.04)).toFixed(3)})`);
+}
+const closeSheet = () => sheet(false);
 function heroVisible(v) { $('hero').classList.toggle('h', !v); }
-const effN = () => (reveal ? Math.round(reveal.n) : S.N);
+const demoOn = () => !!demo && S.scene === '2d' && !layers.length && !stroke;
+const uiFont = () => getComputedStyle(document.body).fontFamily;
+const effN = () => (reveal ? Math.round(reveal.n) : demoOn() && !demo.mine ? demo.n : S.N);
+/** What is on the board: the drawings, or the first-screen demo. */
+const shown = () => (layers.length ? layers : demoOn() ? [[demo.c]] : []);
+const grabOn = () => S.tool === 'grab' && S.scene === '2d';
+const isLive = (c) => !!reveal || c === (demo && demo.c) || (grabOn() && focus.has(c)); // drawn whole, with its circles going round
 
 // ---------------------------------------------------------------- contours
 function prep(c) {
   let a = Infinity, b = Infinity, e = -Infinity, d = -Infinity;
-  for (const p of c.pts) { if (p.x < a) a = p.x; if (p.y < b) b = p.y; if (p.x > e) e = p.x; if (p.y > d) d = p.y; }
+  const add = (x, y) => { if (x < a) a = x; if (y < b) b = y; if (x > e) e = x; if (y > d) d = y; };
+  if (c.ed) { const r = rebuild(c.sp, c.sp.M); for (let i = 0; i < r.length; i += 2) add(r[i] + c.ox, r[i + 1] + c.oy); }
+  else for (const p of c.pts) add(p.x, p.y);
   c.bb = [a, b, e, d];
   return c;
 }
-function make(pts, color) { return prep(buildContour(pts, color)); }
+/** ed: circles changed by hand, { frequency: [re, im] } */
+function make(pts, color, ed) {
+  const c = buildContour(pts, color);
+  if (ed && Object.keys(ed).length) { c.ed = ed; applyEdits(c.sp, ed); }
+  return prep(c);
+}
+const bare = (c) => ({ pts: c.pts, color: c.color, dx: c.dx, dy: c.dy, ...(c.ed ? { ed: c.ed } : {}) });
+const revive = (o, dx = 0, dy = 0) => { const k = make(o.pts, o.color, o.ed && { ...o.ed }); k.dx = (o.dx || 0) + dx; k.dy = (o.dy || 0) + dy; return k; };
+/** The biggest chains on the board. */
+function refocus() { focus.clear(); for (const c of shown().flat().sort((a, b) => b.sp.A[0] - a.sp.A[0]).slice(0, 6)) focus.add(c); }
 const lapK = () => Math.min(S.N, LAPMAX);
 const useLap = (c) => S.basis === 'laplace' && c.lp && c.lp.K === lapK();
 /** Samples of contour c for the Laplace (damped spiral) fit, relative to its anchor. */
 function lapSamples(c) {
+  if (c.ed) {
+    const r = rebuild(c.sp, c.sp.M), xs = new Float64Array(LAPN), ys = new Float64Array(LAPN);
+    for (let i = 0; i < LAPN; i++) { const j = Math.floor(i * c.sp.M / LAPN) * 2; xs[i] = r[j]; ys[i] = r[j + 1]; }
+    return { xs, ys };
+  }
   let src = c.pts;
   if (c.te < TAU) src = c.pts.concat(c.pts.slice(1, -1).reverse());
   const r = resample(src, LAPN), xs = new Float64Array(LAPN), ys = new Float64Array(LAPN);
@@ -163,9 +212,10 @@ function recOf(c) {
   if (c.recN !== n) { c.rec = rebuild(c.sp, n); c.recN = n; }
   return c.rec;
 }
-function snap() { return JSON.stringify(layers.map(l => l.map(c => ({ pts: c.pts, color: c.color, dx: c.dx, dy: c.dy })))); }
+function snap() { return JSON.stringify({ w: W, h: H, L: layers.map(l => l.map(bare)) }); }
 function restore(s) {
-  layers = JSON.parse(s).map(l => l.map(c => { const k = make(c.pts, c.color); k.dx = c.dx || 0; k.dy = c.dy || 0; return k; }));
+  const d = JSON.parse(s);
+  layers = d.L.map(l => l.map(c => revive(c, (W - d.w) / 2, (H - d.h) / 2)));
   afterChange();
 }
 function pushUndo() { undoStack.push(snap()); if (undoStack.length > 40) undoStack.shift(); redoStack = []; updUndo(); }
@@ -175,7 +225,13 @@ function updUndo() {
   for (const id of ['b-undo', 'd-undo']) $(id).disabled = !undoStack.length;
   for (const id of ['b-redo', 'd-redo']) $(id).disabled = !redoStack.length;
 }
-function afterChange() { fzDirty = true; reveal = null; announced = false; heroVisible(S.scene === '2d' && !layers.length); updStatus(); }
+function afterChange() {
+  fzDirty = true; reveal = null; announced = false; grabbed = null; hi = -1;
+  if (layers.length) demo = null;
+  heroVisible(S.scene === '2d' && !layers.length); refocus();
+  if (S.tool === 'grab') { if (layers.length) enterGrab(); else setTool(null); }
+  outN(); updStatus();
+}
 function addLayer(cons, keepSheet) {
   if (!cons.length) return;
   if (S.scene !== '2d') selectMode('draw');
@@ -183,6 +239,7 @@ function addLayer(cons, keepSheet) {
   if (!keepSheet && isMobile()) closeSheet();
 }
 function restartAll() {
+  if (demoOn()) { demo.t = 0; demo.mine = false; return; }
   for (const l of layers) for (const c of l) { c.tm = 0; c.done = false; c.pause = 0; }
   fzDirty = true; particles = []; announced = false;
 }
@@ -237,7 +294,7 @@ function mirrorMatrix() {
 function withMirror(ctx, fn) {
   const mats = [[1, 0, 0, 1, 0, 0]];
   if (S.fx.kaleido) {
-    const n = S.kal, cx0 = W / 2, cy0 = (H - 40) / 2;
+    const n = S.kal, cx0 = W / 2, cy0 = H / 2;
     for (let i = 1; i < n; i++) { const a = TAU * i / n, c = Math.cos(a), s = Math.sin(a); mats.push([c, s, -s, c, cx0 - c * cx0 + s * cy0, cy0 - s * cx0 - c * cy0]); }
   }
   if (S.fx.mirror) {
@@ -279,11 +336,13 @@ function strokeRange(ctx, c, i0, i1, tip, fade) {
       if (e >= i1) break;
     }
   } else {
-    const B = fade ? 6 : 1;
+    const B = fade ? 8 : 1;
+    if (fade) ctx.lineCap = 'butt'; // round ends would overlap where two bands meet and show as bright dots
     for (let b = 0; b < B; b++) {
       const s = i0 + Math.floor(count * b / B), e = b === B - 1 ? i1 : i0 + Math.floor(count * (b + 1) / B);
       seg(s, e);
       if (tip && b === B - 1) ctx.lineTo(tip[0], tip[1]);
+      if (b === B - 1) ctx.lineCap = 'round';
       ctx.strokeStyle = rgba(c.color, fade ? .3 + .7 * (b + 1) / B : .92);
       ctx.stroke();
     }
@@ -311,7 +370,7 @@ function drawDone(ctx, c) {
 }
 function rebuildFz() {
   fzx.setTransform(1, 0, 0, 1, 0, 0); fzx.clearRect(0, 0, fz.width, fz.height); fzx.setTransform(dp, 0, 0, dp, 0, 0);
-  for (const l of layers) for (const c of l) if (c.done && !reveal) drawDone(fzx, c);
+  for (const l of layers) for (const c of l) if (c.done && !isLive(c)) drawDone(fzx, c);
   fzDirty = false;
 }
 /**
@@ -332,7 +391,8 @@ function drawEpi(ctx, c, t, n) {
   if (lap) { x += L.mx; y += L.my; }
   const u = t / TAU; // Laplace terms: c·e^{s u}, s = σ + iω per drawing
   const jx = [], jy = [], jr = [];
-  const tail = K < n ? new Path2D() : null; let sx = 0, sy = 0;
+  const tail = K < n ? new Path2D() : null; let sx = 0, sy = 0, hot = null;
+  const tips = grabOn() && !lap ? [] : null;
   for (let i = 0; i < n; i++) {
     let nx, ny, rad;
     if (lap) {
@@ -342,6 +402,8 @@ function drawEpi(ctx, c, t, n) {
       const a = sp.F[i] * t, co = Math.cos(a), si = Math.sin(a);
       nx = x + sp.R[i] * co - sp.I[i] * si; ny = y + sp.R[i] * si + sp.I[i] * co; rad = sp.A[i];
     }
+    if (i === hi) hot = [x, y, nx, ny, rad];
+    if (tips && i < GRABS && rad > 1.5) tips.push([x, y, nx, ny, rad, i]);
     if (i < K) { jx.push(x); jy.push(y); jr.push(rad); if (trail && i < 40) { trail.moveTo(x, y); trail.lineTo(nx, ny); } }
     else if (tail) { if (i === K) { tail.moveTo(x, y); sx = x; sy = y; } tail.lineTo(nx, ny); }
     x = nx; y = ny;
@@ -368,8 +430,29 @@ function drawEpi(ctx, c, t, n) {
     ctx.beginPath(); ctx.arc(x, y, 3.8, 0, TAU); ctx.fillStyle = `rgba(255,255,255,${.95 * ca})`; ctx.fill(); }
     ctx.restore();
   }
+  if (hot) drawHot(ctx, hot);
+  c.tips = tips;
+  if (tips) drawHandles(ctx, c, tips);
   if (trail && S.playing) { tlx.lineWidth = .8; tlx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${.35 * ca})`; tlx.stroke(trail); }
   return [x, y];
+}
+/** The circle being pointed at, drawn boldly over everything else. */
+function drawHot(ctx, [x, y, nx, ny, r]) {
+  const [a, b, d] = rgb(S.col.tr);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(x, y, Math.max(r, 3), 0, TAU); ctx.fillStyle = `rgba(${a},${b},${d},.13)`; ctx.fill(); ctx.strokeStyle = `rgb(${a},${b},${d})`; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.lineWidth = 4.5; ctx.stroke();
+  ctx.restore();
+}
+const GRABS = 12; // circles that get a handle
+function drawHandles(ctx, c, tips) {
+  ctx.save();
+  for (let j = tips.length - 1; j >= 0; j--) {
+    const [, , x, y, , i] = tips[j], on = grabbed && grabbed.c === c && grabbed.i === i, r = on ? 12 : Math.max(5.5, 9 - i * .45);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = on ? hex6(S.col.tr) : hex6(S.col.bg); ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = hex6(on ? S.col.bg : S.col.tr); ctx.stroke();
+  }
+  ctx.restore();
 }
 /** s-plane: where each term's s = σ + iω sits. Fourier terms all sit on the imaginary axis (σ = 0). */
 function drawSPlane(ctx) {
@@ -382,24 +465,24 @@ function drawSPlane(ctx) {
   // σ is shown on a square-root scale so small departures from the axis are still visible
   const sm = 3, X = (s) => x0 + w / 2 + Math.sign(s) * Math.sqrt(Math.min(1, Math.abs(s) / sm)) * (w / 2 - 12), Y = (o) => y0 + 30 + (h - 52) / 2 - o / wm * (h - 52) / 2;
   ctx.save();
-  ctx.fillStyle = 'rgba(8,12,24,.82)'; ctx.strokeStyle = 'rgba(150,168,220,.3)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(12,16,18,.86)'; ctx.strokeStyle = 'rgba(240,240,232,.3)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,122,135,.07)'; ctx.fillRect(X(0), y0 + 1, w / 2 - 1, h - 2);
   ctx.fillStyle = 'rgba(67,212,192,.07)'; ctx.fillRect(x0 + 1, y0 + 1, w / 2 - 1, h - 2);
-  ctx.strokeStyle = 'rgba(150,168,220,.35)'; ctx.beginPath(); ctx.moveTo(x0 + 6, Y(0)); ctx.lineTo(x0 + w - 6, Y(0)); ctx.stroke();
-  ctx.strokeStyle = '#f5c451'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(0), y0 + 26); ctx.lineTo(X(0), y0 + h - 20); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,240,232,.35)'; ctx.beginPath(); ctx.moveTo(x0 + 6, Y(0)); ctx.lineTo(x0 + w - 6, Y(0)); ctx.stroke();
+  ctx.strokeStyle = '#ffe28a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X(0), y0 + 26); ctx.lineTo(X(0), y0 + h - 20); ctx.stroke();
   for (const [q, col] of all.slice(0, 600)) {
     const px = X(q.sr), py = Y(Math.max(-wm, Math.min(wm, q.si / TAU)));
     const r = Math.max(1.6, Math.min(5, 1.2 + Math.sqrt(q.amp) * .35));
     ctx.strokeStyle = col; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(px - r, py - r); ctx.lineTo(px + r, py + r); ctx.moveTo(px + r, py - r); ctx.lineTo(px - r, py + r); ctx.stroke();
   }
-  ctx.font = '600 11px Inter, "Noto Sans JP", sans-serif'; ctx.fillStyle = '#eef1f8'; ctx.textBaseline = 'top';
+  ctx.font = `700 11.5px ${uiFont()}`; ctx.fillStyle = '#eef1f8'; ctx.textBaseline = 'top';
   ctx.fillText(T('spTitle'), x0 + 9, y0 + 7);
-  ctx.font = '10.5px Inter, "Noto Sans JP", sans-serif'; ctx.textBaseline = 'bottom';
-  ctx.fillStyle = '#43d4c0'; ctx.fillText(T('spDecay'), x0 + 8, y0 + h - 6);
+  ctx.font = `500 11px ${uiFont()}`; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = '#7fdcc4'; ctx.fillText(T('spDecay'), x0 + 8, y0 + h - 6);
   ctx.fillStyle = '#ff7a87'; ctx.textAlign = 'right'; ctx.fillText(T('spGrow'), x0 + w - 8, y0 + h - 6);
-  ctx.fillStyle = '#f5c451'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(T('spAxis'), X(0) + 5, y0 + 27);
+  ctx.fillStyle = '#ffe28a'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(T('spAxis'), X(0) + 5, y0 + 27);
   ctx.restore();
 }
 let layersCount = 0, announced = false;
@@ -416,14 +499,34 @@ function stepReveal(fdt) {
   reveal.t += fdt;
   const p = Math.min(1, reveal.t / reveal.T);
   const n = Math.max(1, Math.round(Math.pow(reveal.to, p)));
-  if (n !== Math.round(reveal.n)) { reveal.n = n; $('o-nc').value = n; }
+  if (n !== Math.round(reveal.n)) { reveal.n = n; outN(); }
   if (p >= 1) {
     reveal = null; outN();
     if (S.scene === '2d') { for (const l of layers) for (const c of l) { c.done = true; } fzDirty = true; }
     else { const sc = scenes[S.scene]; if (sc && sc.revealEnd) sc.revealEnd(); }
   }
 }
+/** First screen: a shape redrawn by more and more circles, then the next shape. */
+const DEMOS = ['hanamaru', 'butterfly', 'cat', 'heart', 'star'];
+function setDemo(i) {
+  // the words sit below the drawing, or beside it on a phone held sideways
+  const side = sideSheet(), k = Math.min(1.25, side ? Math.min(W * .45, H * .9) / 400 : Math.min(W * .9, (H - 150) * .94) / 400);
+  const c = make(smooth(PRESETS[DEMOS[i]](k, W * (side ? .75 : .5), side ? H / 2 : (H - 140) / 2), i === 4 || i === 2 ? 0 : 2), S.col.tr);
+  demo = { c, i, t: 0, n: 1, mine: false };
+  refocus(); outN();
+}
+function stepDemo(fdt) {
+  if (!demoOn() || !S.playing) return;
+  demo.c.tm = (demo.c.tm + TAU * fdt / 6) % TAU;
+  if (demo.mine) return;
+  demo.t += fdt;
+  const n = calm ? 24 : Math.max(1, Math.round(Math.pow(72, Math.min(1, demo.t / 6.5))));
+  if (n !== demo.n) { demo.n = n; outN(); }
+  if (demo.t > 9 && !calm && hi < 0) setDemo((demo.i + 1) % DEMOS.length);
+}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function step2D(fdt) {
+  stepDemo(fdt);
   lapLeft = lapWork();
   let maxM = 1; layersCount = 0;
   for (const l of layers) for (const c of l) { if (c.sp.M > maxM) maxM = c.sp.M; layersCount++; }
@@ -431,6 +534,7 @@ function step2D(fdt) {
   let finished = 0, total = 0;
   for (const l of layers) for (const c of l) {
     total++;
+    if (grabOn() && focus.has(c)) { if (!grabbed || grabbed.c !== c) c.tm = (c.tm + TAU * fdt / S.dur * .3) % TAU; announced = true; continue; }
     if (c.done) {
       finished++;
       if (S.fx.loop && !reveal) { c.pause -= fdt; if (c.pause <= 0) { c.done = false; c.tm = 0; fzDirty = true; } }
@@ -462,12 +566,13 @@ function draw2D(ctx, opts = {}) {
   if (flat) ctx.drawImage(fz, 0, 0, W, H);
   const n = effN();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const l of layers) for (const c of l) {
-    if (c.done && !reveal) continue;
+  for (const l of shown()) for (const c of l) {
+    const whole = isLive(c);
+    if (c.done && !whole) { if (hi >= 0 && focus.has(c)) drawEpi(ctx, c, c.tm, n); continue; }
     recOf(c);
     const tip0 = drawEpi(ctx, c, c.tm, n);
-    ctx.lineWidth = S.lw;
-    if (reveal) {
+    ctx.lineWidth = c === (demo && demo.c) ? Math.max(3, S.lw) : S.lw;
+    if (whole) {
       withMirror(ctx, () => strokeRange(ctx, c, 0, fullRange(c), null, false));
     } else {
       const k = Math.floor(c.tm / TAU * c.sp.M);
@@ -515,10 +620,48 @@ function frame(ts) {
   else drawBg(cx, W, H);
   drawParticles(cx, fdt);
   if (capture) capture.tick(fdt);
+  drawStrip(); hear();
   if ((statusT += fdt) > .25) { statusT = 0; updStatus(); }
   adapt(fdt);
   requestAnimationFrame(frame);
 }
+// ---- the strip of circles under the board, and the sound of the drawing
+const strip = createStrip({ canvas: $('stripCv'), box: $('strip'), nmax: NMAX, onPoint: pointAt });
+/** The chain shown in the strip: { n, amp(i), ang(i), k(i) }. */
+function chain() {
+  if (S.scene !== '2d') { const sc = scenes[S.scene]; return sc && sc.chain ? sc.chain() : null; }
+  const c = grabbed ? grabbed.c : focus.values().next().value;
+  if (!c) return null;
+  if (useLap(c)) { const q = c.lp.fit.terms, u = c.tm / TAU; return { n: q.length, amp: i => q[i].amp, ang: i => Math.atan2(q[i].ci, q[i].cr) + q[i].si * u, k: i => q[i].si / TAU }; }
+  const sp = c.sp;
+  return { n: sp.M, amp: i => sp.A[i], ang: i => Math.atan2(sp.I[i], sp.R[i]) + sp.F[i] * c.tm, k: i => sp.F[i] };
+}
+function drawStrip() { const d = chain(); if (d) d.use = effN(); strip.draw(d, hi); }
+function pointAt(i, x) {
+  hi = i;
+  const tip = $('stripTip'), d = i >= 0 ? chain() : null;
+  tip.hidden = !d || i >= d.n;
+  if (tip.hidden) return;
+  const k = Math.round(d.k(i) * 10) / 10;
+  tip.textContent = T(S.scene === '3d' ? 'circE' : k === 0 ? 'circ0' : k > 0 ? 'circR' : 'circL', { i: i + 1, k: Math.abs(k) });
+  const w = $('strip').clientWidth, half = tip.offsetWidth / 2;
+  tip.style.left = Math.max(half - 60, Math.min(w - half + 40, x)) + 'px';
+}
+const listen = createListen();
+function hear() {
+  if (!listen.on || S.scene === 'video') return;
+  if (S.scene !== '2d') { const sc = scenes[S.scene]; const v = sc && sc.voices ? sc.voices() : { list: [], sig: '' }; listen.update(v.list, v.sig, S.playing); return; }
+  const n = effN(), cs = [...focus].slice(0, 4);
+  const list = cs.map(c => ({ n: Math.min(n, c.sp.M), term: (i) => { const k = c.sp.F[i], R = c.sp.R[i], I = c.sp.I[i], s = k < 0 ? -1 : 1; return [Math.abs(k), R, -I * s, I, R * s]; } }));
+  listen.update(list, n + '|' + cs.map(c => c.sp.A[0].toFixed(2) + c.ox + (c.edv || 0)).join(), S.playing);
+}
+function setListen(v) {
+  if (v && S.scene === 'video') { toast(T('listenVid')); return; }
+  if (!listen.set(v) && v) { toast(T('listenErr')); return; }
+  $('b-listen').setAttribute('aria-pressed', String(v));
+  if (v) toast(T('listenOn'));
+}
+
 // Adaptive resolution: when frames get slow, render fewer pixels (and go back up when there is room).
 let ema = 1 / 60, slowF = 0, fastF = 0, upAt = -1e9, noUp = false;
 function adapt(fdt) {
@@ -565,14 +708,52 @@ function hitLayer(p) {
   }));
   return best;
 }
+// ---- grabbing a circle: the arm you hold follows the pointer, the curve changes with it
+function nearTip(p, reach) {
+  let best = null, bd = reach * reach;
+  for (const c of focus) for (const t of c.tips || []) { const d = (t[2] - p.x) ** 2 + (t[3] - p.y) ** 2 + t[5] * 6; if (d < bd) { bd = d; best = { c, i: t[5] }; } }
+  return best;
+}
+function enterGrab() {
+  if (S.basis === 'laplace') { setBasis('fourier'); toast(T('grabFourier')); }
+  reveal = null; refocus();
+  for (const l of layers) for (const c of l) c.done = !focus.has(c);
+  fzDirty = true;
+}
+function dragCircle(p) {
+  const { c, i } = grabbed, sp = c.sp, t = c.tm, k = sp.F[i];
+  if (!grabbed.undo) { grabbed.undo = true; pushUndo(); }
+  // an open line is traced there and back, so its circles come in pairs (k and -k) that must stay equal
+  let mate = -1;
+  if (c.te < TAU && k) for (let j = 0; j < sp.M; j++) if (sp.F[j] === -k) { mate = j; break; }
+  let x = c.ox + c.dx, y = c.oy + c.dy;
+  for (let j = 0; j < i; j++) { if (j === mate) continue; const a = sp.F[j] * t, co = Math.cos(a), si = Math.sin(a); x += sp.R[j] * co - sp.I[j] * si; y += sp.R[j] * si + sp.I[j] * co; }
+  const vx = p.x - x, vy = p.y - y, co = Math.cos(k * t), si = Math.sin(k * t);
+  let re, im;
+  if (mate >= 0 && mate < i) { const q = 2 * (Math.abs(co) < .2 ? .2 * (co < 0 ? -1 : 1) : co); re = vx / q; im = vy / q; }
+  else { re = vx * co + vy * si; im = vy * co - vx * si; }
+  c.ed = c.ed || {};
+  for (const j of mate >= 0 ? [i, mate] : [i]) { sp.R[j] = re; sp.I[j] = im; sp.A[j] = Math.hypot(re, im); c.ed[sp.F[j]] = [re, im]; }
+  c.recN = -1; c.lp = null; c.edv = (c.edv || 0) + 1;
+}
+function dropCircle() {
+  const { c, undo: moved } = grabbed; grabbed = null; hi = -1; $('stripTip').hidden = true;
+  if (moved) { resort(c.sp); c.recN = -1; prep(c); if (!store.get('fouritre-grab')) { store.set('fouritre-grab', '1'); toast(T('grabDone'), true); } }
+  cv.style.cursor = cursorFor();
+}
 let activePtr = null;
 cv.addEventListener('pointerdown', (e) => {
-  closeSheet();
+  if (isMobile() && $('ctrl').classList.contains('open')) { closeSheet(); return; } // the board is shrunk: the first tap brings it back
   if (activePtr !== null && S.scene === '2d') return;
   const sc = scenes[S.scene];
   if (S.scene !== '2d') { if (sc && sc.down) sc.down(e, pos(e)); return; }
   activePtr = e.pointerId; cv.setPointerCapture(e.pointerId);
   const p = pos(e);
+  if (S.tool === 'grab') {
+    const g = nearTip(p, e.pointerType === 'mouse' ? 30 : 48);
+    if (g) { grabbed = { ...g, held: true, undo: false }; pointAt(g.i, strip.X(g.i + 1)); cv.style.cursor = 'grabbing'; return; }
+    setTool(null); toast(T('toolOff'));
+  }
   if (S.tool) {
     const i = hitLayer(p);
     // pressing on empty space leaves the tool and starts a normal stroke, so drawing never gets "stuck"
@@ -581,7 +762,7 @@ cv.addEventListener('pointerdown', (e) => {
     if (S.tool === 'move' && i >= 0) { pushUndo(); dragging = { i, x: p.x, y: p.y }; cv.style.cursor = 'grabbing'; }
     else if (S.tool === 'del' && i >= 0) { pushUndo(); layers.splice(i, 1); afterChange(); toast(T('deleted')); }
     else if (S.tool === 'copy' && i >= 0) {
-      clipboard = layers[i].map(c => ({ pts: c.pts, color: c.color, dx: c.dx, dy: c.dy }));
+      clipboard = layers[i].map(bare);
       $('b-paste').disabled = false; setTool(null); toast(T('copied'));
     }
     if (S.tool === 'del' && !layers.length) setTool(null);
@@ -593,8 +774,16 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (S.scene !== '2d') { const sc = scenes[S.scene]; if (sc && sc.move) sc.move(e, pos(e)); return; }
+  if (grabOn() && activePtr === null && e.pointerType === 'mouse') {
+    // the chain waits while the pointer is on a handle
+    const g = nearTip(pos(e), 26), was = grabbed && grabbed.i;
+    grabbed = g ? { ...g, held: false } : null; cv.style.cursor = g ? 'grab' : 'crosshair';
+    if (g ? g.i !== was : was != null) pointAt(g ? g.i : -1, g ? strip.X(g.i + 1) : 0);
+    return;
+  }
   if (e.pointerId !== activePtr) return;
   const p = pos(e);
+  if (grabbed && grabbed.held) { dragCircle(p); return; }
   if (dragging) {
     const dx = p.x - dragging.x, dy = p.y - dragging.y; dragging.x = p.x; dragging.y = p.y;
     for (const c of layers[dragging.i]) { c.dx += dx; c.dy += dy; }
@@ -614,6 +803,7 @@ function endPtr(e) {
   if (S.scene !== '2d') { const sc = scenes[S.scene]; if (sc && sc.up) sc.up(e, pos(e)); return; }
   if (e.pointerId !== activePtr) return;
   activePtr = null;
+  if (grabbed && grabbed.held) { dropCircle(); return; }
   if (dragging) { dragging = null; cv.style.cursor = cursorFor(); fzDirty = true; return; }
   if (!stroke) return;
   const s = stroke; stroke = null;
@@ -626,15 +816,23 @@ cv.addEventListener('wheel', (e) => { const sc = scenes[S.scene]; if (sc && sc.w
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 function cursorFor() { return S.scene === '3d' ? 'grab' : S.tool === 'move' ? 'grab' : S.tool === 'del' ? 'not-allowed' : S.tool === 'copy' ? 'copy' : 'crosshair'; }
 function setTool(t) {
-  S.tool = t && S.tool !== t ? t : null;
-  for (const [id, k] of [['b-move', 'move'], ['b-copy', 'copy'], ['b-del', 'del']]) $(id).setAttribute('aria-pressed', String(S.tool === k));
+  const was = S.tool;
+  if (t === 'grab' && was !== 'grab') {
+    if (S.scene !== '2d') { toast(T('grabNo')); return; }
+    if (demoOn()) addLayer([revive(bare(demo.c))], true);
+    if (!layers.length) { toast(T('revealEmpty2')); return; }
+  }
+  S.tool = t && was !== t ? t : null; grabbed = null; hi = -1; $('stripTip').hidden = true;
+  if (S.tool === 'grab') enterGrab();
+  else if (was === 'grab') { for (const c of focus) c.done = true; fzDirty = true; }
+  for (const [id, k] of [['b-move', 'move'], ['b-copy', 'copy'], ['b-del', 'del'], ['b-grab', 'grab']]) $(id).setAttribute('aria-pressed', String(S.tool === k));
   cv.style.cursor = cursorFor();
-  if (S.tool) toast(T({ copy: 'tapShape', move: 'moveHint', del: 'delHint' }[S.tool]));
+  if (S.tool) toast(T({ copy: 'tapShape', move: 'moveHint', del: 'delHint', grab: 'grabHint' }[S.tool]));
 }
 function paste() {
   if (!clipboard) return;
   clipboard = clipboard.map(c => ({ ...c, dx: (c.dx || 0) + 24, dy: (c.dy || 0) + 24 }));
-  addLayer(clipboard.map(c => { const k = make(c.pts, c.color); k.dx = c.dx; k.dy = c.dy; return k; }), true);
+  addLayer(clipboard.map(c => revive(c)), true);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -645,10 +843,13 @@ document.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
-  else if (mod && e.key.toLowerCase() === 'c' && S.ui === 'pro') { if (layers.length) { e.preventDefault(); clipboard = layers[layers.length - 1].map(c => ({ pts: c.pts, color: c.color, dx: c.dx, dy: c.dy })); $('b-paste').disabled = false; toast(T('copied')); } }
+  else if (mod && e.key.toLowerCase() === 'c' && S.ui === 'pro') { if (layers.length) { e.preventDefault(); clipboard = layers[layers.length - 1].map(bare); $('b-paste').disabled = false; toast(T('copied')); } }
   else if (mod && e.key.toLowerCase() === 'v' && S.ui === 'pro') { e.preventDefault(); paste(); }
   else if (!mod && e.key === ' ' && (tg === document.body || tg === cv)) { e.preventDefault(); setPlaying(!S.playing); }
   else if (!mod && (e.key === 'r' || e.key === 'R')) restart();
+  else if (!mod && (e.key === 'g' || e.key === 'G')) setTool('grab');
+  else if (!mod && (e.key === 'l' || e.key === 'L')) setListen(!listen.on);
+  else if (!mod && e.key === '1') $('b-reveal').click();
   else if (!mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && (tg === document.body || tg === cv)) {
     e.preventDefault(); setN(e.key === 'ArrowUp' ? Math.ceil(S.N * 1.15 + .5) : Math.floor(S.N / 1.15));
   }
@@ -667,12 +868,24 @@ function restart() {
   if (!S.playing) setPlaying(true);
 }
 function setN(n) {
-  S.N = Math.max(1, Math.min(NMAX, n)); reveal = null;
-  $('r-nc').value = nToV(S.N); fill($('r-nc')); outN();
-  fzDirty = true;
+  S.N = Math.max(1, Math.min(NMAX, n)); endReveal(); if (demo) demo.mine = true;
+  outN(); fzDirty = true;
   const sc = scenes[S.scene]; if (sc && sc.setN) sc.setN(S.N);
 }
-function outN() { $('o-nc').value = S.N; }
+/** Show the number of circles in use (and move the handle there). */
+function outN(own) {
+  const n = effN(), r = $('r-nc');
+  $('o-nc').value = n;
+  if (!own) r.value = nToV(n);
+  r.setAttribute('aria-valuetext', String(n));
+}
+/** Moving the handle during "grow from 1" stops the growing and keeps the picture whole. */
+function endReveal() {
+  if (!reveal) return;
+  reveal = null;
+  if (S.scene === '2d') { for (const l of layers) for (const c of l) c.done = true; fzDirty = true; }
+  else { const sc = scenes[S.scene]; if (sc && sc.revealEnd) sc.revealEnd(); }
+}
 
 // ---------------------------------------------------------------- image / text / presets
 function imageToLayer(canvas, offX, offY, opts) {
@@ -699,19 +912,19 @@ function putLayer(cons, old) {
   return cons;
 }
 function procImg(img, thr) {
-  const mw = Math.min(W - 24, 640), mh = Math.min(H - 90, 520), sc = Math.min(mw / img.width, mh / img.height, 2.5); // small images are enlarged so they fill the canvas
+  const mw = Math.min(W - 24, 640), mh = Math.min(H - 40, 560), sc = Math.min(mw / img.width, mh / img.height, 2.5); // small images are enlarged so they fill the canvas
   const iw = Math.max(8, Math.round(img.width * sc)), ih = Math.max(8, Math.round(img.height * sc));
   const oc = document.createElement('canvas'); oc.width = iw; oc.height = ih;
   const o = oc.getContext('2d', { willReadFrequently: true });
   o.fillStyle = '#fff'; o.fillRect(0, 0, iw, ih); o.drawImage(img, 0, 0, iw, ih);
-  lastImg = { canvas: oc, offX: (W - iw) / 2, offY: (H - ih) / 2 - 20, thr, layer: null };
+  lastImg = { canvas: oc, thr, layer: null };
   $('b-redet').disabled = false;
   detect();
   if (isMobile()) closeSheet();
 }
 function detect() {
   if (!lastImg) return;
-  const r = imageToLayer(lastImg.canvas, lastImg.offX, lastImg.offY, { thr: lastImg.thr || S.img.thr, k: S.img.k, colorful: !S.img.mono, replace: lastImg.layer });
+  const r = imageToLayer(lastImg.canvas, (W - lastImg.canvas.width) / 2, (H - lastImg.canvas.height) / 2, { thr: lastImg.thr || S.img.thr, k: S.img.k, colorful: !S.img.mono, replace: lastImg.layer });
   if (r) lastImg.layer = r;
 }
 // settings changed after an image was converted: redo it (debounced so a slider drag runs once)
@@ -756,7 +969,7 @@ async function textToEpi(replace) {
   const font = $('selFont').value, lines = txt.split('\n');
   await loadWebFont(font, txt.replace(/\s/g, ''));
   if (my !== txtBusy) return;
-  const sz = Math.max(Math.min(W, H - 60) - 30, 200);
+  const sz = Math.max(Math.min(W, H) - 30, 200);
   const oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
   const o = oc.getContext('2d', { willReadFrequently: true });
   const hasEmoji = EMOJI.test(txt);
@@ -769,7 +982,7 @@ async function textToEpi(replace) {
   o.font = `${fs}px ${font}`;
   const lh = fs * 1.2, y0 = sz / 2 - lines.length * lh / 2 + lh / 2;
   lines.forEach((l, i) => o.fillText(l, sz / 2, y0 + i * lh));
-  const offX = (W - sz) / 2, offY = (H - sz) / 2 - 20, old = replace ? lastTxt : null;
+  const offX = (W - sz) / 2, offY = (H - sz) / 2, old = replace ? lastTxt : null;
   if (S.txt.grp !== 'char') {
     const r = imageToLayer(oc, offX, offY, hasEmoji ? { thr: 70, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old } : { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old });
     if (r) lastTxt = r;
@@ -806,7 +1019,7 @@ function fontShape(ch, font, scale) {
   const cs = trace(boundary(o.getImageData(0, 0, sz, sz).data, sz, sz, 128), sz, sz, 15);
   if (!cs.length) return [];
   const p = group(cs, 1)[0];
-  return startTopLeft(p).map(q => ({ x: W / 2 + (q.x - sz / 2) * scale, y: H / 2 - 20 + (q.y - sz / 2) * scale }));
+  return startTopLeft(p).map(q => ({ x: W / 2 + (q.x - sz / 2) * scale, y: H / 2 + (q.y - sz / 2) * scale }));
 }
 const PRESETS = {
   // a crisp five-pointed star: straight edges sampled densely, corners kept sharp
@@ -818,22 +1031,42 @@ const PRESETS = {
     }
     return p;
   },
+  // hanamaru: the flower mark a teacher draws on good work (a spiral that opens into petals, in one stroke)
+  hanamaru: (k, cx0, cy0) => {
+    const p = [], n = 8, R = 112 * k, a0 = -Math.PI / 2;
+    for (let i = 0; i <= 260; i++) { const f = i / 260, a = a0 + f * 2.5 * TAU, r = (4 + 88 * Math.pow(f, .9)) * k; p.push({ x: cx0 + r * Math.cos(a), y: cy0 + r * Math.sin(a) }); }
+    const b0 = a0 + 2.5 * TAU, h = Math.PI / n;
+    for (let v = 0; v < n; v++) {
+      const m = b0 + (2 * v + 1) * h, c = R * Math.cos(h), w = R * Math.sin(h);
+      for (let i = v ? 1 : 0; i <= 34; i++) { const q = -Math.PI / 2 + Math.PI * i / 34, u = c + w * 1.12 * Math.cos(q), z = w * Math.sin(q); p.push({ x: cx0 + u * Math.cos(m) - z * Math.sin(m), y: cy0 + u * Math.sin(m) + z * Math.cos(m) }); }
+    }
+    return p;
+  },
   heart: (k, cx0, cy0) => Array.from({ length: 220 }, (_, i) => { const t = TAU * i / 220; return { x: cx0 + 16 * Math.sin(t) ** 3 * 8 * k, y: cy0 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 8 * k }; }),
   infinity: (k, cx0, cy0) => Array.from({ length: 220 }, (_, i) => { const t = TAU * i / 220, d = 1 + Math.sin(t) ** 2; return { x: cx0 + Math.cos(t) / d * 170 * k, y: cy0 + Math.sin(t) * Math.cos(t) / d * 120 * k }; }),
   pi: (k) => fontShape('π', 'serif', 1.4 * k),
   butterfly: (k, cx0, cy0) => Array.from({ length: 600 }, (_, i) => { const t = 2 * TAU * i / 600, r = Math.exp(Math.cos(t)) - 2 * Math.cos(4 * t) - Math.sin(t / 12) ** 5; return { x: cx0 + Math.sin(t) * r * 58 * k, y: cy0 - Math.cos(t) * r * 58 * k }; }),
   wave: (k, cx0, cy0) => { const p = []; for (let i = 0; i <= 400; i++) { const x = (i / 400 - .5) * 420 * k, ph = Math.floor(i / 50); p.push({ x: cx0 + x, y: cy0 + (ph % 2 ? 70 : -70) * k }); } return p; },
-  cat: (k, cx0, cy0) => { const r = [[0, -.9], [.2, -1.15], [.35, -1.2], [.4, -.85], [.45, -.6], [.48, -.3], [.47, 0], [.44, .15], [.38, .3], [.28, .42], [.15, .48], [.08, .45], [.12, .38], [.18, .33], [.12, .28], [.04, .32], [-.04, .32], [-.12, .28], [-.18, .33], [-.12, .38], [-.08, .45], [-.15, .48], [-.28, .42], [-.38, .3], [-.44, .15], [-.47, 0], [-.48, -.3], [-.45, -.6], [-.4, -.85], [-.35, -1.2], [-.2, -1.15], [0, -.9]]; const p = []; for (let i = 0; i < r.length - 1; i++) for (let t = 0; t < 18; t++) { const f = t / 18; p.push({ x: cx0 + (r[i][0] + (r[i + 1][0] - r[i][0]) * f) * 190 * k, y: cy0 + 40 * k + (r[i][1] + (r[i + 1][1] - r[i][1]) * f) * 190 * k }); } return p; },
+  // a sitting cat seen from behind, tail curled round (smooth curve through a few points; '!' keeps an ear tip sharp)
+  cat: (k, cx0, cy0) => {
+    const q = [[0, -92], [22, -96], [44, -132, 1], [58, -92], [66, -62], [54, -34], [42, -18], [66, 14], [82, 62], [80, 108], [96, 124], [128, 118], [142, 92], [132, 66], [146, 52], [164, 74], [164, 112], [140, 142], [96, 150], [0, 150], [-78, 150], [-84, 108], [-82, 62], [-66, 14], [-42, -18], [-54, -34], [-66, -62], [-58, -92], [-44, -132, 1], [-22, -96]];
+    const p = [], n = q.length;
+    for (let i = 0; i < n; i++) {
+      const b = q[i], c = q[(i + 1) % n], a = b[2] ? b : q[(i + n - 1) % n], d = c[2] ? c : q[(i + 2) % n];
+      for (let j = 0; j < 16; j++) { const t = j / 16, f = (o) => .5 * (2 * b[o] + (c[o] - a[o]) * t + (2 * a[o] - 5 * b[o] + 4 * c[o] - d[o]) * t * t + (3 * b[o] - a[o] - 3 * c[o] + d[o]) * t ** 3); p.push({ x: cx0 + (f(0) - 30) * 1.18 * k, y: cy0 + (f(1) - 8) * 1.18 * k }); }
+    }
+    return p;
+  },
   spiral: (k, cx0, cy0) => Array.from({ length: 500 }, (_, i) => { const t = i / 500 * 6 * Math.PI, r = (10 + t * 13) * k; return { x: cx0 + r * Math.cos(t), y: cy0 + r * Math.sin(t) }; }),
   // DNA is built in preset() from several strokes (two backbones + base pairs)
   dna: null,
 };
 /** Double helix: two backbones and base pairs (each half its own colour), each a separate circle group. */
 function dnaShape(k, cx0, cy0) {
-  const A = 78 * k, Hh = Math.min(400 * k, H - 140), turns = 2.2, y0 = cy0 - Hh / 2;
+  const A = 78 * k, Hh = Math.min(400 * k, H - 60), turns = 2.2, y0 = cy0 - Hh / 2;
   const xAt = (t, ph) => cx0 + A * Math.sin(TAU * turns * t + ph);
   const strand = (ph) => Array.from({ length: 260 }, (_, i) => { const t = i / 259; return { x: xAt(t, ph), y: y0 + t * Hh }; });
-  const cons = [make(strand(0), '#6d8cff'), make(strand(Math.PI), '#a78bfa')];
+  const cons = [make(strand(0), PAL[2]), make(strand(Math.PI), PAL[1])];
   const pairs = [['#f87171', '#34d399'], ['#facc15', '#38bdf8']], R = Math.round(turns * 7);
   for (let i = 0; i < R; i++) {
     const t = (i + .5) / R, y = y0 + t * Hh, xa = xAt(t, 0), xb = xAt(t, Math.PI);
@@ -846,16 +1079,16 @@ function dnaShape(k, cx0, cy0) {
 function preset(name) {
   // the engraving's hatching is noisy, so the portrait uses a higher edge threshold until the slider is moved
   if (name === 'fourier') { loadImage('/assets/fourier.jpg', (img) => procImg(img, 130)); return; }
-  const k = Math.min(1.4, Math.min(W, H - 80) / 520);
-  if (name === 'dna') { addLayer(dnaShape(k, W / 2, H / 2 - 20)); return; }
-  const pts = PRESETS[name](k, W / 2, H / 2 - 20);
-  if (pts && pts.length > 2) addLayer([make(name === 'wave' || name === 'star' ? pts : smooth(pts, 2), S.col.tr)]);
+  const k = Math.min(1.5, Math.min(W, H - 20) / 470);
+  if (name === 'dna') { addLayer(dnaShape(k, W / 2, H / 2)); return; }
+  const pts = PRESETS[name](k, W / 2, H / 2);
+  if (pts && pts.length > 2) addLayer([make(['wave', 'star', 'cat'].includes(name) ? pts : smooth(pts, 2), S.col.tr)]);
 }
 function randomShape() {
   if (S.scene !== '2d') selectMode('preset');
-  const k = Math.min(1, Math.min(W, H - 80) / 520), a1 = 1 + Math.floor(Math.random() * 5), a2 = 1 + Math.floor(Math.random() * 5), d = Math.random() * Math.PI;
+  const k = Math.min(1.1, Math.min(W, H - 20) / 480), a1 = 1 + Math.floor(Math.random() * 5), a2 = 1 + Math.floor(Math.random() * 5), d = Math.random() * Math.PI;
   const rx = (150 + Math.random() * 60) * k, ry = (150 + Math.random() * 60) * k;
-  const p = Array.from({ length: 600 }, (_, i) => { const t = TAU * i / 600; return { x: W / 2 + Math.sin(a1 * t + d) * rx, y: H / 2 - 20 + Math.cos(a2 * t) * ry }; });
+  const p = Array.from({ length: 600 }, (_, i) => { const t = TAU * i / 600; return { x: W / 2 + Math.sin(a1 * t + d) * rx, y: H / 2 + Math.cos(a2 * t) * ry }; });
   addLayer([make(p, PAL[Math.floor(Math.random() * PAL.length)])]);
 }
 
@@ -867,18 +1100,20 @@ async function loadScene(id) {
   I18N.apply($('ctrl'));
   return scenes[id];
 }
-async function selectMode(m, focus) {
+async function selectMode(m, focusTab) {
   S.mode = m;
+  if (S.tool === 'grab' && (m === 'video' || m === '3d')) setTool(null);
   document.querySelectorAll('#modes [role=tab]').forEach(b => {
     const on = b.dataset.m === m;
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
-    if (on && focus) b.focus();
+    if (on) { $('jumpIn').dataset.i = b.querySelector('span').dataset.i; $('jumpIn').textContent = T($('jumpIn').dataset.i); if (focusTab) b.focus(); }
   });
   document.querySelectorAll('#ctrl .pane').forEach(p => { p.hidden = p.id !== 'p-' + m; });
-  const want = m === 'video' ? 'video' : m === '3d' ? '3d' : '2d';
+  $('scroll').scrollTop = 0;
+  const want = m === 'video' ? 'video' : m === '3d' ? '3d' : m === 'lab' ? S.scene : '2d';
   if (want !== S.scene) {
     const prev = scenes[S.scene]; if (prev && prev.deactivate) prev.deactivate();
-    S.scene = want; particles = [];
+    S.scene = want; particles = []; hi = -1; if (want === 'video' && listen.on) setListen(false);
     $('lineColBox').hidden = want === '2d';
     $('vbar').hidden = true;
     if (want !== '2d') {
@@ -886,7 +1121,7 @@ async function selectMode(m, focus) {
       try { const sc = await loadScene(want); if (S.scene === want) { sc.activate(); sc.setN(S.N); } }
       catch (err) { console.error(err); toast(T('errFile')); }
     } else heroVisible(!layers.length);
-    reveal = null; outN();
+    reveal = null; refocus(); outN();
     cv.style.cursor = cursorFor();
     updStatus();
   }
@@ -896,7 +1131,7 @@ const api = {
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
   drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
   active: (id) => S.scene === id,
-  effN, get revealing() { return !!reveal; }, LAPMAX, chainStyle, lighten, NB, bOf, bStyle,
+  effN, get hi() { return hi; }, drawHot, get revealing() { return !!reveal; }, LAPMAX, chainStyle, lighten, NB, bOf, bStyle,
 };
 
 // ---------------------------------------------------------------- export
@@ -924,7 +1159,7 @@ function exportAs(fmt, then) {
   if (fmt === 'json') return saveProject(name);
   if (fmt === 'png' || fmt === 'jpeg') { snapshot(b => { download(b, name + (fmt === 'png' ? '.png' : '.jpg')); toast(T('saved'), true); }, fmt === 'png' ? 'image/png' : 'image/jpeg'); return; }
   if (fmt === 'svg' || fmt === 'obj') {
-    const sc = scenes[S.scene], txt = sc && (fmt === 'svg' ? sc.exportSvg && sc.exportSvg() : sc.exportObj && sc.exportObj());
+    const sc = S.scene === '2d' ? { exportSvg: svg2D } : scenes[S.scene], txt = sc && (fmt === 'svg' ? sc.exportSvg && sc.exportSvg() : sc.exportObj && sc.exportObj());
     if (!txt) { toast(T('noRec')); return; }
     download(new Blob([txt], { type: fmt === 'svg' ? 'image/svg+xml' : 'text/plain' }), name + '.' + fmt); toast(T('saved'), true); return;
   }
@@ -968,11 +1203,22 @@ function exportAs(fmt, then) {
     });
   }
 }
+/** The finished lines of the 2D board as vector art (mirror and kaleidoscope copies are not included). */
+function svg2D() {
+  if (!layers.length) return null;
+  const f = (v) => Math.round(v * 10) / 10, out = [];
+  for (const l of layers) for (const c of l) {
+    const r = recOf(c), M = c.sp.M, X = c.ox + c.dx, Y = c.oy + c.dy; let d = `M${f(r[0] + X)} ${f(r[1] + Y)}`;
+    for (let i = 1; i <= fullRange(c); i++) { const j = (i % M) * 2, k = ((i - 1) % M) * 2; d += ((r[j] - r[k]) ** 2 + (r[j + 1] - r[k + 1]) ** 2 > 2500 ? 'M' : 'L') + f(r[j] + X) + ' ' + f(r[j + 1] + Y); }
+    out.push(`<path d="${d}" stroke="${c.color}"/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${S.lw}" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g></svg>`;
+}
 const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis, lineCol: S.lineCol });
 function saveProject(name) {
   const data = {
     v: 7, app: 'FouriTre', w: Math.round(W), h: Math.round(H),
-    layers: layers.map(l => ({ cons: l.map(c => ({ pts: c.pts.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })), color: c.color, dx: c.dx, dy: c.dy })) })),
+    layers: layers.map(l => ({ cons: l.map(c => ({ pts: c.pts.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 })), color: c.color, dx: c.dx, dy: c.dy, ...(c.ed ? { ed: c.ed } : {}) })) })),
     settings: settingsData(),
   };
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), name + '.json');
@@ -988,6 +1234,7 @@ function loadProject(text) {
     for (const l of d.layers) for (const c of l.cons || []) {
       if (Array.isArray(c.pts)) c.pts = c.pts.map(p => ({ x: ox + (+p.x || 0) * k, y: oy + (+p.y || 0) * k }));
       c.dx = (+c.dx || 0) * k; c.dy = (+c.dy || 0) * k;
+      if (c.ed) for (const q in c.ed) c.ed[q] = Array.isArray(c.ed[q]) ? c.ed[q].map(v => (+v || 0) * k) : [0, 0];
     }
   }
   const st = d.settings || {};
@@ -1009,7 +1256,7 @@ function loadProject(text) {
   if (S.scene !== '2d') selectMode('draw');
   pushUndo();
   layers = d.layers.map(l => (l.cons || []).filter(c => Array.isArray(c.pts) && c.pts.length > 2).map(c => {
-    const k = make(c.pts.map(p => ({ x: +p.x || 0, y: +p.y || 0 })), HEX.test(c.color || '') ? c.color : S.col.tr);
+    const k = make(c.pts.map(p => ({ x: +p.x || 0, y: +p.y || 0 })), HEX.test(c.color || '') ? c.color : S.col.tr, c.ed && typeof c.ed === 'object' ? c.ed : null);
     k.dx = +c.dx || 0; k.dy = +c.dy || 0; return k;
   })).filter(l => l.length);
   afterChange();
@@ -1038,18 +1285,19 @@ bindRange('r-cshow', v => { S.cshow = v; });
 bindRange('r-ma', v => { S.mir.ang = v; fzDirty = true; }, v => v + '°');
 bindRange('r-mp', v => { S.mir.pos = v; fzDirty = true; }, v => v + '%');
 bindRange('r-gs', v => { S.gsp = v; });
-$('r-nc').addEventListener('input', () => { S.N = vToN(+$('r-nc').value); reveal = null; fill($('r-nc')); outN(); fzDirty = true; const sc = scenes[S.scene]; if (sc && sc.setN) sc.setN(S.N); });
-$('r-nc').setAttribute('aria-valuetext', '');
+$('r-nc').addEventListener('input', () => { S.N = vToN(+$('r-nc').value); endReveal(); if (demo) demo.mine = true; outN(true); fzDirty = true; const sc = scenes[S.scene]; if (sc && sc.setN) sc.setN(S.N); });
 $('nMinus').onclick = () => setN(Math.floor(S.N / 1.25));
 $('nPlus').onclick = () => setN(Math.ceil(S.N * 1.25 + .5));
 $('b-reveal').onclick = () => {
   const sc = scenes[S.scene];
+  if (demoOn()) { demo.t = 0; demo.n = 1; demo.mine = false; outN(); if (!S.playing) setPlaying(true); return; }
+  if (S.tool === 'grab') setTool(null);
   if (S.scene === '2d' ? !layers.length : !sc || (sc.canReveal && !sc.canReveal())) { toast(T('revealEmpty')); return; }
   const to = S.basis === 'laplace' ? Math.min(S.N, LAPMAX) : S.N;
   reveal = { n: 1, t: 0, T: Math.min(8, 2.5 + Math.log2(to) * .9), to };
   if (S.scene === '2d') { for (const l of layers) for (const c of l) { c.done = false; c.tm = 0; } fzDirty = true; announced = true; }
   else if (sc.revealStart) sc.revealStart();
-  $('o-nc').value = 1;
+  outN();
   if (!S.playing) setPlaying(true);
   if (isMobile()) closeSheet();
 };
@@ -1059,26 +1307,40 @@ function setLineCol(v) {
   S.lineCol = v;
   document.querySelectorAll('#lineCol [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
 }
+/** A dark board is drawn on with chalk, a light one with pens: swap the drawing colours when the board flips. */
+let pens = false;
+function inkSwap() {
+  const c = rgb(S.col.bg), light = (c[0] * .3 + c[1] * .59 + c[2] * .11) > 140;
+  if (light === pens) return;
+  pens = light;
+  const to = light ? PENS : CHALK, map = Object.fromEntries((light ? CHALK : PENS).map((v, i) => [v, to[i]]));
+  for (let i = 0; i < to.length; i++) PAL[i] = to[i];
+  for (const l of layers) for (const q of l) if (map[q.color] && q.color !== S.col.tr) q.color = map[q.color];
+}
 function setCol(k, v) {
   const old = S.col[k];
   // in video / 3D, picking a line or circle colour means "draw in this colour"
   if ((k === 'tr' || k === 'ci') && S.scene !== '2d' && S.lineCol !== 'mono') { setLineCol('mono'); toast(T('lcToMono')); }
   S.col[k] = v;
+  if (k === 'bg') inkSwap();
+  store.set('fouritre-col', JSON.stringify(S.col));
   // recolour drawings that use the line colour (multi-coloured ones keep their own colours)
   if (k === 'tr') for (const l of layers) for (const c of l) if (c.color === old) c.color = v;
   fzDirty = true; syncCol();
 }
 function syncCol() {
   const v = S.col[S.colTgt];
-  document.querySelectorAll('#lineCol [data-v]').forEach(b => { b.onclick = () => setLineCol(b.dataset.v); });
-document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.c === S.colTgt)); b.querySelector('.dot').style.background = S.col[b.dataset.c]; });
+  inkSwap(); applySkin(S.col); strip.recolor();
+  if (demo) demo.c.color = S.col.tr;
+  document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.c === S.colTgt)); b.querySelector('.dot').style.background = S.col[b.dataset.c]; });
   document.querySelectorAll('#swatches button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === hex6(v))));
   $('c-pick').value = hex6(v);
   setRange('r-alpha', Math.round(alphaOf(v) * 100)); $('o-alpha').value = Math.round(alphaOf(v) * 100) + '%';
   document.querySelectorAll('#themes button').forEach(b => { const t = THEMES[b.dataset.v]; b.setAttribute('aria-pressed', String(['tr', 'ci', 'bg', 'gr'].every(k => t[k] === S.col[k]))); });
 }
+document.querySelectorAll('#lineCol [data-v]').forEach(b => { b.onclick = () => setLineCol(b.dataset.v); });
 $('swatches').innerHTML = SWATCH.map(([h, n]) => `<button type="button" data-v="${h}" style="--c:${h}" data-i-aria="${n}" data-i-title="${n}"></button>`).join('');
-$('themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button type="button" data-v="${k}" style="--a:${t.bg};--b:${t.tr};--c2:${t.ci}"><i aria-hidden="true"></i><span data-i="th_${k}"></span></button>`).join('');
+$('themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button type="button" data-v="${k}" style="--a:${t.bg};--ti:${t.tr}"><svg viewBox="0 0 44 30" aria-hidden="true"><circle cx="18" cy="17" r="10" stroke="${t.ci}"/><path d="M18 17 27 8h10" stroke="${t.tr}"/></svg><span data-i="th_${k}"></span></button>`).join('');
 document.querySelectorAll('#colTgt [data-c]').forEach(b => { b.onclick = () => { S.colTgt = b.dataset.c; syncCol(); }; });
 document.querySelectorAll('#swatches button').forEach(b => { b.onclick = () => setCol(S.colTgt, withAlpha(b.dataset.v, alphaOf(S.col[S.colTgt]))); });
 document.querySelectorAll('#themes button').forEach(b => { b.onclick = () => { const t = THEMES[b.dataset.v]; for (const k of ['ci', 'bg', 'gr', 'tr']) setCol(k, t[k]); }; });
@@ -1100,6 +1362,7 @@ function setBasis(b) {
   document.querySelectorAll('#basisSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === b)));
   $('h-basis').dataset.i = b === 'laplace' ? 'hBasisL' : 'hBasis'; $('h-basis').textContent = T($('h-basis').dataset.i);
   reveal = null; fzDirty = true; for (const l of layers) for (const c of l) c.recN = -1;
+  if (b === 'laplace' && S.tool === 'grab') setTool(null);
   $('b-splane').hidden = b !== 'laplace';
   const sc = scenes[S.scene]; if (sc && sc.setN) sc.setN(S.N);
 }
@@ -1111,11 +1374,12 @@ $('b-axis').onclick = () => { S.mir.axis = !S.mir.axis; $('b-axis').setAttribute
 // modes (tabs with arrow-key support)
 const modeTabs = [...document.querySelectorAll('#modes [role=tab]')];
 modeTabs.forEach((b, i) => {
-  b.onclick = () => selectMode(b.dataset.m);
+  // phones: choosing a mode opens its settings, choosing it again (or hand drawing) closes them
+  b.onclick = () => { const again = S.mode === b.dataset.m && $('ctrl').classList.contains('open'); selectMode(b.dataset.m); if (isMobile()) sheet(!again && b.dataset.m !== 'draw'); else if (document.body.classList.contains('nopanel') && b.dataset.m !== 'draw') togglePanel(true); jumpTo('secIn'); };
   b.onkeydown = (e) => {
-    const cols = 3; let j = -1;
-    if (e.key === 'ArrowRight') j = (i + 1) % modeTabs.length; else if (e.key === 'ArrowLeft') j = (i - 1 + modeTabs.length) % modeTabs.length;
-    else if (e.key === 'ArrowDown') j = (i + cols) % modeTabs.length; else if (e.key === 'ArrowUp') j = (i - cols + modeTabs.length) % modeTabs.length;
+    let j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % modeTabs.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + modeTabs.length) % modeTabs.length;
     else if (e.key === 'Home') j = 0; else if (e.key === 'End') j = modeTabs.length - 1;
     if (j >= 0) { e.preventDefault(); selectMode(modeTabs[j].dataset.m, true); }
   };
@@ -1140,8 +1404,21 @@ $('f-font').onchange = (e) => {
     $('selFont').appendChild(o); $('selFont').value = o.value;
   }).catch(() => toast(T('errFile')));
 };
+// examples are picked by their picture
+$('tpls').innerHTML = [['hanamaru', 'pHana'], ['star', 'pStar'], ['heart', 'pHeart'], ['butterfly', 'pBut'], ['cat', 'pCat'], ['infinity', 'pInf'], ['spiral', 'pSpi'], ['wave', 'pWave'], ['pi', 'pPi'], ['dna', 'pDna'], ['fourier', 'pFour']]
+  .map(([k, n]) => `<button type="button" data-t="${k}">${thumb(k)}<span data-i="${n}"></span></button>`).join('');
+function thumb(k) {
+  if (k === 'fourier') return '<img src="/assets/fourier.jpg" alt="" width="62" height="62" loading="lazy">';
+  let lines;
+  if (k === 'dna') { const st = (ph) => Array.from({ length: 40 }, (_, i) => ({ x: 14 * Math.sin(i / 39 * 9 + ph), y: i * 1.5 })); lines = [st(0), st(Math.PI), ...[4, 9, 18, 22, 31, 35].map(i => [st(0)[i], st(Math.PI)[i]])]; }
+  else lines = [PRESETS[k](.3, 0, 0)];
+  const P = lines.flat(); if (!P.length) return '';
+  const xs = P.map(p => p.x), ys = P.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), z = 48 / Math.max(x1 - x0, y1 - y0, 1);
+  const q = (p) => `${((p.x - (x0 + x1) / 2) * z + 30).toFixed(1)} ${((p.y - (y0 + y1) / 2) * z + 30).toFixed(1)}`;
+  return `<svg viewBox="0 0 60 60" aria-hidden="true">${lines.map(l => { const st = Math.max(1, Math.floor(l.length / 150)); return `<path d="M${l.filter((_, i) => i % st === 0 || i === l.length - 1).map(q).join('L')}"/>`; }).join('')}</svg>`;
+}
 document.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => preset(b.dataset.t); });
-$('heroDemo').onclick = () => { selectMode('preset'); preset(['heart', 'star', 'butterfly', 'cat'][Math.floor(Math.random() * 4)]); };
+$('heroDemo').onclick = () => { selectMode('preset'); preset(['hanamaru', 'heart', 'star', 'butterfly', 'cat'][Math.floor(Math.random() * 5)]); };
 $('b-random').onclick = randomShape;
 
 $('b-undo').onclick = $('d-undo').onclick = undo;
@@ -1151,13 +1428,15 @@ $('b-restart').onclick = restart;
 $('b-move').onclick = () => setTool('move');
 $('b-copy').onclick = () => setTool('copy');
 $('b-del').onclick = () => setTool('del');
+$('b-grab').onclick = () => setTool('grab');
+$('b-listen').onclick = () => setListen(!listen.on);
 $('b-paste').onclick = paste;
 $('b-saveP').onclick = () => saveProject(($('expName').value.trim() || 'fouritre'));
 $('b-openP').onclick = () => $('f-proj').click();
 $('f-proj').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) f.text().then(loadProject); };
 $('b-clr').onclick = () => {
   if (S.scene !== '2d') { selectMode('draw'); }
-  if (!layers.length) return;
+  if (!layers.length) { if (demo) { demo = null; refocus(); outN(); } else toast(T('nothing')); return; }
   pushUndo(); layers = []; lastImg = null; $('b-redet').disabled = true; afterChange(); toast(T('cleared'));
 };
 function toggleEdu(v) {
@@ -1170,18 +1449,32 @@ $('eduX').onclick = () => { toggleEdu(false); $('b-edu').focus(); };
 $('b-edit').onclick = () => { const o = $('edbar').classList.toggle('open'); $('b-edit').setAttribute('aria-expanded', String(o)); };
 // settings panel: a bottom sheet on phones, a side panel that can be hidden on wider screens
 function syncPanel() { $('b-panel').setAttribute('aria-expanded', String(isMobile() ? $('ctrl').classList.contains('open') : !document.body.classList.contains('nopanel'))); }
+function togglePanel(show) { document.body.classList.toggle('nopanel', !show); store.set('fouritre-panel', show ? 'on' : 'off'); syncPanel(); }
 $('b-panel').onclick = () => {
-  if (isMobile()) $('ctrl').classList.toggle('open');
-  else { const hide = !document.body.classList.contains('nopanel'); document.body.classList.toggle('nopanel', hide); store.set('fouritre-panel', hide ? 'off' : 'on'); toast(T(hide ? 'panelHidden' : 'panelShown')); }
-  syncPanel();
+  if (isMobile()) sheet(!$('ctrl').classList.contains('open'));
+  else { const show = document.body.classList.contains('nopanel'); togglePanel(show); toast(T(show ? 'panelShown' : 'panelHidden')); }
 };
+$('sheetX').onclick = closeSheet;
+// the four parts of the settings: one tap away, and the row shows which part is in view
+const jumps = [...document.querySelectorAll('#jump button')];
+let jumpLock = 0;
+function markJump(id) { for (const b of jumps) b.setAttribute('aria-pressed', String(b.dataset.j === id)); }
+function jumpTo(id) { const sc = $('scroll'); markJump(id); jumpLock = performance.now() + 500; sc.scrollTo({ top: id === 'secIn' ? 0 : $(id).offsetTop, behavior: calm ? 'auto' : 'smooth' }); }
+for (const b of jumps) b.onclick = () => jumpTo(b.dataset.j);
+$('scroll').addEventListener('scroll', () => {
+  if (performance.now() < jumpLock) return;
+  const sc = $('scroll'), y = sc.scrollTop + 60; let cur = 'secIn';
+  for (const b of jumps) if ($(b.dataset.j).offsetTop <= y) cur = b.dataset.j;
+  if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = 'secCol';
+  markJump(cur);
+}, { passive: true });
 if (store.get('fouritre-panel') === 'off') document.body.classList.add('nopanel');
-matchMedia('(max-width: 880px)').addEventListener('change', syncPanel);
+for (const q of ['(max-width: 880px)', '(max-height: 500px) and (orientation: landscape)']) matchMedia(q).addEventListener('change', () => { syncPanel(); peek(); });
 syncPanel();
 $('b-splane').onclick = () => { S.splane = !S.splane; $('b-splane').setAttribute('aria-pressed', String(S.splane)); $('b-splane').classList.toggle('on', S.splane); };
 $('b-export').onclick = () => {
   const sc = scenes[S.scene];
-  $('dlgExport').querySelectorAll('[data-exp="svg"]').forEach(b => { b.hidden = !(sc && sc.exportSvg); });
+  $('dlgExport').querySelectorAll('[data-exp="svg"]').forEach(b => { b.hidden = !(S.scene === '2d' ? layers.length : sc && sc.exportSvg); });
   $('dlgExport').querySelectorAll('[data-exp="obj"]').forEach(b => { b.hidden = !(sc && sc.exportObj); });
   $('dlgExport').showModal(); prepShare();
 };
@@ -1276,13 +1569,15 @@ $('langSel').onchange = function () {
 // ---------------------------------------------------------------- start
 setUI(S.ui);
 applyLang(I18N.pickLang());
+try { const c = JSON.parse(store.get('fouritre-col') || 'null'); if (c) for (const k of ['tr', 'ci', 'bg', 'gr']) if (HEX.test(c[k] || '')) S.col[k] = c[k]; } catch (e) { /* keep the default board */ }
 syncCol();
 setN(S.N);
 updUndo();
 heroVisible(true);
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.dur = 8, setRange('r-dt', 8);
+if (calm) S.dur = 8, setRange('r-dt', 8);
+if (!location.hash.startsWith('#d=')) setDemo(0);
 const q = new URLSearchParams(location.search).get('mode');
-if (['image', 'text', 'preset', 'video', '3d'].includes(q)) selectMode(q);
+if (['image', 'text', 'preset', 'video', '3d', 'lab'].includes(q)) selectMode(q);
 openShared();
 requestAnimationFrame(frame);
-window.FouriTre = { S, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol, setLineCol };
+window.FouriTre = { S, get grabbed() { return grabbed; }, get focus() { return [...focus]; }, get demo() { return demo; }, setTool, get layers() { return layers; }, selectMode, preset, setN, setUI, restart, setFx, setBasis, setCol, setLineCol };

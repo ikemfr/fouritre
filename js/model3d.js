@@ -3,6 +3,7 @@
 // Each frequency k is an ellipse in space: A_k cos(kt) + B_k sin(kt).
 import { TAU, fft } from './fourier.js';
 import { laplaceFit3 } from './laplace.js';
+import { createGL } from './gl3.js';
 import { readModel, parseVMD, poseVerts, motionDur, dollModel, MOTIONS } from './meshio.js';
 
 export function create(api) {
@@ -41,13 +42,13 @@ export function create(api) {
       if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(x, y, z); orig.push(i); }
       remap[i] = j;
     }
-    const F = [];
+    const F = [], Fo = []; // Fo: the same faces with the original corners (texture seams survive the welding)
     for (let i = 0; i + 2 < model.F.length; i += 3) {
       const a = remap[model.F[i]], b = remap[model.F[i + 1]], c = remap[model.F[i + 2]];
-      if (a !== b && b !== c && a !== c) F.push(a, b, c);
+      if (a !== b && b !== c && a !== c) { F.push(a, b, c); Fo.push(model.F[i], model.F[i + 1], model.F[i + 2]); }
     }
     const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
-    m.orig = Int32Array.from(orig); m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
+    m.orig = Int32Array.from(orig); m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
     return m;
   }
   function normalize(m) {
@@ -281,7 +282,8 @@ export function create(api) {
     const [R, G, B2] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
     return [(R + m) * 255, (G + m) * 255, (B2 + m) * 255];
   }
-  function resample3(order, M) {
+  /** Where the M samples sit on the polylines (evenly by length). Used again for every pose, so a sample stays on its spot of the model. */
+  function plan3(order, M) {
     const P3 = [], id = [];
     order.forEach((l, k) => l.forEach(p => { P3.push(p); id.push(k); }));
     const n = P3.length, cum = new Float64Array(n + 1);
@@ -289,21 +291,26 @@ export function create(api) {
       const a = P3[i - 1], b = P3[i % n], d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       cum[i] = cum[i - 1] + (id[i - 1] !== id[i % n] || i === n ? d * .35 : d);
     }
-    const X = new Float64Array(M), Y = new Float64Array(M), Z = new Float64Array(M), seg = new Int32Array(M), C = P3[0] && P3[0].c ? new Uint8Array(M * 3) : null;
+    const at = new Int32Array(M), fr = new Float32Array(M), seg = new Int32Array(M), C = P3[0] && P3[0].c ? new Uint8Array(M * 3) : null;
     let j = 0;
     for (let m = 0; m < M; m++) {
       const t = cum[n] * m / M;
       while (j < n - 1 && cum[j + 1] < t) j++;
-      const a = P3[j], b = P3[(j + 1) % n], sl = cum[j + 1] - cum[j], f = sl ? (t - cum[j]) / sl : 0;
-      X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f;
+      const sl = cum[j + 1] - cum[j]; at[m] = j; fr[m] = sl ? (t - cum[j]) / sl : 0;
       seg[m] = id[j] !== id[(j + 1) % n] || j === n - 1 ? -1 : id[j];
-      if (C) { const ca = a.c || [200, 200, 220], cb = b.c || ca; for (let q = 0; q < 3; q++) C[3 * m + q] = ca[q] + (cb[q] - ca[q]) * f; }
+      if (C) { const ca = P3[j].c || [200, 200, 220], cb = P3[(j + 1) % n].c || ca; for (let q = 0; q < 3; q++) C[3 * m + q] = ca[q] + (cb[q] - ca[q]) * fr[m]; }
     }
     const jump = new Uint8Array(M);
     for (let m = 0; m < M; m++) { const a = seg[m], b = seg[(m + 1) % M]; if (a < 0 || b < 0 || a !== b) jump[m] = 1; }
-    return { X, Y, Z, jump, M, C };
+    return { at, fr, jump, C, M, n };
   }
-  function fourier3(c) {
+  function sample3(order, pl) {
+    const P3 = order.flat(), { M, n } = pl, X = new Float64Array(M), Y = new Float64Array(M), Z = new Float64Array(M);
+    for (let m = 0; m < M; m++) { const a = P3[pl.at[m]], b = P3[(pl.at[m] + 1) % n], f = pl.fr[m]; X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f; }
+    return { X, Y, Z, jump: pl.jump, C: pl.C, M };
+  }
+  /** rank: fixed order of the frequencies (all poses of a motion share one, so circles do not swap places) */
+  function fourier3(c, rank) {
     const M = c.M, H = M / 2, spec = [];
     for (const arr of [c.X, c.Y, c.Z]) { const re = Float64Array.from(arr), im = new Float64Array(M); fft(re, im); spec.push([re, im]); }
     const terms = [];
@@ -312,9 +319,11 @@ export function create(api) {
       const A = spec.map(([re]) => f * re[k] / M), B = spec.map(([, im]) => -f * im[k] / M);
       terms.push({ k, A, B, mag: Math.hypot(...A, ...B) });
     }
+    if (rank) return { c0: spec.map(([re]) => re[0] / M), terms: byRank(terms, rank), spec, M };
     terms.sort((a, b) => b.mag - a.mag);
     return { c0: spec.map(([re]) => re[0] / M), terms, spec, M };
   }
+  function byRank(terms, rank) { const o = new Array(terms.length); for (const t of terms) o[rank[t.k]] = t; return o; }
   function rebuild3(fr, n) {
     const M = fr.M, keep = new Uint8Array(M / 2 + 1);
     for (let i = 0; i < Math.min(n, fr.terms.length); i++) keep[fr.terms[i].k] = 1;
@@ -411,16 +420,16 @@ export function create(api) {
     const Ms = parts.map(g => { const len = g.reduce((a, l) => a + l.length, 0); let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2; return M; });
     groups = parts.map((g, gi) => makeGroup(g, Ms[gi], gi));
     fr = groups[0].fr; tm = 0; done = false; loaded = true;
-    mesh.view = null; viewKey = -1;
-    anim.parts = parts; anim.Ms = Ms;
+    mesh.view = null; viewKey = -1; glFor = null;
+    anim.parts = parts; anim.plans = groups.map(g => g.plan);
     startAnim();
   }
-  const makeGroup = (g, M, gi) => { const curve = resample3(g, M); return { curve, fr: fourier3(curve), rec: null, recN: -1, lp: null, gi, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
+  const makeGroup = (g, M, gi, plan = plan3(g, M), rank = null) => { const curve = sample3(g, plan); return { curve, plan, fr: fourier3(curve, rank), rec: null, recN: -1, lp: null, gi, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
 
   // ---------- motion: the lines are tied to the surface (anchors), so they move with the bones
   const FPS = 15;
   const motionTime = (f) => f / FPS;
-  const anim = { parts: null, Ms: null, frames: [], t: 0, job: null, motion: null, vmd: null };
+  const anim = { parts: null, plans: null, frames: [], t: 0, job: null, motion: null, vmd: null };
   const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
   function startAnim() {
     if (anim.job) anim.job.cancel = true;
@@ -429,6 +438,13 @@ export function create(api) {
     if (!mesh || !mesh.model || anim.motion == null) return;
     const my = anim.job = { cancel: false };
     bake(my).catch(e => { console.error(e); toast(T('m3Err')); });
+  }
+  /** rank[k]: place of frequency k when sorted by its average size over the given poses */
+  function rankOf(gs) {
+    const H = gs[0].fr.M / 2, sum = new Float64Array(H + 1), rank = new Int32Array(H + 1);
+    for (const g of gs) for (const t of g.fr.terms) sum[t.k] += t.mag;
+    Array.from({ length: H }, (_, i) => i + 1).sort((a, b) => sum[b] - sum[a]).forEach((k, i) => { rank[k] = i; });
+    return rank;
   }
   async function bake(my) {
     const model = mesh.model, motion = anim.motion === 'vmd' ? anim.vmd : anim.motion;
@@ -439,7 +455,7 @@ export function create(api) {
     for (const g of anim.parts) for (const l of g) for (const q of l) { const k = q.k; need.add(k[0]); need.add(k[1]); need.add(k[2]); }
     const wids = [...need], oids = wids.map(w => mesh.orig[w]);
     const raw = new Float32Array(model.V.length), W = new Float64Array(mesh.V.length), { c, s } = mesh.xf, fz = mesh.fz;
-    const out = [];
+    const out = []; let ranks = null;
     for (let f = 0; f < nF; f++) {
       if (my.cancel) return;
       poseVerts(model, motion, motionTime(f), oids, raw);
@@ -448,7 +464,8 @@ export function create(api) {
         W[3 * w] = (raw[3 * o] - c[0]) * s; W[3 * w + 1] = (raw[3 * o + 1] - c[1]) * s; W[3 * w + 2] = (raw[3 * o + 2] * fz - c[2]) * s;
       }
       const place = (q) => { const [a, b, e, u, v] = q.k; const o = [0, 1, 2].map(x => W[3 * a + x] + (W[3 * b + x] - W[3 * a + x]) * u + (W[3 * e + x] - W[3 * a + x]) * v); o.c = q.c; return o; };
-      out.push(anim.parts.map((g, gi) => makeGroup(g.map(l => l.map(place)), anim.Ms[gi], gi)));
+      out.push(anim.parts.map((g, gi) => makeGroup(g.map(l => l.map(place)), anim.plans[gi].M, gi, anim.plans[gi], ranks && ranks[gi])));
+      if (!ranks) ranks = out[0].map(g => rankOf([g]));
       if (f % 3 === 2) {
         anim.prog = Math.round((f + 1) / nF * 100);
         await new Promise(r => setTimeout(r, 0));
@@ -457,6 +474,8 @@ export function create(api) {
       }
     }
     if (my.cancel) return;
+    // final order: by average size over the whole motion
+    anim.parts.forEach((_, gi) => { const r = rankOf(out.map(f => f[gi])); for (const f of out) { const g = f[gi]; g.fr.terms = byRank(g.fr.terms, r); g.recN = -1; g.lp = null; } });
     anim.frames = out; anim.job = null;
     toast(T('m3Moving'), true);
   }
@@ -544,12 +563,15 @@ export function create(api) {
 
   // ---------- drawing
   function proj(W, H) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 4.2, f = Math.min(W, H - 60) * .36 * zoom * D, cxp = W / 2, cyp = (H - 40) / 2;
-    return (x, y, z) => {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 4.2, f = Math.min(W, H - 10) * .38 * zoom * D, cxp = W / 2, cyp = H / 2;
+    const pr = (x, y, z) => {
       const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y2 = cp * y - sp * z1, z2 = sp * y + cp * z1, w = f / (D + z2);
       return [cxp + x1 * w, cyp - y2 * w, z2];
     };
+    pr.view = { yaw, pitch, f, x: cxp, y: cyp, D };
+    return pr;
   }
+  let fa = 0, fb = 0, ft = 0, next = null; // pose now, pose after it, how far between them
   function draw(ctx, fdt, opts = {}) {
     const W = api.W, H = api.H;
     api.drawBg(ctx, W, H, opts);
@@ -558,10 +580,11 @@ export function create(api) {
     const moving = animOn();
     if (moving) {
       if (S.playing) anim.t += fdt;
-      const nF = anim.frames.length, full = anim.job ? Infinity : nF;
-      const i = Math.floor(anim.t * FPS) % (full === Infinity ? Math.max(1, nF) : full);
-      groups = anim.frames[Math.min(i, nF - 1)]; fr = groups[0].fr;
-    }
+      const nF = anim.frames.length, x = anim.t * FPS, i = Math.floor(x) % nF;
+      fa = i; fb = (i + 1) % nF; ft = x - Math.floor(x);
+      if (anim.job && fb === 0) { fb = fa; ft = 0; } // still being computed: wait at the last pose
+      groups = anim.frames[fa]; next = fb !== fa ? anim.frames[fb] : null; fr = groups[0].fr;
+    } else { next = null; ft = 0; }
     if (S.playing) {
       if (api.revealing || moving) { done = false; tm = (tm + TAU * fdt / S.dur) % TAU; }
       else if (!done) { tm += TAU * fdt / S.dur; if (tm >= TAU) { tm = TAU; done = true; pause = 1; } }
@@ -569,10 +592,49 @@ export function create(api) {
     }
     if (S.basis === 'laplace') lapWork();
     const pr = proj(W, H);
-    if (P.mesh && mesh) drawModel(ctx, pr, W, H, moving);
-    for (const g of groups) drawGroup(ctx, g, pr);
+    if (P.mesh && mesh && !drawModelGL(ctx, pr, W, H, moving)) drawModel(ctx, pr, W, H, moving);
+    groups.forEach((g, i) => drawGroup(ctx, g, pr, next && next[i]));
   }
-  // ---------- the original model, shaded faces under the lines (posed like the lines when a motion plays)
+  // ---------- the original model under the lines, posed like the lines when a motion plays.
+  // WebGL draws every face with its texture; without WebGL the canvas version below draws the largest faces.
+  let gl = null, glTried = false, glFor = null, glM = null;
+  const lin = (v) => Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2);
+  function glMesh() {
+    const { c, s } = mesh.xf, fz = mesh.fz || 1, C = mesh.col, Fo = mesh.Fo;
+    if (!Fo) return { P0: Float32Array.from(mesh.V), F: mesh.F, parts: [{ start: 0, count: mesh.F.length, img: -1 }] };
+    // vertices in use, faces grouped by material
+    const nt = Fo.length / 3, loc = new Int32Array(mesh.src.length / 3).fill(-1), ids = [], by = new Map();
+    for (let t = 0; t < nt; t++) { const k = C ? C.mat[Fo[3 * t]] : -1; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+    const F = new Uint32Array(Fo.length), parts = []; let o = 0;
+    for (const [k, ts] of by) {
+      const M = C && C.mats[k], start = o, img = M && M.img >= 0 && C.imgs[M.img] ? M.img : -1;
+      for (const t of ts) for (let e = 0; e < 3; e++) { const v = Fo[3 * t + e]; if (loc[v] < 0) { loc[v] = ids.length; ids.push(v); } F[o++] = loc[v]; }
+      parts.push({ start, count: o - start, img, col: !M ? null : C.linear ? M.f.map(lin) : img >= 0 ? [1, 1, 1] : M.f.map(v => Math.min(1, v)), sc: M && M.sc, off: M && M.off });
+    }
+    const P0 = new Float32Array(ids.length * 3), uv = new Float32Array(ids.length * 2);
+    ids.forEach((v, j) => { P0[3 * j] = (mesh.src[3 * v] - c[0]) * s; P0[3 * j + 1] = (mesh.src[3 * v + 1] - c[1]) * s; P0[3 * j + 2] = (mesh.src[3 * v + 2] * fz - c[2]) * s; if (C) { uv[2 * j] = C.uv[2 * v]; uv[2 * j + 1] = C.uv[2 * v + 1]; } });
+    return { P0, F, uv, parts, imgs: C ? Object.assign([], C.imgs) : [], ids };
+  }
+  function drawModelGL(ctx, pr, W, H, moving) {
+    if (!glTried) { glTried = true; try { gl = createGL(); } catch (e) { gl = null; } }
+    if (!gl || gl.lost) return false;
+    if (glFor !== mesh) {
+      try { glM = glMesh(); gl.setMesh(glM); } catch (e) { console.warn(e); gl = null; return false; }
+      glM.raw = mesh.model ? new Float32Array(mesh.src.length) : null; glM.Pt = new Float32Array(glM.P0.length); glFor = mesh;
+    }
+    const compute = (key) => {
+      if (key === 'rest' || !glM.ids) return glM.P0;
+      const { c, s } = mesh.xf, fz = mesh.fz, raw = glM.raw, Pt = glM.Pt;
+      poseVerts(mesh.model, anim.motion === 'vmd' ? anim.vmd : anim.motion, motionTime(+key.split(':')[1]), glM.ids, raw);
+      glM.ids.forEach((v, j) => { Pt[3 * j] = (raw[3 * v] - c[0]) * s; Pt[3 * j + 1] = (raw[3 * v + 1] - c[1]) * s; Pt[3 * j + 2] = (raw[3 * v + 2] * fz - c[2]) * s; });
+      return Pt;
+    };
+    const mk = (f) => (moving ? `${anim.motion}:${f}:${anim.vmdName || ''}` : 'rest'), q = api.rgb(S.col.ci);
+    const im = gl.draw(ctx.canvas.width, ctx.canvas.height, W, H, pr.view, mk(fa), mk(moving ? fb : 0), moving ? ft : 0, compute, [0, 1, 2].map(i => (q[i] * .35 + 235 * .65) / 255));
+    if (!im) return false;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .72; ctx.drawImage(im, 0, 0); ctx.restore();
+    return true;
+  }
   const VIEW_MAX = 5000, SHADES = 8;
   let viewKey = -1, viewCv = null;
   function modelView() {
@@ -609,8 +671,7 @@ export function create(api) {
   /** vertex positions of the view at the current motion frame (same time base as the baked lines) */
   function viewPose(v, moving) {
     if (!moving || !mesh.model || !v.oids) return v.P0;
-    const nF = anim.frames.length, i = Math.floor(anim.t * FPS) % Math.max(1, anim.job ? nF : nF);
-    const f = Math.min(i, nF - 1);
+    const f = fa;
     if (f === viewKey) return v.Pt;
     viewKey = f;
     const model = mesh.model, motion = anim.motion === 'vmd' ? anim.vmd : anim.motion, { c, s } = mesh.xf, fz = mesh.fz;
@@ -685,12 +746,17 @@ export function create(api) {
     L.rec = out; L.recK = k;
     return out;
   }
-  function drawGroup(ctx, g, pr) {
+  const lerpBuf = [];
+  function recAt(g, n, lap) { if (lap) return lapRec(g, n); if (g.recN !== n) { g.rec = rebuild3(g.fr, n); g.recN = n; } return g.rec; }
+  function drawGroup(ctx, g, pr, g2) {
     const fr = g.fr, curve = g.curve, M = fr.M, lap = useLap(g);
+    if (g2 && (g2.fr.M !== M || useLap(g2) !== lap)) g2 = null;
     const n = lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), fr.terms.length);
-    let rec;
-    if (lap) rec = lapRec(g, n);
-    else { if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; } rec = g.rec; }
+    let rec = recAt(g, n, lap);
+    if (g2 && ft > 0) {
+      const a = rec, b = recAt(g2, n, lap); rec = lerpBuf[g.gi]; if (!rec || rec[0].length !== M) rec = lerpBuf[g.gi] = [0, 1, 2].map(() => new Float32Array(M));
+      for (let k = 0; k < 3; k++) { const p = a[k], q = b[k], o = rec[k]; for (let m = 0; m < M; m++) o[m] = p[m] + (q[m] - p[m]) * ft; }
+    }
     // line colour: the model's own colours ('src'), one colour ('mono') or one colour per circle group ('multi')
     const mode = S.lineCol, col = mode === 'mono' ? S.col.tr : mode === 'multi' ? api.PAL[g.gi % api.PAL.length] : g.color || S.col.tr;
     // curve, bucketed by depth for a 3D feel
@@ -730,7 +796,7 @@ export function create(api) {
     }
     ctx.shadowBlur = 0;
     // ellipse chain: the biggest few drawn boldly, the rest folded into one thin line
-    if (!done && (S.fx.circles || S.fx.dots)) {
+    if ((!done || api.hi >= 0) && (S.fx.circles || S.fx.dots)) {
       const T3 = lap ? g.lp.fit.terms : fr.terms;
       const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
       // circles: the set circle colour ('mono'), else the colour of what this group is drawing right now
@@ -738,14 +804,19 @@ export function create(api) {
       if (CC) { const ix = Math.min(M - 1, Math.floor((tm / TAU % 1) * M)) * 3; cc = [CC[ix], CC[ix + 1], CC[ix + 2], cc[3]]; }
       else if (mode !== 'mono') { const q = api.rgb(col); cc = [q[0], q[1], q[2], cc[3]]; }
       const arm = api.lighten(cc, mode === 'mono' ? .4 : .2), u = tm / TAU;
-      let c = (lap ? g.lp.fit.c0 : fr.c0).slice();
+      const T4 = g2 && ft > 0 ? (lap ? g2.lp.fit.terms : g2.fr.terms) : null, c1 = T4 && (lap ? g2.lp.fit.c0 : g2.fr.c0);
+      let c = (lap ? g.lp.fit.c0 : fr.c0).slice(), hot = null;
+      if (T4) c = c.map((v, a) => v + (c1[a] - v) * ft);
       const tail = K < n ? new Path2D() : null, NB = api.NB;
       const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (let i = 0; i < n; i++) {
-        const tr = T3[i], e = lap ? Math.exp(tr.sg * u) : 1, co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
+        let tr = T3[i];
+        if (T4 && T4[i] && T4[i].k === tr.k) { const q = T4[i]; tr = { k: tr.k, sg: tr.sg, mag: tr.mag, A: tr.A.map((v, a) => v + (q.A[a] - v) * ft), B: tr.B.map((v, a) => v + (q.B[a] - v) * ft) }; }
+        const e = lap ? Math.exp(tr.sg * u) : 1, co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
         const nx = [0, 1, 2].map(a => c[a] + (tr.A[a] * co + tr.B[a] * si) * e);
         const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
+        if (i === api.hi) hot = [c, nx, tr, e];
         if (i < K) {
           const bb = api.bOf(i, K);
           if (S.fx.circles) { ap[bb].moveTo(p0[0], p0[1]); ap[bb].lineTo(p1[0], p1[1]); }
@@ -765,6 +836,12 @@ export function create(api) {
       for (let q = 0; q < NB; q++) {
         const st = api.bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
         ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
+      }
+      if (hot) { // the circle being pointed at in the strip
+        const [c0, c2, tr, e] = hot; ctx.beginPath();
+        for (let s = 0; s <= 48; s++) { const th = s / 48 * TAU, ct = Math.cos(th) * e, st = Math.sin(th) * e, q = pr(...[0, 1, 2].map(a => c0[a] + tr.A[a] * ct + tr.B[a] * st)); if (s) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        ctx.fillStyle = api.rgba(S.col.tr, .13); ctx.fill(); ctx.strokeStyle = S.col.tr; ctx.lineWidth = 3; ctx.stroke();
+        const a = pr(...c0), b = pr(...c2); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = 4.5; ctx.stroke();
       }
       const tp = pr(c[0], c[1], c[2]);
       if (S.fx.dots) {
@@ -820,9 +897,21 @@ export function create(api) {
     return L.join('\n') + '\n';
   }
 
+  /** the biggest chain, for the strip of circles under the board */
+  function chain() {
+    if (!groups.length) return null;
+    let g = groups[0]; for (const q of groups) if (q.fr.terms[0].mag > g.fr.terms[0].mag) g = q;
+    const t3 = useLap(g) ? g.lp.fit.terms : g.fr.terms;
+    return { n: t3.length, amp: i => t3[i].mag, ang: i => t3[i].k * tm, k: i => t3[i].k };
+  }
+  /** the biggest four chains as sound (x left, y right) */
+  function voices() {
+    const n = api.effN(), gs = groups.slice().sort((a, b) => b.fr.terms[0].mag - a.fr.terms[0].mag).slice(0, 4);
+    return { sig: `${n}|${groups.length}|${animOn() ? Math.floor(anim.t * 8) : 0}|${lastName}`, list: gs.map(g => ({ n: Math.min(n, g.fr.terms.length), term: (i) => { const t = g.fr.terms[i]; return [t.k, t.A[0], t.B[0], t.A[1], t.B[1]]; } })) };
+  }
   // ---------- pointer: orbit and pinch
   return {
-    draw, exportSvg, exportObj,
+    draw, exportSvg, exportObj, chain, voices,
     activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },

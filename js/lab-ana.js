@@ -212,8 +212,8 @@ export function mount(view, side, api) {
     const c = $('nSig'), g = c.getContext('2d'), W = c.width, H = c.height;
     let amp = 1.6; for (let i = 0; i < N; i++) amp = Math.max(amp, Math.abs(x[i]) * 1.05);
     const Y = (v) => H / 2 - v / amp * (H / 2 - 6);
-    g.fillStyle = '#060912'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(150,168,220,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    g.fillStyle = '#0f1c17'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(200,222,210,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
     // what the current step looks at: the analysed stretch and window (1, 2) or the wavelet (3)
     let ov = null;
     if (P.step === 0) { const L = TS[P.T]; ov = { i0: 0, L, w: winArr(P.win, L) }; }
@@ -223,14 +223,14 @@ export function mount(view, side, api) {
       ov = { i0, L, w: Float64Array.from({ length: L }, (_, i) => { const tt = (i - L / 2) / FS; return Math.exp(-.5 * (tt / s) ** 2); }), wave: hv.f };
     }
     if (ov) {
-      g.fillStyle = 'rgba(67,212,192,.08)'; g.fillRect(ov.i0 / N * W, 0, ov.L / N * W, H);
-      if (P.step === 0 && ov.L < N) { g.fillStyle = 'rgba(6,9,18,.7)'; g.fillRect(ov.L / N * W, 0, W, H); }
+      g.fillStyle = 'rgba(127,220,196,.08)'; g.fillRect(ov.i0 / N * W, 0, ov.L / N * W, H);
+      if (P.step === 0 && ov.L < N) { g.fillStyle = 'rgba(15,28,23,.7)'; g.fillRect(ov.L / N * W, 0, W, H); }
     }
-    g.strokeStyle = '#f5c451'; g.lineWidth = 1.6; g.beginPath();
+    g.strokeStyle = '#ffe28a'; g.lineWidth = 1.6; g.beginPath();
     for (let i = 0; i < N; i++) { const px = i / (N - 1) * W, py = Y(x[i]); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
     g.stroke();
     if (ov) {
-      g.strokeStyle = '#43d4c0'; g.lineWidth = 2; g.beginPath();
+      g.strokeStyle = '#7fdcc4'; g.lineWidth = 2; g.beginPath();
       for (let i = 0; i < ov.L; i++) {
         const n = ov.i0 + i; if (n < 0 || n >= N) continue;
         const v = ov.wave ? ov.w[i] * Math.cos(2 * Math.PI * ov.wave * (i - ov.L / 2) / FS) * amp * .8 : ov.w[i] * amp * .9;
@@ -242,7 +242,7 @@ export function mount(view, side, api) {
   }
 
   let sc = 1;
-  const F = (px, w = 400) => `${w} ${Math.round(px * sc)}px Inter, system-ui, sans-serif`;
+  const F = (px, w = 400) => `${w} ${Math.round(px * sc)}px ${getComputedStyle(document.body).fontFamily}`;
   function heat(g, W, H, cols, rows, val, lo, hi) {
     const im = g.createImageData(cols, rows);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -253,11 +253,11 @@ export function mount(view, side, api) {
     g.imageSmoothingEnabled = true; g.drawImage(tc, 0, 0, W, H);
   }
   function labels(g, W, H, bottom, left) {
-    g.font = F(13); g.fillStyle = 'rgba(238,241,248,.85)';
+    g.font = F(13); g.fillStyle = 'rgba(251,248,238,.85)';
     g.textAlign = 'right'; g.fillText(bottom, W - 8 * sc, H - 8 * sc); g.textAlign = 'left'; g.fillText(left, 8 * sc, 18 * sc);
   }
   function fTicks(g, W, H) {
-    g.fillStyle = 'rgba(238,241,248,.55)'; g.font = F(11);
+    g.fillStyle = 'rgba(251,248,238,.55)'; g.font = F(11);
     for (let f = 40; f < FMAX; f += 40) { const y = H - f / FMAX * H; g.fillText(f + ' Hz', 4 * sc, y - 3); g.fillRect(0, y, 6 * sc, 1); }
   }
 
@@ -272,21 +272,21 @@ export function mount(view, side, api) {
     const DB = 80, top = 26 * sc, bot = H - 22 * sc;
     const yv = (v) => P.db ? top + (Math.min(0, Math.max(-DB, 20 * Math.log10(v / mx + 1e-12))) / -DB) * (bot - top) : bot - v / mx * (bot - top);
     // grid
-    g.strokeStyle = 'rgba(150,168,220,.12)'; g.lineWidth = 1; g.fillStyle = 'rgba(238,241,248,.5)'; g.font = F(11);
+    g.strokeStyle = 'rgba(200,222,210,.12)'; g.lineWidth = 1; g.fillStyle = 'rgba(251,248,238,.5)'; g.font = F(11);
     if (P.db) for (let d = 0; d <= DB; d += 20) { const y = top + d / DB * (bot - top); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillText(-d + ' dB', 4 * sc, y - 3); }
     for (let f = 0; f <= FMAX; f += 20) { const px = f / FMAX * W; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bot); g.stroke(); g.fillText(f + ' Hz', px + 3, H - 6 * sc); }
     // the side-lobe level of this window
-    if (P.db) { const y = top + (-WINS[P.win].sl / DB) * (bot - top); g.strokeStyle = 'rgba(181,151,255,.6)'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); }
+    if (P.db) { const y = top + (-WINS[P.win].sl / DB) * (bot - top); g.strokeStyle = 'rgba(208,180,245,.6)'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); }
     g.beginPath(); g.moveTo(0, bot);
     for (let k = 0; k <= kmax; k++) g.lineTo(k / kmax * W, yv(m[k]));
-    g.lineTo(W, bot); g.closePath(); g.fillStyle = 'rgba(109,140,255,.28)'; g.fill();
+    g.lineTo(W, bot); g.closePath(); g.fillStyle = 'rgba(154,216,242,.22)'; g.fill();
     g.beginPath(); for (let k = 0; k <= kmax; k++) { const px = k / kmax * W, py = yv(m[k]); if (k) g.lineTo(px, py); else g.moveTo(px, py); }
-    g.strokeStyle = '#8aa4ff'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = '#9ad8f2'; g.lineWidth = 2; g.stroke();
     // resolution bar under the strongest peak
     const fpk = pk * FS / M, dfx = (FS / L) / FMAX * W, px = fpk / FMAX * W;
-    g.strokeStyle = '#43d4c0'; g.lineWidth = 3; g.beginPath(); g.moveTo(px - dfx / 2, top - 8 * sc); g.lineTo(px + dfx / 2, top - 8 * sc); g.stroke();
-    g.fillStyle = '#43d4c0'; g.font = F(12, 600); g.textAlign = 'center'; g.fillText('Δf = ' + hz(FS / L), px, top - 13 * sc); g.textAlign = 'left';
-    g.font = F(13); g.fillStyle = 'rgba(238,241,248,.85)'; g.textAlign = 'right'; g.fillText(T('axFreq'), W - 8 * sc, bot - 8 * sc); g.textAlign = 'left';
+    g.strokeStyle = '#7fdcc4'; g.lineWidth = 3; g.beginPath(); g.moveTo(px - dfx / 2, top - 8 * sc); g.lineTo(px + dfx / 2, top - 8 * sc); g.stroke();
+    g.fillStyle = '#7fdcc4'; g.font = F(12, 600); g.textAlign = 'center'; g.fillText('Δf = ' + hz(FS / L), px, top - 13 * sc); g.textAlign = 'left';
+    g.font = F(13); g.fillStyle = 'rgba(251,248,238,.85)'; g.textAlign = 'right'; g.fillText(T('axFreq'), W - 8 * sc, bot - 8 * sc); g.textAlign = 'left';
     kv('nK0', [[T('kFs'), FS + ' Hz'], [T('kNy'), FS / 2 + ' Hz'], [T('kDf') + ' (1/T)', hz(FS / L)], [T('kML'), hz(WINS[P.win].ml * FS / L)], [T('kSL'), WINS[P.win].sl + ' dB'], [T('kPeak'), hz(fpk)]]);
     look = (u, v) => { const k = Math.round(u * kmax), f = k * FS / M; return `f = ${hz(f)} · ${(20 * Math.log10(m[k] / mx + 1e-12)).toFixed(1)} dB · ${T('kDf')} ${hz(FS / L)}`; };
   }
@@ -329,7 +329,7 @@ export function mount(view, side, api) {
     }
     heat(g, W, H, N, rows, (cc, r) => Math.sqrt(out[r][cc] / mx), 0, 1);
     // cone of influence: within √2·s of either end the wavelet hangs over the edge
-    g.fillStyle = 'rgba(6,9,18,.45)'; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5;
+    g.fillStyle = 'rgba(15,28,23,.45)'; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.5;
     for (const side0 of [0, 1]) {
       g.beginPath(); g.moveTo(side0 ? W : 0, 0);
       for (let r = 0; r < rows; r++) { const s = w0 / (2 * Math.PI * fr[r]), tt = Math.min(.5, Math.SQRT2 * s), px = (side0 ? 1 - tt : tt) * W, py = r / (rows - 1) * H; g.lineTo(px, py); }
@@ -338,7 +338,7 @@ export function mount(view, side, api) {
       for (let r = 0; r < rows; r++) { const s = w0 / (2 * Math.PI * fr[r]), tt = Math.min(.5, Math.SQRT2 * s), px = (side0 ? 1 - tt : tt) * W, py = r / (rows - 1) * H; if (r) g.lineTo(px, py); else g.moveTo(px, py); }
       g.stroke();
     }
-    g.fillStyle = 'rgba(238,241,248,.55)'; g.font = F(11);
+    g.fillStyle = 'rgba(251,248,238,.55)'; g.font = F(11);
     for (const f of [5, 10, 20, 40, 80, 160]) { const y = Math.log(FMAX / f) / Math.log(FMAX / fmin) * H; g.fillText(f + ' Hz', 4 * sc, Math.max(12 * sc, y - 3)); g.fillRect(0, y, 6 * sc, 1); }
     labels(g, W, H, T('axTime'), '');
     const wid = (f) => { const s = w0 / (2 * Math.PI * f); return `${ms(2 * s)} / ${hz(1 / (Math.PI * s))}`; };
@@ -378,20 +378,20 @@ export function mount(view, side, api) {
     for (let cI = 0; cI < cols; cI++) if (!conv[cI]) first = cI;
     if (first >= 0) {
       const xr = (first + 1) * cw;
-      g.fillStyle = 'rgba(6,9,18,.93)'; g.fillRect(0, 0, xr, H);
-      g.save(); g.beginPath(); g.rect(0, 0, xr, H); g.clip(); g.strokeStyle = 'rgba(150,168,220,.18)'; g.lineWidth = 1;
+      g.fillStyle = 'rgba(15,28,23,.93)'; g.fillRect(0, 0, xr, H);
+      g.save(); g.beginPath(); g.rect(0, 0, xr, H); g.clip(); g.strokeStyle = 'rgba(200,222,210,.18)'; g.lineWidth = 1;
       for (let k = -H; k < xr; k += 12) { g.beginPath(); g.moveTo(k, H); g.lineTo(k + H, 0); g.stroke(); }
       g.restore();
-      g.strokeStyle = 'rgba(181,151,255,.9)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xr, 0); g.lineTo(xr, H); g.stroke();
-      if (xr > 120) { g.fillStyle = '#c9b5ff'; g.font = F(13, 600); g.textAlign = 'center'; g.fillText(T('axDiv'), xr / 2, H / 2); g.textAlign = 'left'; }
+      g.strokeStyle = 'rgba(208,180,245,.9)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xr, 0); g.lineTo(xr, H); g.stroke();
+      if (xr > 120) { g.fillStyle = '#d0b4f5'; g.font = F(13, 600); g.textAlign = 'center'; g.fillText(T('axDiv'), xr / 2, H / 2); g.textAlign = 'left'; }
     }
-    g.fillStyle = 'rgba(238,241,248,.6)'; g.font = F(12); g.textAlign = 'center';
+    g.fillStyle = 'rgba(251,248,238,.6)'; g.font = F(12); g.textAlign = 'center';
     for (let sv = -6; sv <= 6; sv += 2) if (sv) g.fillText(String(sv), (sv - smin) / (smax - smin) * W, H - 26 * sc);
     g.textAlign = 'left';
     fTicks(g, W, H);
     const x0 = (0 - smin) / (smax - smin) * W;
-    g.strokeStyle = '#43d4c0'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, H); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#43d4c0'; g.font = F(13, 600); g.fillText(T('axHere'), x0 + 8, 24 * sc);
+    g.strokeStyle = '#7fdcc4'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, H); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#7fdcc4'; g.font = F(13, 600); g.fillText(T('axHere'), x0 + 8, 24 * sc);
     labels(g, W, H, T('axSigma'), T('axOmega'));
     const rows4 = [];
     if (P.sig === 'damp') {
@@ -407,7 +407,7 @@ export function mount(view, side, api) {
   function analyse() {
     const c = $('nRes'), g = c.getContext('2d'), W = c.width, H = c.height;
     sc = Math.min(2.6, Math.max(1, W / (c.clientWidth || W)));
-    g.fillStyle = '#060912'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0f1c17'; g.fillRect(0, 0, W, H);
     [stepFourier, stepStft, stepWavelet, stepLaplace][P.step](g, W, H);
     snap = g.getImageData(0, 0, W, H);
     $('nRd').textContent = '';

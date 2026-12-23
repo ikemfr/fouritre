@@ -221,7 +221,7 @@ export function create(api) {
     if (my.cancel && !out.length) return;
     frames = out; thumbs = th; amb = am; t = 0; gen++; pending.clear(); everLoaded = true;
     setupBar(); setupAudio();
-    if (!my.cancel) toast(T('vReady'), true);
+    if (!my.cancel && api.active('video')) toast(T('vReady'), true);
   }
   async function run(src) {
     source = src;
@@ -401,7 +401,7 @@ export function create(api) {
     if (opts.bg !== false && P.bg === 'amb' && amb.length) drawAmbient(ctx, W, H, i);
     else api.drawBg(ctx, W, H, opts);
     if (!frames.length) return;
-    const s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2;
+    const s = Math.min(W * .94 / aw, (H - 76) * .96 / ah), ox = W / 2 - aw * s / 2, oy = (H - 60) / 2 - ah * s / 2;
     if (P.bg === 'orig' && thumbs[i] && opts.bg !== false) { ctx.save(); ctx.globalAlpha = .45; ctx.drawImage(thumbs[i], ox, oy, aw * s, ah * s); ctx.restore(); }
     const fr = frames[i], lapOn = S.basis === 'laplace', K = lapK(), N = api.effN();
     if (lapOn) lapPump(i);
@@ -457,7 +457,7 @@ export function create(api) {
         const ca = cc[3], arm = api.lighten(cc, mode === 'mono' ? .4 : .2);
         let x = X, y = Y;
         if (L) { x += L.mx * s; y += L.my * s; }
-        const jx = [], jy = [], jr = [], tail = K < n ? new Path2D() : null; let sx = 0, sy = 0;
+        let hot = null; const jx = [], jy = [], jr = [], tail = K < n ? new Path2D() : null; let sx = 0, sy = 0;
         for (let k = 0; k < n; k++) {
           let nx, ny, rad;
           if (L) {
@@ -467,6 +467,7 @@ export function create(api) {
             const a = sp.F[k] * ph, co = Math.cos(a), si = Math.sin(a);
             nx = x + (sp.R[k] * co - sp.I[k] * si) * s; ny = y + (sp.R[k] * si + sp.I[k] * co) * s; rad = sp.A[k] * s;
           }
+          if (k === api.hi) hot = [x, y, nx, ny, rad];
           if (k < K) { jx.push(x); jy.push(y); jr.push(rad); }
           else if (tail) { if (k === K) { tail.moveTo(x, y); sx = x; sy = y; } tail.lineTo(nx, ny); }
           x = nx; y = ny;
@@ -490,6 +491,7 @@ export function create(api) {
           ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
         }
         ctx.restore();
+        if (hot) api.drawHot(ctx, hot);
       }
     });
     if (!$('vbar').hidden && document.activeElement !== $('vSeek')) {
@@ -499,9 +501,18 @@ export function create(api) {
     }
   }
 
+  /** the biggest chain of the frame on screen, for the strip of circles */
+  function bigChain() {
+    if (!frames.length) return null;
+    const fr = frames[Math.min(frames.length - 1, Math.floor(t * fps))]; if (!fr || !fr.length) return null;
+    let g = fr[0]; for (const q of fr) if (q.sp.A[0] > g.sp.A[0]) g = q;
+    const ph = ((t * fps) % 1) * TAU, sp = g.sp, L = S.basis === 'laplace' && g.lp && g.lp.K === lapK() ? g.lp.fit.terms : null;
+    if (L) return { n: L.length, amp: i => L[i].amp, ang: i => Math.atan2(L[i].ci, L[i].cr) + L[i].si * ph / TAU, k: i => L[i].si / TAU };
+    return { n: sp.M, amp: i => sp.A[i], ang: i => Math.atan2(sp.I[i], sp.R[i]) + sp.F[i] * ph, k: i => sp.F[i] };
+  }
   function exportSvg() {
     if (!frames.length) return null;
-    const W = api.W, H = api.H, i = Math.min(frames.length - 1, Math.floor(lastT * fps)), s = Math.min(W * .94 / aw, (H - 130) * .94 / ah), ox = W / 2 - aw * s / 2, oy = (H - 90) / 2 - ah * s / 2, N = api.effN(), f = x => Math.round(x * 10) / 10, out = [];
+    const W = api.W, H = api.H, i = Math.min(frames.length - 1, Math.floor(lastT * fps)), s = Math.min(W * .94 / aw, (H - 76) * .96 / ah), ox = W / 2 - aw * s / 2, oy = (H - 60) / 2 - ah * s / 2, N = api.effN(), f = x => Math.round(x * 10) / 10, out = [];
     frames[i].forEach((g, gi) => {
       const M = g.sp.M, n = Math.min(N, M); if (g.recN !== n || !g.rec) { g.rec = rebuild(g.sp, n); g.recN = n; }
       const r = g.rec, X = ox + g.mx * s, Y = oy + g.my * s, bins = new Map(), mode = S.lineCol, base = mode === 'src' ? g.col : mode === 'multi' ? api.PAL[gi % api.PAL.length] : S.col.tr;
@@ -517,7 +528,7 @@ export function create(api) {
   }
 
   return {
-    draw, exportSvg,
+    draw, exportSvg, chain: bigChain,
     activate() { setupBar(); api.heroVisible(false); const a = actx(); if (a && a.state === 'suspended') a.resume().catch(() => {}); if (!everLoaded && !job) run(sampleSource()); },
     deactivate() { $('vbar').hidden = true; if (au) au.pause(); },
     setN() { pending.clear(); gen++; },

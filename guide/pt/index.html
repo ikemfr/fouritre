@@ -13,7 +13,7 @@
 <link rel="alternate" hreflang="ja" href="https://fouritre.vercel.app/guide/">
 <link rel="alternate" hreflang="x-default" href="https://fouritre.vercel.app/guide/en/">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#070a12">
+<meta name="theme-color" content="#16291f">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="FouriTre">
 <meta property="og:locale" content="pt_BR">
@@ -27,11 +27,11 @@
 <meta name="twitter:title" content="Guia do FouriTre | Desenho com epiciclos e a transformada de Fourier">
 <meta name="twitter:description" content="Como usar o FouriTre, o app web gratuito que redesenha seus traços, vídeos e modelos 3D com círculos giratórios, e como funciona a transformada de Fourier por trás dele.">
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23070a12'/><circle cx='50' cy='50' r='35' fill='none' stroke='%236d8cff' stroke-width='3'/><circle cx='50' cy='15' r='5' fill='%23f5c451'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,7 +43,7 @@
       "description": "O FouriTre é um app web gratuito que redesenha seus desenhos, imagens, textos, vídeos e modelos 3D com cadeias de círculos giratórios (epiciclos) usando a transformada de Fourier. Este guia explica todas as funções, os laboratórios sobre compressão JPEG e MP3 e como funciona a transformada discreta de Fourier (DFT).",
       "inLanguage": "pt",
       "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-05",
+      "dateModified": "2026-12-23",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/pt/",
       "about": [
         {
@@ -133,7 +133,7 @@
           "name": "Funciona no celular?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sim. Desenhe na tela com o dedo e abra o painel de ajustes pelo botão no canto superior direito."
+            "text": "Sim. Desenhe no quadro com o dedo, escolha o que desenhar com os botões no topo e abra os ajustes com o botão no canto superior direito."
           }
         },
         {
@@ -162,8 +162,9 @@
 <body>
 <a class="skip" href="#main">Pular para o conteúdo</a>
 <header class="nav"><div class="in">
-  <a class="brand" href="/?lang=pt"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#3b4a7a" stroke-width="1.4"/><line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#6d8cff" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="2.2" fill="#f5c451"/></svg></span>FouriTre</a>
+  <a class="brand" href="/?lang=pt"><span class="logo" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 28 28" fill="none"><circle cx="13" cy="15" r="9" stroke="#ff9fb0" stroke-width="3"/><path d="M13 15 21 6" stroke="#fbf8ee" stroke-width="3.4" stroke-linecap="round"/><circle cx="21" cy="6" r="3" fill="#fbf8ee"/></svg></span>FouriTre</a>
   <a class="lk" href="#quickstart">Começar</a>
+  <a class="lk" href="#play">Brinque com os círculos</a>
   <a class="lk" href="#labs">Laboratórios</a>
   <a class="lk" href="#math">Como funciona</a>
   <a class="lk" href="#faq">FAQ</a>
@@ -172,7 +173,6 @@
 
 <section class="hero" aria-labelledby="top-h">
   <div>
-    <p class="eyebrow">How to use FouriTre</p>
     <h1 id="top-h"><span>Redesenhe qualquer coisa<br>com círculos que giram.</span></h1>
     <p class="lead">O <b>FouriTre</b> aplica a <b>transformada de Fourier</b> aos seus desenhos, imagens, textos, <b>vídeos</b> e <b>modelos 3D</b> e os redesenha com uma cadeia de círculos giratórios (<b>epiciclos</b>). Este guia explica todas as funções e a matemática por trás delas.</p>
     <a class="cta lg" href="/?lang=pt">Começar a desenhar →</a>
@@ -187,6 +187,7 @@
     <p>Conteúdo</p>
     <a href="#what">O que é o FouriTre?</a>
     <a href="#quickstart">Comece em 3 passos</a>
+    <a href="#play">Brinque com os círculos</a>
     <a href="#ui">Simples e Detalhado</a>
     <a href="#modes">Seis modos de entrada</a>
     <a href="#video">Vídeo</a>
@@ -202,37 +203,49 @@
   </nav>
   <main id="main">
     <section id="what">
-      <h2><small>About</small>O que é o FouriTre?</h2>
+      <h2>O que é o FouriTre?</h2>
       <p>Qualquer curva fechada pode ser vista como o caminho traçado pela ponta de uma cadeia de círculos girando em velocidades diferentes. Essa é a ideia das <b>séries de Fourier</b>, e o FouriTre é uma ferramenta visual para ver e brincar com ela.</p>
       <p>Desenhe um traço na tela e a <b>transformada discreta de Fourier (DFT)</b> o decompõe em componentes de frequência. Cada componente vira um círculo; encadeados do maior para o menor, a última ponta redesenha sua linha. Com poucos círculos a forma fica redonda e borrada; com mais, os detalhes voltam, tudo em tempo real.</p>
       <p>Também funciona com vídeos e modelos 3D, e nos <b>Laboratórios</b> você experimenta como a mesma ideia torna possível a compressão JPEG e MP3. Use como material didático sobre a transformada de Fourier ou só para criar animações divertidas.</p>
     </section>
 
     <section id="quickstart">
-      <h2><small>Quick start</small>Comece em 3 passos</h2>
+      <h2>Comece em 3 passos</h2>
       <ol class="steps">
         <li><b>Abra o app</b><br>Abra <a href="/?lang=pt">fouritre.vercel.app</a> no navegador. Ele começa no modo “Desenhar”.</li>
         <li><b>Desenhe um traço</b><br>Arraste com o mouse ou o dedo e solte. Círculos giratórios aparecem e redesenham sua linha.</li>
-        <li><b>Mude o número de círculos</b><br>Mova o controle “Círculos” no painel (no celular, toque no botão de ajustes no canto superior direito). Quando gostar, salve com “Exportar”.</li>
+        <li><b>Mude o número de círculos</b><br>Mova o controle na faixa de círculos abaixo do quadro. “Crescer a partir de 1 círculo” mostra a forma sendo construída. Quando gostar, toque em “Salvar e compartilhar” no canto superior direito.</li>
       </ol>
       <figure class="demo"><video poster="/assets/demo/quickstart-pt.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Desenhe um traço e os círculos giratórios o redesenham. Com menos círculos a forma fica mais redonda."><source src="/assets/demo/quickstart-pt.webm" type="video/webm"><source src="/assets/demo/quickstart-pt.mp4" type="video/mp4"></video><figcaption>Desenhe um traço e os círculos giratórios o redesenham. Com menos círculos a forma fica mais redonda.</figcaption></figure>
-      <div class="note">Dica: não quer desenhar? Escolha um coração ou uma estrela em “Exemplos”, ou toque em “Surpreenda-me” na parte de baixo da tela.</div>
+      <div class="note">Dica: não quer desenhar? Escolha a flor ou o coração em “Exemplos” ou toque em “Ao acaso” na parte de baixo.</div>
+    </section>
+
+    <section id="play">
+      <h2>Brinque com os círculos</h2>
+      <p>A <b>faixa de círculos</b> abaixo do quadro é o coração do FouriTre. Ela mostra, do maior para o menor, os círculos que estão desenhando agora.</p>
+      <div class="cards">
+        <div class="card"><h3>A faixa de círculos</h3><p>Mova o controle para mudar quantos círculos são usados: à esquerda, formas aproximadas; à direita, a linha original. Aponte para um círculo da faixa e ele também se destaca no desenho, com a posição, o sentido e a velocidade.</p></div>
+        <div class="card"><h3>Crescer a partir de 1 círculo</h3><p>Começa com um único círculo e acrescenta outros, para você ver a forma aparecer. Funciona com desenhos, imagens, texto, exemplos, <b>vídeo e 3D</b>.</p></div>
+        <div class="card"><h3>Pegar um círculo</h3><p>Arraste a alça redonda na ponta de um círculo para mudar o tamanho e o ângulo dele, e o desenho inteiro muda de forma. Quanto maior o círculo, maior a mudança. Sempre dá para desfazer.</p></div>
+        <div class="card"><h3>Ouvir</h3><p>Transforma em som os círculos em uso: um só é um tom puro, e mais círculos o enriquecem. É estéreo: com fones, o movimento horizontal soa à esquerda e o vertical à direita.</p></div>
+      </div>
+      <figure class="demo"><video poster="/assets/demo/grab.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Pegar um círculo: mova um braço e o desenho inteiro muda."><source src="/assets/demo/grab.webm" type="video/webm"><source src="/assets/demo/grab.mp4" type="video/mp4"></video><figcaption>Pegar um círculo: mova um braço e o desenho inteiro muda.</figcaption></figure>
     </section>
 
     <section id="ui">
-      <h2><small>Simple / Detailed</small>Simples e Detalhado</h2>
-      <p>Há duas visualizações, alternadas no canto superior esquerdo. <b>Simples</b> mostra só o essencial: o que desenhar, o número de círculos, o tempo de desenho e três efeitos. É a visualização inicial, então você começa sem precisar ler nada.</p>
+      <h2>Simples e Detalhado</h2>
+      <p>Há duas visualizações, trocadas no canto superior esquerdo. <b>Simples</b> mostra só os ajustes mais usados. É a padrão, então dá para começar sem ler nada. Os ajustes têm quatro partes (o modo atual, Exibição, Efeitos e Cores); toque em um título no topo para ir até ela.</p>
       <p><b>Detalhado</b> mostra todos os ajustes: estabilizador e suavização, limiar de bordas, cores e opacidade, efeitos extras, salvar projetos e os ajustes finos de vídeo e 3D. As ferramentas de edição (desfazer, mover, copiar, apagar) ficam na barra superior nos dois modos. Sua escolha é lembrada na próxima vez.</p>
     </section>
 
     <section id="modes">
-      <h2><small>Input modes</small>Seis modos de entrada</h2>
-      <p>Escolha o que transformar em epiciclos em “O que desenhar?”.</p>
+      <h2>Seis modos de entrada</h2>
+      <p>Escolha o que transformar em epiciclos com os botões na borda esquerda (no topo, no celular).</p>
       <div class="cards">
         <div class="card"><h3>Desenhar</h3><p>Desenhe livremente com o mouse ou o dedo. No modo Detalhado, o “Estabilizador” reduz o tremor e a “Suavização” arredonda o traço pronto.</p></div>
         <div class="card"><h3>Imagem</h3><p>Carregue uma foto ou desenho e os contornos viram linhas. Experimente com “Retrato de Fourier”. Mudar a sensibilidade, o número de linhas ou o preto e branco <b>redesenha na hora</b>.</p></div>
         <div class="card"><h3>Texto</h3><p>Traça o contorno de texto e <b>emojis</b> (😀🐱🌸…); os emojis mantêm linhas internas como olhos e boca. Além das fontes do sistema, você pode escolher <b>fontes gratuitas (Google Fonts)</b> — arredondadas, manuscritas, pixel, pincel e outras — ou carregar a sua (TTF / OTF / WOFF). Mudar o texto, a fonte ou o tamanho redesenha na hora.</p></div>
-        <div class="card"><h3>Exemplos</h3><p>Estrela, coração, infinito, π, borboleta, onda quadrada, gato, espiral, DNA e o retrato de Fourier, a um toque.</p></div>
+        <div class="card"><h3>Exemplos</h3><p>Hanamaru (a flor que professores japoneses desenham em um bom trabalho), estrela, coração, borboleta, gato, infinito, espiral, onda quadrada, π, DNA e o retrato de Fourier, escolhidos pela imagem.</p></div>
         <div class="card"><h3>Vídeo</h3><p>O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui um vídeo de exemplo.</p></div>
         <div class="card"><h3>3D</h3><p>Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui cinco exemplos, um deles um boneco que se move.</p></div>
       </div>
@@ -248,7 +261,7 @@
     </section>
 
     <section id="video">
-      <h2><small>Video</small>Transforme um vídeo em epiciclos</h2>
+      <h2>Transforme um vídeo em epiciclos</h2>
       <p>No modo <b>Vídeo</b>, escolha um arquivo de vídeo (ou toque em “Vídeo de exemplo”). O contorno de cada quadro é detectado, os contornos são unidos numa única linha e essa linha passa pela transformada de Fourier. Na reprodução, cada quadro é redesenhado por uma cadeia de círculos.</p>
       <p>Você pode <b>mudar o número de círculos durante a reprodução</b>: com poucos círculos tudo se derrete em manchas arredondadas; com muitos, o movimento original aparece. A barra de baixo permite pausar e avançar.</p>
       <p>O vídeo é dividido em partes, cada uma desenhada pelo seu <b>próprio grupo de círculos</b> (dá para mudar quantos). O <b>som original toca sincronizado</b>, as cores das linhas vêm da imagem e o fundo pode seguir as cores do vídeo (“ambiente”), mostrar o original suave ou usar a cor do tema.</p>
@@ -263,9 +276,9 @@
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small>Desenhe modelos 3D com séries de Fourier</h2>
+      <h2>Desenhe modelos 3D com séries de Fourier</h2>
       <p>No modo <b>3D</b>, o modelo é cortado em fatias (curvas de nível) ou suas arestas vivas são selecionadas, e essas linhas são unidas num único caminho 3D. As séries de Fourier em x, y e z transformam cada par de termos numa <b>elipse no espaço 3D</b>, e a cadeia de elipses desenha o modelo.</p>
-      <p>Arraste para girar, use a roda ou faça pinça para dar zoom e clique duas vezes para voltar à vista inicial. Há quatro exemplos: rosquinha, nó, vaso e poliedro.</p>
+      <p>Arraste para girar, use a roda ou o gesto de pinça para ampliar e clique duas vezes para restaurar a visão. “Mostrar modelo” (Detalhado) coloca o modelo, com cores e texturas, sob as linhas e o move junto com elas. Os exemplos são uma rosquinha, um nó, um vaso, um poliedro e um boneco que se mexe.</p>
       <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Um nó desenhado com séries de Fourier em 3D. Os círculos viram elipses no espaço."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>Um nó desenhado com séries de Fourier em 3D. Os círculos viram elipses no espaço.</figcaption></figure>
       <ul>
         <li>Formatos: OBJ, STL (binário / ASCII), GLB, glTF, VRM, FBX e modelos do MMD (PMX / PMD). Você pode escolher o modelo junto com as texturas, .mtl ou .bin, ou um único ZIP com tudo. GLB comprimido (por exemplo, com Draco) não é suportado; exporte sem compressão.</li>
@@ -278,53 +291,55 @@
     </section>
 
     <section id="settings">
-      <h2><small>Settings</small>Ajustes dos círculos</h2>
+      <h2>Ajustes dos círculos</h2>
       <table>
-        <tr><th scope="row">Número de círculos (1–5000)</th><td>Quantas componentes de frequência são usadas. Com menos, a forma fica mais simples e redonda; com mais, fica perto da linha original. Use o controle deslizante, os botões − / + ou as teclas ↑ ↓.</td></tr>
-        <tr><th scope="row">Crescer a partir de 1 círculo</th><td>Começa com um círculo e adiciona outros aos poucos, para ver a forma convergir. Funciona com desenhos, imagens, texto e modelos, e também com <b>vídeo e 3D</b>, inclusive com a base de Laplace.</td></tr>
+        <tr><th scope="row">Número de círculos (1–5000)</th><td>Quantos componentes de frequência são usados. Com menos, a forma é mais simples e redonda; com mais, ela se aproxima da linha original. Use a faixa abaixo do quadro, os botões − / + ou as teclas ↑ ↓.</td></tr>
         <tr><th scope="row">Método: Fourier / Laplace</th><td><b>Fourier</b> desenha com círculos de tamanho fixo; <b>Laplace</b> usa “círculos em espiral” que crescem ou encolhem ao girar. Com Laplace, um gráfico do plano s mostra onde fica cada componente.</td></tr>
         <tr><th scope="row">Grupos de círculos</th><td>Imagens, texto, vídeo e 3D são divididos em partes, cada uma desenhada ao mesmo tempo pela sua própria cadeia de círculos.</td></tr>
         <tr><th scope="row">Tempo de desenho (0,5–30 s)</th><td>Segundos para desenhar uma volta completa. A velocidade é a mesma em telas de 60 Hz e de 120 Hz.</td></tr>
         <tr><th scope="row">Espessura (Detalhado)</th><td>Espessura da linha traçada.</td></tr>
-        <tr><th scope="row">Cores</th><td>Uma paleta de cores comuns com um clique, um seletor fino e <b>opacidade</b>. Mude as cores da linha, dos círculos, do fundo e do padrão, ou tudo de uma vez com um tema (Noite, Lousa, Papel, Neon, Oceano, Pôr do sol).</td></tr>
+        <tr><th scope="row">Cores</th><td>Uma paleta de cores comuns com um clique, um seletor fino e <b>opacidade</b>. Mude as cores da linha, dos círculos, do fundo e do padrão, ou tudo de uma vez com um tema (Lousa, Papel, Noite, Oceano, Pôr do sol, Neon). Botões e painéis assumem as cores que você escolher.</td></tr>
         <tr><th scope="row">Círculos visíveis</th><td>Os maiores círculos são desenhados em destaque e os minúsculos viram uma linha fina, para ver como os círculos se encadeiam (modo Detalhado).</td></tr>
         <tr><th scope="row">Cor das linhas e círculos (vídeo, 3D)</th><td>“Original” usa as cores do modelo (cabelo, roupa) ou do vídeo. “Uma cor” usa as cores de linha e círculo escolhidas; “Colorido” dá uma cor a cada grupo de círculos. Escolher uma cor em vídeo ou 3D muda para “Uma cor”. “Mostrar círculos e braços” e “Mostrar pontos móveis” escondem círculos e pontos separadamente.</td></tr>
       </table>
     </section>
 
     <section id="effects">
-      <h2><small>Effects</small>Efeitos</h2>
+      <h2>Efeitos</h2>
       <figure class="demo"><video poster="/assets/demo/effects.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Espelho + Arco-íris + Brilhos."><source src="/assets/demo/effects.webm" type="video/webm"><source src="/assets/demo/effects.mp4" type="video/mp4"></video><figcaption>Espelho + Arco-íris + Brilhos.</figcaption></figure>
       <table>
         <tr><th scope="row">Arco-íris</th><td>Desenha a linha com as cores do arco-íris.</td></tr>
         <tr><th scope="row">Brilhos</th><td>Partículas brilhantes saem da ponta da caneta.</td></tr>
         <tr><th scope="row">Espelho</th><td>Desenha também o reflexo em relação a um eixo. Você pode mudar o ângulo e a posição do espelho e mostrar ou esconder o eixo.</td></tr>
-        <tr><th scope="row">Brilho</th><td>A linha brilha suavemente.</td></tr>
+        <tr><th scope="row">Neon</th><td>A linha brilha suavemente.</td></tr>
         <tr><th scope="row">Caleidoscópio</th><td>Desenha cópias giradas em volta do centro; o número de segmentos é ajustável.</td></tr>
         <tr><th scope="row">Cometa</th><td>Uma cabeça brilhante segue a ponta.</td></tr>
         <tr><th scope="row">Rastro</th><td>O movimento deixa um rastro que some.</td></tr>
-        <tr><th scope="row">Céu estrelado</th><td>Estrelas piscando no fundo.</td></tr>
-        <tr><th scope="row">Traço afinado</th><td>A linha afina no começo e no fim.</td></tr>
-        <tr><th scope="row">Mostrar círculos (Detalhado)</th><td>Mostra ou esconde os círculos giratórios.</td></tr>
+        <tr><th scope="row">Estrelas</th><td>Estrelas piscando no fundo.</td></tr>
+        <tr><th scope="row">Pincel</th><td>A linha afina no começo e no fim.</td></tr>
+        <tr><th scope="row">Círculos e pontos</th><td>Mostre ou oculte separadamente os círculos com seus braços e os pontos brilhantes em movimento (em “Exibição”).</td></tr>
         <tr><th scope="row">Repetir (Detalhado)</th><td>Redesenha a mesma forma várias vezes, em vez de deixar a linha pronta.</td></tr>
         <tr><th scope="row">Juntos (Detalhado)</th><td>Com vários contornos, todos terminam ao mesmo tempo. Desligado, os contornos menores terminam antes.</td></tr>
       </table>
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>Edição (barra superior)</h2>
+      <h2>Edição (barra superior)</h2>
       <ul>
         <li><b>Mover</b>: ative na barra superior e arraste perto de uma forma para movê-la.</li>
         <li><b>Copiar / Colar</b>: ative Copiar e clique numa figura; depois toque em Colar para adicionar uma cópia levemente deslocada.</li>
         <li><b>Tocar para apagar</b>: ative e clique para apagar a figura mais próxima. “Limpar tudo” apaga tudo (dá para desfazer).</li>
-        <li><b>Desfazer / Refazer</b>: até 40 passos. No celular, os botões ficam na barra de baixo.</li>
+        <li><b>Desfazer / Refazer</b>: até 40 passos. No celular, os botões ficam no canto superior esquerdo do quadro.</li>
         <li><b>Salvar / Abrir projeto</b>: salve suas linhas e ajustes num arquivo e continue depois.</li>
       </ul>
       <h3>Atalhos de teclado</h3>
       <table>
         <tr><th scope="row"><kbd>Space</kbd></th><td>Tocar / pausar</td></tr>
         <tr><th scope="row"><kbd>R</kbd></th><td>Reiniciar</td></tr>
+        <tr><th scope="row"><kbd>1</kbd></th><td>Crescer a partir de 1 círculo</td></tr>
         <tr><th scope="row"><kbd>↑</kbd> / <kbd>↓</kbd></th><td>Mais / menos círculos</td></tr>
+        <tr><th scope="row"><kbd>G</kbd></th><td>Pegar um círculo</td></tr>
+        <tr><th scope="row"><kbd>L</kbd></th><td>Ouvir</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Z</kbd></th><td>Desfazer</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>Y</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></th><td>Refazer</td></tr>
         <tr><th scope="row"><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></th><td>Copiar a última figura / colar (modo Detalhado)</td></tr>
@@ -334,13 +349,14 @@
     </section>
 
     <section id="export">
-      <h2><small>Export</small>Salvar e compartilhar</h2>
+      <h2>Salvar e compartilhar</h2>
       <p>Abra “Salvar e compartilhar” no cabeçalho para criar um link, imagens, animações ou dados do projeto.</p>
       <ul>
         <li><b>Link para compartilhar</b>: o próprio desenho vai dentro do link, então ele é desenhado de novo na tela de quem abrir (nada fica salvo em servidor). Copie, use o menu de compartilhar do celular ou publique no X, LINE, Facebook, Bluesky, Reddit ou e-mail.</li>
         <li><b>Compartilhar imagem / GIF</b>: cria uma imagem ou GIF e envia direto para um app (se o aparelho não permitir, o arquivo é salvo).</li>
         <li><b>PNG / JPEG</b>: salva a tela atual como imagem.</li>
         <li><b>PNG (transparente)</b>: imagem com fundo transparente, útil para edição de vídeo e design.</li>
+        <li><b>Imagem vetorial (SVG)</b>: as linhas desenhadas em um formato nítido em qualquer tamanho. Também para vídeo e 3D; as linhas 3D também podem ser salvas em OBJ.</li>
         <li><b>Vídeo (WebM)</b>: grava a animação desde o início.</li>
         <li><b>GIF animado</b>: um GIF em loop que toca em qualquer lugar, como redes sociais ou apresentações.</li>
         <li><b>Dados do projeto (JSON)</b>: salva suas linhas e ajustes. Abra depois com “Abrir projeto” para continuar editando.</li>
@@ -348,8 +364,8 @@
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small>Laboratórios: Fourier na tecnologia do dia a dia</h2>
-      <p>Abra os Laboratórios pelo painel para experimentar, na prática, como a ideia de “manter o grande e descartar o pequeno” torna possível a compressão que você usa todos os dias. Tudo roda no seu navegador.</p>
+      <h2>Laboratórios: Fourier na tecnologia do dia a dia</h2>
+      <p>Toque no frasco, <b>Labs</b>, para experimentar como a ideia de “ficar com o que é grande e descartar o que é pequeno” move a compressão que você usa todo dia. Tudo roda no seu navegador.</p>
       <figure class="demo"><video poster="/assets/demo/lab.jpg" width="960" height="560" muted loop playsinline preload="none" aria-label="Laboratório de imagem: baixando a qualidade JPEG e depois mantendo só as frequências mais fortes da imagem inteira."><source src="/assets/demo/lab.webm" type="video/webm"><source src="/assets/demo/lab.mp4" type="video/mp4"></video><figcaption>Laboratório de imagem: baixando a qualidade JPEG e depois mantendo só as frequências mais fortes da imagem inteira.</figcaption></figure>
       <div class="cards">
         <div class="card"><h3>Compressão de imagens</h3><p>Percorra o JPEG passo a passo: conversão de cor (YCbCr, subamostragem de croma) → DCT → quantização → codificação (zigue-zague, comprimento de série, Huffman). Veja dentro de um bloco 8×8 e a tabela de quantização com o tamanho estimado, bpp e PSNR, e experimente Fourier 2D da imagem inteira com filtros passa-baixa e passa-alta.</p></div>
@@ -360,18 +376,18 @@
     </section>
 
     <section id="mobile">
-      <h2><small>Mobile</small>No celular e no tablet</h2>
+      <h2>No celular e no tablet</h2>
       <div class="mob">
         <div>
-          <p>No celular, o painel de ajustes fica escondido para a tela de desenho ocupar todo o espaço. Toque no <b>botão de ajustes no canto superior direito</b> e o painel sobe por baixo. Ao tocar na tela de desenho ele fecha, para você começar a desenhar na hora.</p>
-          <p>Tocar, reiniciar, desfazer e refazer ficam na barra de baixo. Deslize um dedo para desenhar; para detalhes finos, um tablet com caneta é o ideal.</p>
+          <p>Escolha o que desenhar com os botões no topo e os ajustes sobem de baixo. Enquanto estão abertos, o quadro encolhe no espaço acima, então você muda cores e números <b>vendo o desenho</b>. Toque no quadro, ou no mesmo botão de novo, para fechá-los.</p>
+          <p>A faixa de círculos, reproduzir, Desde 1, Pegar e Ouvir ficam sempre na parte de baixo da tela. Deslize um dedo para desenhar; para detalhes finos, o melhor é um tablet com caneta.</p>
         </div>
         <img src="/assets/screenshot-mobile-pt.jpg" width="780" height="1600" alt="O FouriTre num smartphone com o painel de ajustes aberto" loading="lazy">
       </div>
     </section>
 
     <section id="math">
-      <h2><small>Math</small>Como funciona a transformada de Fourier</h2>
+      <h2>Como funciona a transformada de Fourier</h2>
       <h3>1. Transformar a linha em números complexos</h3>
       <p>A linha é reamostrada em N pontos igualmente espaçados. Tratando cada ponto (x, y) como o número complexo <b>z = x + iy</b>, a linha vira a sequência z[0], z[1], …, z[N−1].</p>
       <h3>2. Separar em frequências com a transformada discreta de Fourier</h3>
@@ -390,13 +406,13 @@
     </section>
 
     <section id="faq">
-      <h2><small>FAQ</small>Perguntas frequentes</h2>
+      <h2>Perguntas frequentes</h2>
       <details open><summary>O FouriTre é gratuito?</summary><p>Sim. Não é preciso cadastro nem instalação: basta abrir no navegador.</p></details>
       <details><summary>Meus desenhos, imagens, vídeos ou modelos são enviados para um servidor?</summary><p>Não. A transformada de Fourier, a detecção de bordas, a análise de vídeo, o processamento 3D e os Laboratórios rodam no seu navegador, e seus arquivos nunca são enviados para um servidor.</p></details>
       <details><summary>O que muda quando aumento o número de círculos?</summary><p>O número de círculos é o número de componentes de frequência. Com poucos, a forma fica redonda e borrada; com mais, cantos e detalhes ficam iguais ao original. Dá para usar até 5000.</p></details>
       <details><summary>Qual a diferença entre desenhar com Laplace e com Fourier?</summary><p>Fourier usa só círculos de tamanho fixo. Com Laplace cada círculo pode crescer ou encolher ao girar, então com o mesmo número de círculos chega mais perto da forma original.</p></details>
       <details><summary>Quais formatos de vídeo e 3D posso usar?</summary><p>Qualquer vídeo que o navegador consiga tocar, inclusive os do iPhone (MOV). Para vídeos HEVC (“Alta eficiência”), use o Safari ou ajuste Ajustes › Câmera › Formatos para “Mais compatível”. Para modelos 3D: OBJ, STL, GLB, glTF, VRM, FBX, PMX e PMD (também em ZIP; sem compressão Draco).</p></details>
-      <details><summary>Funciona no celular?</summary><p>Sim. Desenhe na tela com o dedo e abra o painel de ajustes pelo botão no canto superior direito.</p></details>
+      <details><summary>Funciona no celular?</summary><p>Sim. Desenhe no quadro com o dedo, escolha o que desenhar com os botões no topo e abra os ajustes com o botão no canto superior direito.</p></details>
       <details><summary>Posso salvar minha animação?</summary><p>“Salvar e compartilhar” cria um link, imagens PNG, PNG transparente ou JPEG, vídeo WebM, animação GIF e dados do projeto em JSON para editar depois.</p></details>
       <details><summary>E se ficar lento?</summary><p>Quando o desenho não acompanha, o FouriTre reduz um pouco a resolução automaticamente para manter o movimento suave. Usar menos grupos de círculos ou desligar efeitos como Neon e Rastro também ajuda.</p></details>
     </section>

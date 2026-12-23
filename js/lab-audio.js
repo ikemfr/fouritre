@@ -418,15 +418,15 @@ export function mount(view, side, api) {
   let fbuf = null;
   function drawSpec() {
     const W = sp.width, H = sp.height;
-    sg.fillStyle = '#05070f'; sg.fillRect(0, 0, W, H);
-    sg.font = '12px Inter, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'top';
+    sg.fillStyle = '#0f1c17'; sg.fillRect(0, 0, W, H);
+    sg.font = `500 12px ${getComputedStyle(document.body).fontFamily}`; sg.textAlign = 'center'; sg.textBaseline = 'top';
     for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
       if (f > fMax()) continue;
-      const px = fx(f); sg.strokeStyle = 'rgba(150,168,220,.12)'; sg.beginPath(); sg.moveTo(px, 10); sg.lineTo(px, H - 26); sg.stroke();
-      sg.fillStyle = '#8b96b3'; sg.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), px, H - 20);
+      const px = fx(f); sg.strokeStyle = 'rgba(200,222,210,.12)'; sg.beginPath(); sg.moveTo(px, 10); sg.lineTo(px, H - 26); sg.stroke();
+      sg.fillStyle = '#a9bab1'; sg.fillText(f >= 1000 ? f / 1000 + 'k' : String(f), px, H - 20);
     }
     sg.textAlign = 'left'; sg.textBaseline = 'middle';
-    for (let d = -100; d <= -20; d += 20) { const py = yDb(d); sg.strokeStyle = 'rgba(150,168,220,.08)'; sg.beginPath(); sg.moveTo(56, py); sg.lineTo(W - 14, py); sg.stroke(); sg.fillStyle = '#6b7593'; sg.fillText(d + ' dB', 6, py); }
+    for (let d = -100; d <= -20; d += 20) { const py = yDb(d); sg.strokeStyle = 'rgba(200,222,210,.08)'; sg.beginPath(); sg.moveTo(56, py); sg.lineTo(W - 14, py); sg.stroke(); sg.fillStyle = '#8fa399'; sg.fillText(d + ' dB', 6, py); }
     // spectrum: live while playing, averaged otherwise
     let db, bins, binHz;
     if (playing && nodes) { if (!fbuf || fbuf.length !== nodes.an.frequencyBinCount) fbuf = new Float32Array(nodes.an.frequencyBinCount); nodes.an.getFloatFrequencyData(fbuf); db = fbuf; bins = fbuf.length; binHz = ac.sampleRate / 2 / bins; }
@@ -439,7 +439,7 @@ export function mount(view, side, api) {
         sg.lineTo(px, Math.max(10, Math.min(H - 28, yDb(m))));
       }
       sg.lineTo(W - 14, H - 28); sg.closePath();
-      const g = sg.createLinearGradient(0, 10, 0, H); g.addColorStop(0, 'rgba(245,196,81,.85)'); g.addColorStop(1, 'rgba(245,120,60,.15)');
+      const g = sg.createLinearGradient(0, 10, 0, H); g.addColorStop(0, 'rgba(255,226,138,.8)'); g.addColorStop(1, 'rgba(255,184,119,.15)');
       sg.fillStyle = g; sg.fill();
     }
     // step overlays
@@ -447,39 +447,39 @@ export function mount(view, side, api) {
       const n = 360, fr = new Float32Array(n), mag = new Float32Array(n), ph = new Float32Array(n);
       for (let i = 0; i < n; i++) fr[i] = xf(56 + (W - 70) * i / (n - 1));
       if (bypass) mag.fill(1); else nodes.filt.getFrequencyResponse(fr, mag, ph);
-      sg.strokeStyle = 'rgba(150,168,220,.35)'; sg.setLineDash([4, 4]); sg.beginPath(); sg.moveTo(56, yR(0)); sg.lineTo(W - 14, yR(0)); sg.moveTo(56, yR(-3)); sg.lineTo(W - 14, yR(-3)); sg.stroke(); sg.setLineDash([]);
-      sg.fillStyle = '#8b96b3'; sg.textAlign = 'right'; sg.fillText('0 dB', W - 16, yR(0) - 8); sg.fillText('−3 dB', W - 16, yR(-3) + 9);
-      sg.strokeStyle = '#6d8cff'; sg.lineWidth = 2.5; sg.beginPath();
+      sg.strokeStyle = 'rgba(200,222,210,.35)'; sg.setLineDash([4, 4]); sg.beginPath(); sg.moveTo(56, yR(0)); sg.lineTo(W - 14, yR(0)); sg.moveTo(56, yR(-3)); sg.lineTo(W - 14, yR(-3)); sg.stroke(); sg.setLineDash([]);
+      sg.fillStyle = '#a9bab1'; sg.textAlign = 'right'; sg.fillText('0 dB', W - 16, yR(0) - 8); sg.fillText('−3 dB', W - 16, yR(-3) + 9);
+      sg.strokeStyle = '#9ad8f2'; sg.lineWidth = 2.5; sg.beginPath();
       for (let i = 0; i < n; i++) { const d = 20 * Math.log10(mag[i] + 1e-9), px = 56 + (W - 70) * i / (n - 1), py = Math.max(8, Math.min(H - 28, yR(d))); if (i) sg.lineTo(px, py); else sg.moveTo(px, py); }
       sg.stroke(); sg.lineWidth = 1;
       const pc = fx(nodes.filt.frequency.value);
-      sg.strokeStyle = '#43d4c0'; sg.beginPath(); sg.moveTo(pc, 10); sg.lineTo(pc, H - 28); sg.stroke();
-      sg.fillStyle = '#43d4c0'; sg.textAlign = pc > W - 120 ? 'right' : 'left'; sg.fillText('fc = ' + fmtHz(nodes.filt.frequency.value), pc + (pc > W - 120 ? -6 : 6), 22);
+      sg.strokeStyle = '#7fdcc4'; sg.beginPath(); sg.moveTo(pc, 10); sg.lineTo(pc, H - 28); sg.stroke();
+      sg.fillStyle = '#7fdcc4'; sg.textAlign = pc > W - 120 ? 'right' : 'left'; sg.fillText('fc = ' + fmtHz(nodes.filt.frequency.value), pc + (pc > W - 120 ? -6 : 6), 22);
     } else if (P.step === 1) {
       const ny = srNow() / 2;
       if (ny < fMax()) {
-        const pn = fx(ny); sg.fillStyle = 'rgba(255,122,135,.1)'; sg.fillRect(pn, 10, W - 14 - pn, H - 38);
-        sg.strokeStyle = '#ff7a87'; sg.lineWidth = 2; sg.beginPath(); sg.moveTo(pn, 10); sg.lineTo(pn, H - 28); sg.stroke(); sg.lineWidth = 1;
-        sg.fillStyle = '#ff7a87'; sg.textAlign = pn > W - 160 ? 'right' : 'left'; sg.fillText(T('kvNyq') + ' ' + fmtHz(ny), pn + (pn > W - 160 ? -6 : 6), 22);
+        const pn = fx(ny); sg.fillStyle = 'rgba(255,159,176,.1)'; sg.fillRect(pn, 10, W - 14 - pn, H - 38);
+        sg.strokeStyle = '#ff9fb0'; sg.lineWidth = 2; sg.beginPath(); sg.moveTo(pn, 10); sg.lineTo(pn, H - 28); sg.stroke(); sg.lineWidth = 1;
+        sg.fillStyle = '#ff9fb0'; sg.textAlign = pn > W - 160 ? 'right' : 'left'; sg.fillText(T('kvNyq') + ' ' + fmtHz(ny), pn + (pn > W - 160 ? -6 : 6), 22);
       }
     } else if (P.step === 2 && P.cmode === 'mp3') {
       const c = [3000, 4500, 7000, 11000, 16000, 19000, 20000][P.br];
-      if (c < fMax()) { const pn = fx(c); sg.strokeStyle = '#ff7a87'; sg.setLineDash([5, 4]); sg.beginPath(); sg.moveTo(pn, 10); sg.lineTo(pn, H - 28); sg.stroke(); sg.setLineDash([]); sg.fillStyle = '#ff7a87'; sg.textAlign = 'right'; sg.fillText(T('kvCut') + ' ' + fmtHz(c), pn - 6, 22); }
+      if (c < fMax()) { const pn = fx(c); sg.strokeStyle = '#ff9fb0'; sg.setLineDash([5, 4]); sg.beginPath(); sg.moveTo(pn, 10); sg.lineTo(pn, H - 28); sg.stroke(); sg.setLineDash([]); sg.fillStyle = '#ff9fb0'; sg.textAlign = 'right'; sg.fillText(T('kvCut') + ' ' + fmtHz(c), pn - 6, 22); }
     }
     sg.textAlign = 'left';
   }
   let tbuf = null;
   function drawWave() {
     const W = wv.width, H = wv.height, mid = H / 2, A = H * .42;
-    wg.fillStyle = '#05070f'; wg.fillRect(0, 0, W, H);
-    wg.strokeStyle = 'rgba(150,168,220,.18)'; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
+    wg.fillStyle = '#0f1c17'; wg.fillRect(0, 0, W, H);
+    wg.strokeStyle = 'rgba(200,222,210,.18)'; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(W, mid); wg.stroke();
     if (!x) return;
     if (P.step === 0) {
       if (!(playing && nodes)) return;
       if (!tbuf) tbuf = new Float32Array(2048);
       nodes.an.getFloatTimeDomainData(tbuf);
       let s = 0; for (let i = 1; i < 1024; i++) if (tbuf[i - 1] < 0 && tbuf[i] >= 0) { s = i; break; }
-      wg.strokeStyle = '#f5c451'; wg.lineWidth = 2; wg.beginPath();
+      wg.strokeStyle = '#ffe28a'; wg.lineWidth = 2; wg.beginPath();
       for (let i = 0; i < 1024; i++) { const px = i / 1023 * W, py = mid - tbuf[s + i] * A * 1.6; if (i) wg.lineTo(px, py); else wg.moveTo(px, py); }
       wg.stroke(); wg.lineWidth = 1;
       return;
@@ -490,19 +490,19 @@ export function mount(view, side, api) {
     let pk = .05; for (let i = 0; i < span; i++) pk = Math.max(pk, Math.abs(x[o + i]));
     const sc = A / pk;
     if (P.step === 1 && P.bits <= 6) {
-      const L = Math.pow(2, P.bits - 1); wg.strokeStyle = 'rgba(181,151,255,.14)'; wg.beginPath();
+      const L = Math.pow(2, P.bits - 1); wg.strokeStyle = 'rgba(208,180,245,.14)'; wg.beginPath();
       for (let k = -L; k <= L; k++) { const py = mid - k / L * sc; if (py > 0 && py < H) { wg.moveTo(0, py); wg.lineTo(W, py); } }
       wg.stroke();
     }
-    wg.strokeStyle = 'rgba(200,210,235,.55)'; wg.lineWidth = 1.5; wg.beginPath();
+    wg.strokeStyle = 'rgba(220,232,225,.55)'; wg.lineWidth = 1.5; wg.beginPath();
     for (let i = 0; i < span; i++) { const px = i / (span - 1) * W, py = mid - x[o + i] * sc; if (i) wg.lineTo(px, py); else wg.moveTo(px, py); }
     wg.stroke();
     if (cur) {
-      wg.strokeStyle = '#f5c451'; wg.lineWidth = 2; wg.beginPath();
+      wg.strokeStyle = '#ffe28a'; wg.lineWidth = 2; wg.beginPath();
       for (let i = 0; i < span; i++) { const px = i / (span - 1) * W, py = mid - cur[o + i] * sc; if (i) wg.lineTo(px, py); else wg.moveTo(px, py); }
       wg.stroke();
       if (P.step === 1 && srNow() < rate) {
-        const stp = rate / srNow(); wg.fillStyle = '#ff7a87';
+        const stp = rate / srNow(); wg.fillStyle = '#ff9fb0';
         for (let j = Math.ceil(o / stp); j * stp < o + span; j++) { const i = Math.floor(j * stp) - o; if (i < 0) continue; wg.beginPath(); wg.arc(i / (span - 1) * W, mid - x[o + i] * sc, 3, 0, 2 * Math.PI); wg.fill(); }
       }
     }

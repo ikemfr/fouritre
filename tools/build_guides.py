@@ -12,7 +12,7 @@ from guide_text import T
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://fouritre.vercel.app'
-UPDATED = '2026-12-05'
+UPDATED = '2026-12-23'
 
 LANGS = [  # code, path, hreflang, label
     ('en', '/guide/en/', 'en', 'English'),
@@ -22,7 +22,6 @@ LANGS = [  # code, path, hreflang, label
     ('ja', '/guide/', 'ja', '日本語'),
 ]
 OG_LOCALE = {'en': 'en_US', 'es': 'es_ES', 'pt': 'pt_BR', 'zh': 'zh_CN', 'ja': 'ja_JP'}
-EXTRA_FONT = {'zh': '&family=Noto+Sans+SC:wght@400;500;700', 'ja': '&family=Noto+Sans+JP:wght@400;500;700'}
 
 
 def hreflang_links():
@@ -50,7 +49,7 @@ TEMPLATE = '''<!DOCTYPE html>
 <link rel="canonical" href="{url}">
 {hreflang}
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#070a12">
+<meta name="theme-color" content="#16291f">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="FouriTre">
 <meta property="og:locale" content="{oglocale}">
@@ -64,11 +63,11 @@ TEMPLATE = '''<!DOCTYPE html>
 <meta name="twitter:title" content="{ogtitle}">
 <meta name="twitter:description" content="{ogdesc}">
 <meta name="twitter:image" content="{site}/assets/og.jpg">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23070a12'/><circle cx='50' cy='50' r='35' fill='none' stroke='%236d8cff' stroke-width='3'/><circle cx='50' cy='15' r='5' fill='%23f5c451'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500{extrafont}&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <script type="application/ld+json">
 {jsonld}
 </script>
@@ -77,8 +76,9 @@ TEMPLATE = '''<!DOCTYPE html>
 <body>
 <a class="skip" href="#main">{skip}</a>
 <header class="nav"><div class="in">
-  <a class="brand" href="{app}"><span class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#3b4a7a" stroke-width="1.4"/><line x1="12" y1="12" x2="17.5" y2="6.5" stroke="#6d8cff" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="2.2" fill="#f5c451"/></svg></span>FouriTre</a>
+  <a class="brand" href="{app}"><span class="logo" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 28 28" fill="none"><circle cx="13" cy="15" r="9" stroke="#ff9fb0" stroke-width="3"/><path d="M13 15 21 6" stroke="#fbf8ee" stroke-width="3.4" stroke-linecap="round"/><circle cx="21" cy="6" r="3" fill="#fbf8ee"/></svg></span>FouriTre</a>
   <a class="lk" href="#quickstart">{nav_start}</a>
+  <a class="lk" href="#play">{play_h}</a>
   <a class="lk" href="#labs">{nav_labs}</a>
   <a class="lk" href="#math">{nav_math}</a>
   <a class="lk" href="#faq">FAQ</a>
@@ -87,7 +87,6 @@ TEMPLATE = '''<!DOCTYPE html>
 
 <section class="hero" aria-labelledby="top-h">
   <div>
-    <p class="eyebrow">{eyebrow}</p>
     <h1 id="top-h"><span>{h1}</span></h1>
     <p class="lead">{lead}</p>
     <a class="cta lg" href="{app}">{cta}</a>
@@ -104,12 +103,12 @@ TEMPLATE = '''<!DOCTYPE html>
   </nav>
   <main id="main">
     <section id="what">
-      <h2><small>About</small>{what_h}</h2>
+      <h2>{what_h}</h2>
 {what}
     </section>
 
     <section id="quickstart">
-      <h2><small>Quick start</small>{qs_h}</h2>
+      <h2>{qs_h}</h2>
       <ol class="steps">
 {qs_steps}
       </ol>
@@ -117,13 +116,22 @@ TEMPLATE = '''<!DOCTYPE html>
       <div class="note">{qs_note}</div>
     </section>
 
+    <section id="play">
+      <h2>{play_h}</h2>
+      <p>{play_intro}</p>
+      <div class="cards">
+{play_cards}
+      </div>
+      {demo_grab}
+    </section>
+
     <section id="ui">
-      <h2><small>Simple / Detailed</small>{ui_h}</h2>
+      <h2>{ui_h}</h2>
 {ui}
     </section>
 
     <section id="modes">
-      <h2><small>Input modes</small>{modes_h}</h2>
+      <h2>{modes_h}</h2>
       <p>{modes_intro}</p>
       <div class="cards">
 {modes_cards}
@@ -138,7 +146,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="video">
-      <h2><small>Video</small>{video_h}</h2>
+      <h2>{video_h}</h2>
 {video}
       {demo_video}
       <ul>
@@ -147,7 +155,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="model3d">
-      <h2><small>3D</small>{m3d_h}</h2>
+      <h2>{m3d_h}</h2>
 {m3d}
       {demo_3d}
       <ul>
@@ -156,14 +164,14 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="settings">
-      <h2><small>Settings</small>{settings_h}</h2>
+      <h2>{settings_h}</h2>
       <table>
 {settings}
       </table>
     </section>
 
     <section id="effects">
-      <h2><small>Effects</small>{effects_h}</h2>
+      <h2>{effects_h}</h2>
       {demo_fx}
       <table>
 {effects}
@@ -171,7 +179,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="edit">
-      <h2><small>Editing</small>{edit_h}</h2>
+      <h2>{edit_h}</h2>
       <ul>
 {edit}
       </ul>
@@ -183,7 +191,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="export">
-      <h2><small>Export</small>{export_h}</h2>
+      <h2>{export_h}</h2>
       <p>{export_intro}</p>
       <ul>
 {export}
@@ -191,7 +199,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="labs">
-      <h2><small>Labs</small>{labs_h}</h2>
+      <h2>{labs_h}</h2>
       <p>{labs_intro}</p>
       {demo_lab}
       <div class="cards">
@@ -201,7 +209,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="mobile">
-      <h2><small>Mobile</small>{mobile_h}</h2>
+      <h2>{mobile_h}</h2>
       <div class="mob">
         <div>
 {mobile}
@@ -211,7 +219,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="math">
-      <h2><small>Math</small>{math_h}</h2>
+      <h2>{math_h}</h2>
       <h3>{m1_h}</h3>
       <p>{m1}</p>
       <h3>{m2_h}</h3>
@@ -228,7 +236,7 @@ TEMPLATE = '''<!DOCTYPE html>
     </section>
 
     <section id="faq">
-      <h2><small>FAQ</small>{faq_h}</h2>
+      <h2>{faq_h}</h2>
 {faq_html}
     </section>
 
@@ -278,7 +286,7 @@ DEMO_JS = """<script>
 </script>"""
 
 
-TOC_IDS = ['what', 'quickstart', 'ui', 'modes', 'video', 'model3d', 'settings', 'effects', 'edit', 'export', 'labs', 'mobile', 'math', 'faq']
+TOC_IDS = ['what', 'quickstart', 'play', 'ui', 'modes', 'video', 'model3d', 'settings', 'effects', 'edit', 'export', 'labs', 'mobile', 'math', 'faq']
 
 
 def rows(pairs):
@@ -333,13 +341,12 @@ def build(code, t):
     v.update(
         htmllang=htmllang, url=url, app=app, site=SITE, code=code, oglocale=OG_LOCALE[code],
         hreflang=hreflang_links(), langs=lang_switch(code), langs_foot=lang_switch(code, 'div'),
-        extrafont=EXTRA_FONT.get(code, ''),
         jsonld=json.dumps(jsonld, ensure_ascii=False, indent=2),
         badges=''.join(f'<span>{b}</span>' for b in t['badges']),
         toc='\n'.join(f'    <a href="#{i}">{n}</a>' for i, n in zip(TOC_IDS, t['toc'])),
         what=paras(t['what']), ui=paras(t['ui']), video=paras(t['video']), m3d=paras(t['m3d']),
         qs_steps='\n'.join(f'        <li><b>{a}</b><br>{b}</li>' for a, b in t['qs_steps']),
-        modes_cards=cards(t['modes_cards']), labs_cards=cards(t['labs_cards']),
+        modes_cards=cards(t['modes_cards']), play_cards=cards(t['play_cards']), demo_grab=demo('grab', t['cap_grab']), labs_cards=cards(t['labs_cards']),
         img_tips=lis(t['img_tips']), video_tips=lis(t['video_tips']), m3d_tips=lis(t['m3d_tips']),
         settings=rows(t['settings']), effects=rows(t['effects']),
         edit=lis(t['edit']), keys=rows(t['keys']), export=lis(t['export']),

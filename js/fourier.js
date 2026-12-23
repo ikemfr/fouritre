@@ -100,6 +100,18 @@ export function rebuild(sp, n) {
   return out;
 }
 
+/** Put the terms back in order of size (after some were changed by hand). */
+export function resort(sp) {
+  const idx = Uint32Array.from(sp.A, (_, i) => i).sort((a, b) => sp.A[b] - sp.A[a]);
+  for (const k of ['F', 'R', 'I', 'A']) { const o = sp[k], n = new o.constructor(o.length); for (let i = 0; i < idx.length; i++) n[i] = o[idx[i]]; sp[k] = n; }
+  return sp;
+}
+/** Replace single terms: edits = { frequency: [re, im] }. */
+export function applyEdits(sp, edits) {
+  for (let i = 0; i < sp.M; i++) { const e = edits[sp.F[i]]; if (e) { sp.R[i] = e[0]; sp.I[i] = e[1]; sp.A[i] = Math.hypot(e[0], e[1]); } }
+  return resort(sp);
+}
+
 /** Tip of the epicycle chain at time t using the n largest terms (relative to the centre). */
 export function tipAt(sp, t, n) {
   let x = 0, y = 0;

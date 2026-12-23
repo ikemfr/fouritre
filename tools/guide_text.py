@@ -47,7 +47,7 @@ T['en'] = dict(
         ('Draw one stroke', 'Drag with the mouse or your finger, then let go. Spinning circles appear and redraw your line.'),
         ('Change the number of circles', 'Move the “Circles” slider in the panel (on phones, tap the settings button at the top right). When you like it, save it with “Export”.'),
     ],
-    qs_note='Tip: don’t want to draw? Pick a heart or star in “Examples”, or press “Surprise me” at the bottom of the screen.',
+    qs_note='Tip: don’t want to draw? Pick a heart or star in “Examples”, or press “Random” at the bottom of the screen.',
     ui_h='Simple and Detailed',
     ui=[
         'There are two views, switched at the top left. <b>Simple</b> shows only what you need: what to draw, the number of circles, the drawing time and three effects. It is the default, so you can start without reading anything.',
@@ -349,7 +349,7 @@ T['es'] = dict(
         ('Dibuja un trazo', 'Arrastra con el ratón o el dedo y suelta. Aparecen círculos giratorios que redibujan tu línea.'),
         ('Cambia el número de círculos', 'Mueve el control “Círculos” del panel (en el móvil, toca el botón de ajustes arriba a la derecha). Cuando te guste, guárdalo con “Exportar”.'),
     ],
-    qs_note='Consejo: ¿no quieres dibujar? Elige un corazón o una estrella en “Ejemplos”, o pulsa “Sorpréndeme” en la parte inferior de la pantalla.',
+    qs_note='Consejo: ¿no quieres dibujar? Elige un corazón o una estrella en “Ejemplos”, o pulsa “Al azar” en la parte inferior de la pantalla.',
     ui_h='Sencillo y Detallado',
     ui=[
         'Hay dos vistas, que se cambian arriba a la izquierda. <b>Sencillo</b> muestra solo lo esencial: qué dibujar, el número de círculos, el tiempo de dibujo y tres efectos. Es la vista inicial, así que puedes empezar sin leer nada.',
@@ -500,7 +500,7 @@ T['pt'] = dict(
         ('Desenhe um traço', 'Arraste com o mouse ou o dedo e solte. Círculos giratórios aparecem e redesenham sua linha.'),
         ('Mude o número de círculos', 'Mova o controle “Círculos” no painel (no celular, toque no botão de ajustes no canto superior direito). Quando gostar, salve com “Exportar”.'),
     ],
-    qs_note='Dica: não quer desenhar? Escolha um coração ou uma estrela em “Exemplos”, ou toque em “Surpreenda-me” na parte de baixo da tela.',
+    qs_note='Dica: não quer desenhar? Escolha um coração ou uma estrela em “Exemplos”, ou toque em “Ao acaso” na parte de baixo da tela.',
     ui_h='Simples e Detalhado',
     ui=[
         'Há duas visualizações, alternadas no canto superior esquerdo. <b>Simples</b> mostra só o essencial: o que desenhar, o número de círculos, o tempo de desenho e três efeitos. É a visualização inicial, então você começa sem precisar ler nada.',
@@ -1011,3 +1011,152 @@ _upd5('en', 'Line & circle colour (video, 3D)', '“Original” uses the colours
 _upd5('es', 'Color de líneas y círculos (vídeo, 3D)', '«Original» usa los colores del modelo (pelo, ropa) o del vídeo. «Un color» usa los colores de línea y círculo que elijas; «Multicolor» da un color a cada grupo de círculos. Elegir un color en vídeo o 3D cambia a «Un color». «Mostrar círculos y brazos» y «Mostrar puntos móviles» ocultan círculos y puntos por separado.')
 _upd5('pt', 'Cor das linhas e círculos (vídeo, 3D)', '“Original” usa as cores do modelo (cabelo, roupa) ou do vídeo. “Uma cor” usa as cores de linha e círculo escolhidas; “Colorido” dá uma cor a cada grupo de círculos. Escolher uma cor em vídeo ou 3D muda para “Uma cor”. “Mostrar círculos e braços” e “Mostrar pontos móveis” escondem círculos e pontos separadamente.')
 _upd5('zh', '线和圆的颜色（视频·3D）', '“原色”使用模型（头发、衣服）或视频的颜色；“单色”使用你选的线和圆的颜色；“多彩”让每个圆组颜色不同。在视频或 3D 中选择线或圆的颜色会自动切换为“单色”。“显示圆和连杆”“显示移动的点”可分别隐藏圆和点。')
+
+
+# ---------- the board, the strip of circles, grabbing and listening
+def _upd6(code, toc, play_h, play_intro, play_cards, cap_grab, qs3, qs_note, ui0, modes_intro, examples, n_desc, circles_off, svg, undo_where, keys, labs_intro, mobile, faq_phone, m3d_view):
+    t = T[code]
+    t['toc'].insert(2, toc)
+    t['play_h'], t['play_intro'], t['play_cards'], t['cap_grab'] = play_h, play_intro, play_cards, cap_grab
+    t['qs_steps'][2] = qs3
+    t['qs_note'] = qs_note
+    t['ui'][0] = ui0
+    t['modes_intro'] = modes_intro
+    t['modes_cards'][3] = (t['modes_cards'][3][0], examples)
+    t['settings'][0] = (t['settings'][0][0], n_desc)
+    del t['settings'][1]  # "grow from 1" has its own card now
+    t['effects'][9] = circles_off
+    t['export'].insert(4, svg)
+    t['edit'][3] = undo_where
+    t['keys'][2:2] = [('<kbd>1</kbd>', keys[0])]
+    t['keys'][4:4] = [('<kbd>G</kbd>', keys[1]), ('<kbd>L</kbd>', keys[2])]
+    t['labs_intro'] = labs_intro
+    t['mobile'] = mobile
+    t['faq'][5] = (t['faq'][5][0], faq_phone)
+    t['m3d'][1] = m3d_view
+
+
+_upd6('ja', '円で遊ぶ', '円で遊ぶ',
+      '画面の下にある<b>円の帯</b>が、FouriTre のいちばん大事な操作です。いま絵を描いている円が、大きい順に左から並んでいます。',
+      [('円の帯', 'つまみを左右に動かすと、使う円の数が変わります。左へ行くほど大まかな形に、右へ行くほど元の線に近づきます。帯の円にマウスを乗せると、その円が絵の中でも太く光り、何番目でどちらに何回まわるかがわかります。'),
+       ('1個から増やして見る', '円1個から始めて少しずつ増やし、形ができあがっていく様子を見せます。手描き・画像・文字・お手本・<b>動画・3D</b>のすべてで使えます。'),
+       ('円をつかむ', '円の先についた丸い取っ手をつかんで動かすと、その円の大きさと向きが変わり、絵の全体が形を変えます。大きい円ほど変化も大きくなります。元に戻すこともできます。'),
+       ('音で聴く', 'いま使っている円をそのまま音にします。円1個は澄んだ音、増やすほど豊かな音色になります。ステレオなので、イヤホンだと横の動きが左、縦の動きが右から聞こえます。')],
+      '「円をつかむ」：円の先を動かすと、絵の全体が変わります。',
+      ('円の数を変える', '画面の下に並んだ「円の帯」のつまみを左右に動かします。「1個から増やして見る」を押すと、円が増えて形ができあがる様子を見られます。気に入ったら右上の「保存・共有」へ。'),
+      'ヒント：描くのが面倒なら「お手本」で花丸やハートを選ぶか、画面下の「おまかせ」を押してみてください。',
+      '画面左上で表示を2種類に切り替えられます。<b>かんたん</b>は、よく使う設定だけを表示します。最初はこちらなので、説明を読まなくてもすぐ始められます。設定は「いまのモード・見せ方・エフェクト・色」の4つに分かれていて、上の見出しを押すとそこへ移動します。',
+      '画面の左端（スマホは上）に並んだボタンで、エピサイクルにするものを選びます。',
+      '花丸・星・ハート・蝶・猫・無限・渦巻・矩形波・π・DNA・フーリエの肖像を、絵を見て選べます。',
+      '使う周波数成分の数です。少ないほど丸くシンプルに、多いほど元の線に近づきます。画面下の円の帯、− / + ボタン、↑ ↓ キーで変えられます。',
+      ('円と腕・動く点', '回る円と腕、ペン先の光る点を、それぞれ表示・非表示にできます（「見せ方」にあります）。'),
+      '<b>ベクター画像（SVG）</b>：描いた線を、拡大してもぼやけない形式で保存します。動画と3Dでも使えます。3Dは線を OBJ でも保存できます。',
+      '<b>元に戻す / やり直す</b>：40手前までさかのぼれます。スマホではボードの左上にあります。',
+      ['1個から増やして見る', '円をつかむ', '音で聴く'],
+      'フラスコの印の<b>ラボ</b>では、「大きい成分だけ残して小さい成分を捨てる」という考え方が、毎日使っている圧縮技術でどう働いているかをさわって確かめられます。すべてブラウザの中で動きます。',
+      ['上に並んだボタンで描くものを選ぶと、その設定が下からせり上がります。設定を開いているあいだはボードが縮んで上に収まるので、<b>絵を見ながら</b>色や数を変えられます。ボードに触れるか、同じボタンをもう一度押すと閉じます。',
+       '円の帯・再生・1個から・つかむ・聴くは、いつも画面の下にあります。指1本でなぞると線が描けます。細かい線を描くならタブレットとペンがおすすめです。'],
+      'はい。ボードに指で描き、上に並んだボタンで描くものを、右上のボタンで設定を選びます。',
+      'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。「元のモデルを表示」（くわしく）を選ぶと、色とテクスチャーのついたモデルを線の下に重ね、動きも合わせます。サンプルはドーナツ・結び目・花びん・多面体・動く人形です。')
+_upd6('en', 'Play with the circles', 'Play with the circles',
+      'The <b>strip of circles</b> under the board is the heart of FouriTre. It lines up the circles that are drawing your picture right now, biggest first.',
+      [('The strip of circles', 'Slide the handle to change how many circles are used: rough shapes on the left, the original line on the right. Point at a circle in the strip and the same circle lights up in the drawing, with its rank, direction and speed.'),
+       ('Grow from 1 circle', 'Starts with a single circle and adds more, so you can watch the shape appear. Works for drawings, images, text, examples, <b>video and 3D</b>.'),
+       ('Grab a circle', 'Drag the round handle at the end of a circle’s arm to change its size and angle, and the whole drawing changes shape. The bigger the circle, the bigger the change. You can always undo it.'),
+       ('Listen', 'Turns the circles in use into sound: one circle is a pure tone, more circles make it richer. It is in stereo, so with earphones you hear the sideways movement on the left and the up-and-down movement on the right.')],
+      'Grab a circle: move one arm and the whole drawing changes.',
+      ('Change the number of circles', 'Slide the handle on the strip of circles under the board. “Grow from 1 circle” shows the shape building up. When you like it, press “Save & share” at the top right.'),
+      'Tip: don’t want to draw? Pick the flower or the heart in “Examples”, or press “Random” at the bottom of the screen.',
+      'There are two views, switched at the top left. <b>Simple</b> shows only the settings you use most. It is the default, so you can start without reading anything. The settings have four parts (the current mode, View, Effects and Colours); press a heading at the top to jump to it.',
+      'Choose what to turn into epicycles with the buttons on the left edge (at the top on phones).',
+      'Hanamaru (the flower mark Japanese teachers draw on good work), star, heart, butterfly, cat, infinity, spiral, square wave, π, DNA and the Fourier portrait, picked by their pictures.',
+      'How many frequency components are used. Fewer gives a simpler, rounder shape; more brings it closer to the original line. Use the strip under the board, the − / + buttons or the ↑ ↓ keys.',
+      ('Circles and dots', 'Show or hide the circles with their arms, and the bright moving dots, separately (under “View”).'),
+      '<b>Vector image (SVG)</b>: the drawn lines in a format that stays sharp at any size. Works for video and 3D too; 3D lines can also be saved as OBJ.',
+      '<b>Undo / Redo</b>: up to 40 steps. On phones the buttons are at the top left of the board.',
+      ['Grow from 1 circle', 'Grab a circle', 'Listen'],
+      'Press the flask, <b>Labs</b>, to try, hands on, how “keep the big parts, drop the small ones” powers the compression you use every day. Everything runs in your browser.',
+      ['Pick what to draw with the buttons at the top and its settings slide up from the bottom. While they are open the board shrinks into the space above, so you can change colors and numbers <b>while watching the drawing</b>. Touch the board, or the same button again, to close them.',
+       'The strip of circles, play, From 1, Grab and Listen are always at the bottom of the screen. Swipe with one finger to draw; for fine detail, a tablet and stylus work best.'],
+      'Yes. Draw on the board with your finger, choose what to draw with the buttons at the top, and open the settings with the button at the top right.',
+      'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. “Show model” (Detailed) puts the model, with its colors and textures, under the lines and moves it along with them. The samples are a donut, a knot, a vase, a polyhedron and a moving doll.')
+_upd6('es', 'Juega con los círculos', 'Juega con los círculos',
+      'La <b>tira de círculos</b> bajo la pizarra es el corazón de FouriTre. Muestra, de mayor a menor, los círculos que están dibujando ahora mismo.',
+      [('La tira de círculos', 'Mueve el control para cambiar cuántos círculos se usan: a la izquierda, formas aproximadas; a la derecha, la línea original. Señala un círculo de la tira y se resaltará también en el dibujo, con su puesto, su sentido y su velocidad.'),
+       ('Crecer desde 1 círculo', 'Empieza con un solo círculo y va añadiendo más para que veas cómo aparece la forma. Funciona con dibujos, imágenes, texto, ejemplos, <b>vídeo y 3D</b>.'),
+       ('Agarrar un círculo', 'Arrastra el asa redonda de la punta de un círculo para cambiar su tamaño y su ángulo, y todo el dibujo cambiará de forma. Cuanto mayor el círculo, mayor el cambio. Siempre puedes deshacerlo.'),
+       ('Escuchar', 'Convierte en sonido los círculos en uso: uno solo es un tono puro y más círculos lo enriquecen. Es estéreo: con auriculares, el movimiento horizontal suena a la izquierda y el vertical a la derecha.')],
+      'Agarrar un círculo: mueve un brazo y cambia todo el dibujo.',
+      ('Cambia el número de círculos', 'Mueve el control de la tira de círculos bajo la pizarra. «Crecer desde 1 círculo» muestra cómo se forma el dibujo. Cuando te guste, pulsa «Guardar y compartir» arriba a la derecha.'),
+      'Consejo: ¿no quieres dibujar? Elige la flor o el corazón en «Ejemplos», o pulsa «Al azar» en la parte inferior.',
+      'Hay dos vistas, que se cambian arriba a la izquierda. <b>Sencillo</b> muestra solo los ajustes más usados. Es la predeterminada, así que puedes empezar sin leer nada. Los ajustes tienen cuatro partes (el modo actual, Vista, Efectos y Colores); pulsa un título de arriba para ir a ella.',
+      'Elige qué convertir en epiciclos con los botones del borde izquierdo (arriba en el móvil).',
+      'Hanamaru (la flor con la que los maestros japoneses premian un buen trabajo), estrella, corazón, mariposa, gato, infinito, espiral, onda cuadrada, π, ADN y el retrato de Fourier, para elegir por su imagen.',
+      'Cuántos componentes de frecuencia se usan. Con menos, la forma es más simple y redonda; con más, se acerca a la línea original. Usa la tira bajo la pizarra, los botones − / + o las teclas ↑ ↓.',
+      ('Círculos y puntos', 'Muestra u oculta por separado los círculos con sus brazos y los puntos brillantes en movimiento (en «Vista»).'),
+      '<b>Imagen vectorial (SVG)</b>: las líneas dibujadas en un formato nítido a cualquier tamaño. También para vídeo y 3D; las líneas 3D se pueden guardar además como OBJ.',
+      '<b>Deshacer / Rehacer</b>: hasta 40 pasos. En el móvil, los botones están arriba a la izquierda de la pizarra.',
+      ['Crecer desde 1 círculo', 'Agarrar un círculo', 'Escuchar'],
+      'Pulsa el matraz, <b>Labs</b>, para probar cómo la idea de «quedarse con lo grande y descartar lo pequeño» hace funcionar la compresión que usas a diario. Todo se ejecuta en tu navegador.',
+      ['Elige qué dibujar con los botones de arriba y sus ajustes subirán desde abajo. Mientras están abiertos, la pizarra se encoge en el espacio superior, así que puedes cambiar colores y números <b>mientras ves el dibujo</b>. Toca la pizarra, o el mismo botón otra vez, para cerrarlos.',
+       'La tira de círculos, reproducir, Desde 1, Agarrar y Escuchar están siempre en la parte inferior. Desliza un dedo para dibujar; para detalles finos, lo mejor es una tableta con lápiz.'],
+      'Sí. Dibuja en la pizarra con el dedo, elige qué dibujar con los botones de arriba y abre los ajustes con el botón de arriba a la derecha.',
+      'Arrastra para girar, usa la rueda o pellizca para ampliar y haz doble clic para restablecer la vista. «Mostrar modelo» (Detallado) coloca el modelo, con sus colores y texturas, bajo las líneas y lo mueve con ellas. Los ejemplos son una rosquilla, un nudo, un jarrón, un poliedro y un muñeco que se mueve.')
+_upd6('pt', 'Brinque com os círculos', 'Brinque com os círculos',
+      'A <b>faixa de círculos</b> abaixo do quadro é o coração do FouriTre. Ela mostra, do maior para o menor, os círculos que estão desenhando agora.',
+      [('A faixa de círculos', 'Mova o controle para mudar quantos círculos são usados: à esquerda, formas aproximadas; à direita, a linha original. Aponte para um círculo da faixa e ele também se destaca no desenho, com a posição, o sentido e a velocidade.'),
+       ('Crescer a partir de 1 círculo', 'Começa com um único círculo e acrescenta outros, para você ver a forma aparecer. Funciona com desenhos, imagens, texto, exemplos, <b>vídeo e 3D</b>.'),
+       ('Pegar um círculo', 'Arraste a alça redonda na ponta de um círculo para mudar o tamanho e o ângulo dele, e o desenho inteiro muda de forma. Quanto maior o círculo, maior a mudança. Sempre dá para desfazer.'),
+       ('Ouvir', 'Transforma em som os círculos em uso: um só é um tom puro, e mais círculos o enriquecem. É estéreo: com fones, o movimento horizontal soa à esquerda e o vertical à direita.')],
+      'Pegar um círculo: mova um braço e o desenho inteiro muda.',
+      ('Mude o número de círculos', 'Mova o controle na faixa de círculos abaixo do quadro. “Crescer a partir de 1 círculo” mostra a forma sendo construída. Quando gostar, toque em “Salvar e compartilhar” no canto superior direito.'),
+      'Dica: não quer desenhar? Escolha a flor ou o coração em “Exemplos” ou toque em “Ao acaso” na parte de baixo.',
+      'Há duas visualizações, trocadas no canto superior esquerdo. <b>Simples</b> mostra só os ajustes mais usados. É a padrão, então dá para começar sem ler nada. Os ajustes têm quatro partes (o modo atual, Exibição, Efeitos e Cores); toque em um título no topo para ir até ela.',
+      'Escolha o que transformar em epiciclos com os botões na borda esquerda (no topo, no celular).',
+      'Hanamaru (a flor que professores japoneses desenham em um bom trabalho), estrela, coração, borboleta, gato, infinito, espiral, onda quadrada, π, DNA e o retrato de Fourier, escolhidos pela imagem.',
+      'Quantos componentes de frequência são usados. Com menos, a forma é mais simples e redonda; com mais, ela se aproxima da linha original. Use a faixa abaixo do quadro, os botões − / + ou as teclas ↑ ↓.',
+      ('Círculos e pontos', 'Mostre ou oculte separadamente os círculos com seus braços e os pontos brilhantes em movimento (em “Exibição”).'),
+      '<b>Imagem vetorial (SVG)</b>: as linhas desenhadas em um formato nítido em qualquer tamanho. Também para vídeo e 3D; as linhas 3D também podem ser salvas em OBJ.',
+      '<b>Desfazer / Refazer</b>: até 40 passos. No celular, os botões ficam no canto superior esquerdo do quadro.',
+      ['Crescer a partir de 1 círculo', 'Pegar um círculo', 'Ouvir'],
+      'Toque no frasco, <b>Labs</b>, para experimentar como a ideia de “ficar com o que é grande e descartar o que é pequeno” move a compressão que você usa todo dia. Tudo roda no seu navegador.',
+      ['Escolha o que desenhar com os botões no topo e os ajustes sobem de baixo. Enquanto estão abertos, o quadro encolhe no espaço acima, então você muda cores e números <b>vendo o desenho</b>. Toque no quadro, ou no mesmo botão de novo, para fechá-los.',
+       'A faixa de círculos, reproduzir, Desde 1, Pegar e Ouvir ficam sempre na parte de baixo da tela. Deslize um dedo para desenhar; para detalhes finos, o melhor é um tablet com caneta.'],
+      'Sim. Desenhe no quadro com o dedo, escolha o que desenhar com os botões no topo e abra os ajustes com o botão no canto superior direito.',
+      'Arraste para girar, use a roda ou o gesto de pinça para ampliar e clique duas vezes para restaurar a visão. “Mostrar modelo” (Detalhado) coloca o modelo, com cores e texturas, sob as linhas e o move junto com elas. Os exemplos são uma rosquinha, um nó, um vaso, um poliedro e um boneco que se mexe.')
+_upd6('zh', '玩转圆', '玩转圆',
+      '画板下方的<b>圆之带</b>是 FouriTre 的核心。正在绘制图画的圆，从大到小依次排列在这里。',
+      [('圆之带', '左右拖动把手即可改变所用圆的数量：越靠左形状越粗略，越靠右越接近原来的线条。把鼠标移到带中的某个圆上，画中的同一个圆会高亮，并显示它的排名、方向和转速。'),
+       ('从 1 个开始增加', '从一个圆开始逐渐增加，观看形状一步步成形。手绘、图片、文字、示例、<b>视频和 3D</b> 都可以使用。'),
+       ('抓住圆', '拖动圆末端的圆形把手，就能改变这个圆的大小和角度，整幅画也随之变形。圆越大，变化越大。随时可以撤销。'),
+       ('听声音', '把正在使用的圆变成声音：一个圆是纯音，圆越多音色越丰富。声音是立体声，戴上耳机可以听到左右方向的运动在左耳，上下方向的运动在右耳。')],
+      '抓住圆：移动一条臂，整幅画都会改变。',
+      ('改变圆的数量', '左右拖动画板下方“圆之带”的把手。按“从 1 个开始增加”可以观看形状逐渐成形。满意后，点击右上角的“保存与分享”。'),
+      '提示：不想自己画？在“示例”中选择花丸或爱心，或点击屏幕下方的“随机”。',
+      '左上角可切换两种界面。<b>简单</b>只显示最常用的设置，默认就是它，不看说明也能马上开始。设置分为四部分（当前模式、显示、效果、颜色），点击上方的标题即可跳转。',
+      '用左侧边缘（手机在上方）的按钮选择要变成本轮的内容。',
+      '花丸（日本老师在优秀作业上画的花形标记）、星形、爱心、蝴蝶、猫、无限、螺旋、方波、π、DNA 和傅里叶肖像，看图选择。',
+      '使用的频率分量数量。越少形状越简单圆润，越多越接近原来的线条。可用画板下方的圆之带、− / + 按钮或 ↑ ↓ 键调节。',
+      ('圆与点', '可分别显示或隐藏圆和臂，以及移动的亮点（在“显示”中）。'),
+      '<b>矢量图（SVG）</b>：以放大也不模糊的格式保存线条。视频和 3D 也可使用；3D 线条还能保存为 OBJ。',
+      '<b>撤销 / 重做</b>：最多 40 步。手机上按钮位于画板左上角。',
+      ['从 1 个开始增加', '抓住圆', '听声音'],
+      '点击烧瓶图标的<b>实验室</b>，亲手体验“保留大的成分，舍弃小的成分”这一思路如何用在日常的压缩技术中。一切都在浏览器中运行。',
+      ['用上方的按钮选择要画的内容，对应的设置会从下方升起。设置打开时，画板会缩小到上方的空间里，因此可以<b>一边看画</b>一边调整颜色和数量。触碰画板或再次点击同一按钮即可关闭。',
+       '圆之带、播放、从1个、抓住、听始终位于屏幕下方。用一根手指滑动即可画线；要画精细的线条，推荐使用平板和触控笔。'],
+      '可以。用手指在画板上绘画，用上方的按钮选择内容，用右上角的按钮打开设置。',
+      '拖动旋转，用滚轮或双指缩放，双击恢复视角。选择“显示原模型”（详细）后，带颜色和贴图的模型会叠在线条下方，并随动作一起运动。示例有甜甜圈、绳结、花瓶、多面体和会动的人偶。')
+
+# names of effects and themes exactly as the app shows them; the whole screen takes the colours of the board
+for _c, _fx, _th in [
+    ('ja', ('ネオン', '星空', '筆づかい'), ('（夜・黒板・紙・ネオン・海・夕焼け）でまとめて変えることもできます。', '（黒板・紙・夜空・深海・夕焼け・ネオン）でまとめて変えることもできます。ボタンやパネルの色も、選んだ色に合わせて変わります。')),
+    ('en', ('Neon', 'Starfield', 'Brush'), ('(Night, Chalkboard, Paper, Neon, Ocean, Sunset).', '(Chalkboard, Paper, Night, Ocean, Sunset, Neon). Buttons and panels take on the colors you pick.')),
+    ('es', ('Neón', 'Estrellas', 'Pincel'), ('(Noche, Pizarra, Papel, Neón, Océano, Atardecer).', '(Pizarra, Papel, Noche, Océano, Atardecer, Neón). Los botones y paneles adoptan los colores que elijas.')),
+    ('pt', ('Neon', 'Estrelas', 'Pincel'), ('(Noite, Lousa, Papel, Neon, Oceano, Pôr do sol).', '(Lousa, Papel, Noite, Oceano, Pôr do sol, Neon). Botões e painéis assumem as cores que você escolher.')),
+    ('zh', ('霓虹', '星空', '笔触'), ('（夜晚、黑板、纸张、霓虹、海洋、晚霞）一次性切换。', '（黑板、纸、夜空、深海、晚霞、霓虹）一次性切换。按钮和面板的颜色也会随之改变。')),
+]:
+    _t = T[_c]
+    for _i, _n in zip((3, 7, 8), _fx):
+        _t['effects'][_i] = (_n, _t['effects'][_i][1])
+    _k = next(i for i, (a, d) in enumerate(_t['settings']) if _th[0] in d)
+    _t['settings'][_k] = (_t['settings'][_k][0], _t['settings'][_k][1].replace(*_th))

@@ -332,29 +332,29 @@ export function mount(view, side, api) {
       let lz = 0; for (let z = 0; z < 64; z++) if (insp.qi[ZZ[z]]) lz = z;
       const pt = (z) => [(ZZ[z] & 7) * C + C / 2, (ZZ[z] >> 3) * C + C / 2];
       g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); for (let z = 0; z < 64; z++) g[z ? 'lineTo' : 'moveTo'](...pt(z)); g.stroke();
-      g.lineWidth = 2.5; g.strokeStyle = '#f5c451'; g.beginPath(); for (let z = 0; z <= lz; z++) g[z ? 'lineTo' : 'moveTo'](...pt(z)); g.stroke();
-      if (lz < 63) { const [x, y] = pt(lz + 1); g.fillStyle = '#f5c451'; g.font = '700 9px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EOB', x, y); }
+      g.lineWidth = 2.5; g.strokeStyle = '#ffe28a'; g.beginPath(); for (let z = 0; z <= lz; z++) g[z ? 'lineTo' : 'moveTo'](...pt(z)); g.stroke();
+      if (lz < 63) { const [x, y] = pt(lz + 1); g.fillStyle = '#ffe28a'; g.font = '700 9px ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('EOB', x, y); }
     }
-    if (hov >= 0) { g.strokeStyle = '#43d4c0'; g.lineWidth = 2; g.strokeRect((hov & 7) * C + 1, (hov >> 3) * C + 1, C - 3, C - 3); }
+    if (hov >= 0) { g.strokeStyle = '#7fdcc4'; g.lineWidth = 2; g.strokeRect((hov & 7) * C + 1, (hov >> 3) * C + 1, C - 3, C - 3); }
     // rebuilt tile from kept terms
     const rb = new Float64Array(64);
     for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { let s = 0; for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) s += C8[u * 8 + y] * insp.q[u * 8 + v] * C8[v * 8 + x]; rb[y * 8 + x] = s + 128; }
     put('jB3', i => [rb[i], rb[i], rb[i], 255]);
-    const bx = $('jB4').getContext('2d'); bx.fillStyle = '#05070d'; bx.fillRect(0, 0, 232, 232);
+    const bx = $('jB4').getContext('2d'); bx.fillStyle = '#0f1c17'; bx.fillRect(0, 0, 232, 232);
     const im = bx.createImageData(24, 24);
     for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) {
       for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const gv = 128 + 900 * C8[u * 8 + Math.floor(y / 3)] * C8[v * 8 + Math.floor(x / 3)]; const o = (y * 24 + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = gv; im.data[o + 3] = 255; }
       bx.putImageData(im, 4 + v * 28.5, 4 + u * 28.5);
-      if (insp.qi[u * 8 + v] !== 0) { bx.strokeStyle = '#f5c451'; bx.lineWidth = 2; bx.strokeRect(3 + v * 28.5, 3 + u * 28.5, 26, 26); }
-      else { bx.fillStyle = 'rgba(5,7,13,.6)'; bx.fillRect(4 + v * 28.5, 4 + u * 28.5, 24, 24); }
+      if (insp.qi[u * 8 + v] !== 0) { bx.strokeStyle = '#ffe28a'; bx.lineWidth = 2; bx.strokeRect(3 + v * 28.5, 3 + u * 28.5, 26, 26); }
+      else { bx.fillStyle = 'rgba(15,28,23,.6)'; bx.fillRect(4 + v * 28.5, 4 + u * 28.5, 24, 24); }
     }
-    if (hov >= 0) { bx.strokeStyle = '#43d4c0'; bx.lineWidth = 3; bx.strokeRect(2 + (hov & 7) * 28.5, 2 + (hov >> 3) * 28.5, 28, 28); }
+    if (hov >= 0) { bx.strokeStyle = '#7fdcc4'; bx.lineWidth = 3; bx.strokeRect(2 + (hov & 7) * 28.5, 2 + (hov >> 3) * 28.5, 28, 28); }
     // mark the tile on the result
-    const rx = $('jRes').getContext('2d'); rx.strokeStyle = '#f5c451'; rx.lineWidth = 1.5; rx.strokeRect(insp.bx * 8 - .5, insp.by * 8 - .5, 9, 9);
+    const rx = $('jRes').getContext('2d'); rx.strokeStyle = '#ffe28a'; rx.lineWidth = 1.5; rx.strokeRect(insp.bx * 8 - .5, insp.by * 8 - .5, 9, 9);
     info();
     if (P.step === 2) {
       const qt = insp.qt; let qm = 1; for (const v of qt) qm = Math.max(qm, v);
-      $('jQG').innerHTML = qt.map((v, i) => { const k = Math.round(Math.sqrt(v / qm) * 220) + 30; return `<span style="background:rgb(${CMAP[k * 3]},${CMAP[k * 3 + 1]},${CMAP[k * 3 + 2]});${k < 120 ? 'color:#fff' : ''}${i === hov ? ';outline:2px solid #43d4c0' : ''}">${v}</span>`; }).join('');
+      $('jQG').innerHTML = qt.map((v, i) => { const k = Math.round(Math.sqrt(v / qm) * 220) + 30; return `<span style="background:rgb(${CMAP[k * 3]},${CMAP[k * 3 + 1]},${CMAP[k * 3 + 2]});${k < 120 ? 'color:#fff' : ''}${i === hov ? ';outline:2px solid #7fdcc4' : ''}">${v}</span>`; }).join('');
     }
     if (P.step === 3) {
       const seq = [], pairs = []; let run = 0, lz = 0;
@@ -422,7 +422,7 @@ export function mount(view, side, api) {
     }
     const ax = $('jAux').getContext('2d');
     ax.putImageData(sp, 0, 0);
-    if (P.filt !== 'top') { ax.strokeStyle = '#43d4c0'; ax.lineWidth = 1.5; ax.setLineDash([4, 3]); ax.beginPath(); ax.arc(n / 2, n / 2, P.rad, 0, 7); ax.stroke(); ax.setLineDash([]); }
+    if (P.filt !== 'top') { ax.strokeStyle = '#7fdcc4'; ax.lineWidth = 1.5; ax.setLineDash([4, 3]); ax.beginPath(); ax.arc(n / 2, n / 2, P.rad, 0, 7); ax.stroke(); ax.setLineDash([]); }
   }
 
   function showResult(img, mse, rows) {

@@ -8,7 +8,7 @@
 <meta name="keywords" content="フーリエ変換,エピサイクル,フーリエ級数,離散フーリエ変換,FFT,DFT,JPEG,MP3,ウェーブレット,ラプラス変換,スペクトログラム,数学,可視化,教材,Fourier transform,epicycles,Fourier series drawing">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://fouritre.vercel.app/">
-<meta name="theme-color" content="#070a12">
+<meta name="theme-color" content="#16291f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FouriTre">
 <meta property="og:url" content="https://fouritre.vercel.app/">
@@ -22,20 +22,22 @@
 <meta property="og:image" content="https://fouritre.vercel.app/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="FouriTre - 描いた絵を、回転する円で再現する。">
+<meta property="og:image:alt" content="FouriTre - 回る円で、なんでも描き直す。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FouriTre | フーリエ変換エピサイクル描画ツール">
 <meta name="twitter:description" content="手描きの線・画像・文字・動画・3Dモデルを、回転する円の連鎖で描き直す。フーリエ変換を目で見て触れる無料Webツール。">
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23070a12'/><circle cx='50' cy='50' r='32' fill='none' stroke='%236d8cff' stroke-width='5'/><circle cx='50' cy='18' r='9' fill='%23f5c451'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <link rel="stylesheet" href="/css/app.css">
 <link rel="modulepreload" href="/js/app.js">
 <link rel="modulepreload" href="/js/fourier.js">
 <link rel="modulepreload" href="/js/i18n.js">
+<link rel="modulepreload" href="/js/skin.js">
+<link rel="modulepreload" href="/js/strip.js">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -82,7 +84,7 @@
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
-  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
@@ -102,13 +104,15 @@
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/></symbol>
+  <symbol id="i-grab" viewBox="0 0 24 24"><circle cx="9" cy="15" r="6.5"/><path d="M9 15 18.5 5.5"/><circle cx="18.5" cy="5.5" r="2.8" fill="currentColor"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
 </svg>
 
 <div id="app">
   <header id="hd">
     <button class="brand" id="brand" type="button" data-i-aria="about">
-      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#33406b" stroke-width="1.4"/><g class="arm"><line x1="12" y1="12" x2="12" y2="4" stroke="#6d8cff" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="4" r="2.3" fill="#f5c451"/></g></svg></span>
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><circle cx="11" cy="13" r="7" stroke="var(--cc)" stroke-width="2"/><g class="arm"><path d="M11 13 16.5 7.5" stroke="var(--tx)" stroke-width="2"/><circle cx="17.2" cy="6.8" r="2.4" fill="var(--tx)"/></g></svg></span>
       <span class="bn">FouriTre</span>
     </button>
     <div class="seg" id="uiSeg" role="radiogroup" data-i-aria="uiModeLbl">
@@ -132,7 +136,7 @@
     </div>
     <button class="btn ghost ic" id="b-edit" type="button" aria-controls="edbar" aria-expanded="false" data-i-aria="ptEdit" data-i-title="ptEdit"><svg class="i"><use href="#i-edit"/></svg></button>
     <button class="btn pri" id="b-export" type="button" data-i-aria="export"><svg class="i"><use href="#i-share"/></svg><span class="lbl" data-i="export"></span></button>
-    <a class="btn ghost" id="guideBtn" href="/guide/" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg><span class="lbl" data-i="guide"></span></a>
+    <a class="btn ghost" id="guideBtn" data-i-aria="guide" href="/guide/" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg><span class="lbl" data-i="guide"></span></a>
     <label class="btn ghost lang" data-i-title="language"><svg class="i"><use href="#i-globe"/></svg><span id="langCode">JA</span>
       <select id="langSel" data-i-aria="language"><option value="ja">日本語</option><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option><option value="zh">中文</option></select></label>
     <button class="btn ghost ic" id="b-about" type="button" data-i-aria="about" data-i-title="about"><svg class="i"><use href="#i-info"/></svg></button>
@@ -140,28 +144,37 @@
   </header>
 
   <main id="main">
-    <div id="stage">
-      <canvas id="cv" tabindex="0" role="img" data-i-aria="canvasLbl"></canvas>
-      <div id="hero">
-        <svg class="orb" viewBox="0 0 120 120" fill="none" aria-hidden="true">
-          <circle cx="60" cy="60" r="30" stroke="#26325a" stroke-width="1.2"/>
-          <g class="a1"><line x1="60" y1="60" x2="90" y2="60" stroke="#6d8cff" stroke-width="1.6"/><circle cx="90" cy="60" r="14" stroke="#26325a"/>
-            <g class="a2"><line x1="90" y1="60" x2="104" y2="60" stroke="#9db1ff" stroke-width="1.3"/><circle cx="104" cy="60" r="3.4" fill="#f5c451"/></g></g>
-        </svg>
-        <h1 class="ht1" data-i="heroT"></h1>
-        <p class="ht2" data-i="heroS"></p>
-        <div class="cta"><button class="btn pri big" id="heroDemo" type="button"><svg class="i"><use href="#i-star"/></svg><span data-i="heroDemo"></span></button></div>
-        <p class="ht3" data-i="heroMore"></p>
+    <div id="rail">
+      <div id="modes" role="tablist" data-i-aria="whatDraw">
+        <button type="button" role="tab" id="tab-draw" aria-controls="p-draw" aria-selected="true" data-m="draw"><svg class="i"><use href="#i-pen"/></svg><span data-i="mDraw"></span></button>
+        <button type="button" role="tab" id="tab-image" aria-controls="p-image" aria-selected="false" tabindex="-1" data-m="image"><svg class="i"><use href="#i-img"/></svg><span data-i="mImage"></span></button>
+        <button type="button" role="tab" id="tab-text" aria-controls="p-text" aria-selected="false" tabindex="-1" data-m="text"><svg class="i"><use href="#i-type"/></svg><span data-i="mText"></span></button>
+        <button type="button" role="tab" id="tab-preset" aria-controls="p-preset" aria-selected="false" tabindex="-1" data-m="preset"><svg class="i"><use href="#i-star"/></svg><span data-i="mPreset"></span></button>
+        <button type="button" role="tab" id="tab-video" aria-controls="p-video" aria-selected="false" tabindex="-1" data-m="video"><svg class="i"><use href="#i-film"/></svg><span data-i="mVideo"></span></button>
+        <button type="button" role="tab" id="tab-3d" aria-controls="p-3d" aria-selected="false" tabindex="-1" data-m="3d"><svg class="i"><use href="#i-cube"/></svg><span data-i="m3d"></span></button>
+        <button type="button" role="tab" id="tab-lab" aria-controls="p-lab" aria-selected="false" tabindex="-1" data-m="lab"><svg class="i"><use href="#i-flask"/></svg><span data-i="mLab"></span></button>
       </div>
-      <div id="vbar" hidden>
+    </div>
+
+    <div id="work">
+      <div id="stage">
+        <canvas id="cv" tabindex="0" role="img" data-i-aria="canvasLbl"></canvas>
+        <div id="hero">
+          <h1 class="ht1" data-i="heroT"></h1>
+          <p class="ht2" data-i="heroS"></p>
+          <div class="cta"><button class="btn pri" id="heroDemo" type="button"><svg class="i"><use href="#i-star"/></svg><span data-i="heroDemo"></span></button><span class="ht3" data-i="heroMore"></span></div>
+        </div>
+        <div id="ud"><button class="btn ic" id="d-undo" type="button" disabled data-i-aria="undo"><svg class="i"><use href="#i-undo"/></svg></button><button class="btn ic" id="d-redo" type="button" disabled data-i-aria="redo"><svg class="i"><use href="#i-redo"/></svg></button></div>
+        <span class="st" id="status" aria-hidden="true"></span>
+        <div id="vbar" hidden>
         <button class="btn ic" id="vPlay" type="button" data-i-aria="pause"><svg class="i"><use href="#i-pause"/></svg></button>
         <button class="btn ic" id="vMute" type="button" aria-pressed="false" data-i-aria="vSound" data-i-title="vSound"><svg class="i"><use href="#i-sound"/></svg></button>
         <input type="range" id="vSeek" min="0" max="1" value="0" step="1" data-i-aria="vSeek">
         <span id="vTime" class="mono">0 / 0</span>
       </div>
-      <div id="rec" hidden><span class="dot"></span><span data-i="recording"></span></div>
-      <div id="toast" role="status" aria-live="polite"></div>
-      <section id="edu" hidden aria-labelledby="eduT1">
+        <div id="rec" hidden><span class="dot"></span><span data-i="recording"></span></div>
+        <div id="toast" role="status" aria-live="polite"></div>
+        <section id="edu" hidden aria-labelledby="eduT1">
         <button class="btn ic ghost xbtn" id="eduX" type="button" data-i-aria="close"><svg class="i"><use href="#i-x"/></svg></button>
         <h2 id="eduT1" data-i="eduT1"></h2>
         <p data-i-html="eduP1"></p>
@@ -177,39 +190,47 @@
         </div>
         <p data-i="eduP4"></p>
       </section>
-      <div id="dock">
-        <span class="st" id="status" aria-hidden="true"></span>
-        <div class="fa">
-          <button class="btn ic mob" id="d-undo" type="button" disabled data-i-aria="undo"><svg class="i"><use href="#i-undo"/></svg></button>
-          <button class="btn ic mob" id="d-redo" type="button" disabled data-i-aria="redo"><svg class="i"><use href="#i-redo"/></svg></button>
-          <button class="btn ic" id="b-play" type="button" data-i-aria="pause" data-i-title="pause"><svg class="i"><use href="#i-pause"/></svg></button>
-          <button class="btn ic" id="b-restart" type="button" data-i-aria="restart" data-i-title="restart"><svg class="i"><use href="#i-restart"/></svg></button>
-          <button class="btn" id="b-edu" type="button" aria-controls="edu" aria-expanded="false" data-i-aria="learn"><svg class="i"><use href="#i-book"/></svg><span class="lbl" data-i="learn"></span></button>
-          <button class="btn" id="b-random" type="button" data-i-aria="random"><svg class="i"><use href="#i-dice"/></svg><span class="lbl" data-i="random"></span></button>
+      </div>
+      <div id="deck">
+        <div class="dk1">
+          <div class="cnt"><label for="r-nc" data-i="lCircles"></label><output id="o-nc" for="r-nc"></output></div>
+          <button class="btn ic" id="nMinus" type="button" data-i-aria="fewer" data-i-title="fewer"><svg class="i"><use href="#i-minus"/></svg></button>
+          <div class="strip" id="strip"><canvas id="stripCv" aria-hidden="true"></canvas><input type="range" id="r-nc" min="0" max="1000" value="700" aria-describedby="h-nc"><span id="stripTip" hidden></span></div>
+          <button class="btn ic" id="nPlus" type="button" data-i-aria="more" data-i-title="more"><svg class="i"><use href="#i-plus"/></svg></button>
+          <small id="h-nc" class="vh" data-i="hCircles"></small>
+        </div>
+        <div class="dk2">
+          <button class="btn dkb" id="b-play" type="button" data-i-aria="pause" data-i-title="pause"><svg class="i"><use href="#i-pause"/></svg></button>
+          <button class="btn dkb" id="b-restart" type="button" data-i-aria="restart" data-i-title="restart"><svg class="i"><use href="#i-restart"/></svg><span class="lbl" data-i="restart"></span></button>
+          <button class="btn dkb pri" id="b-reveal" type="button" data-i-aria="reveal" data-i-title="reveal"><svg class="i"><use href="#i-grow"/></svg><span class="lbl" data-i="reveal"></span><span class="sl" data-i="revealS"></span></button>
+          <span class="sp"></span>
+          <button class="btn dkb tg" id="b-grab" type="button" data-i-aria="grab" aria-pressed="false" data-i-title="grabTip"><svg class="i"><use href="#i-grab"/></svg><span class="lbl" data-i="grab"></span><span class="sl" data-i="grabS"></span></button>
+          <button class="btn dkb tg" id="b-listen" type="button" data-i-aria="listen" aria-pressed="false" data-i-title="listenTip"><svg class="i"><use href="#i-ear"/></svg><span class="lbl" data-i="listen"></span><span class="sl" data-i="listenS"></span></button>
+          <button class="btn dkb" id="b-edu" type="button" data-i-aria="learn" data-i-title="learn" aria-controls="edu" aria-expanded="false"><svg class="i"><use href="#i-book"/></svg><span class="lbl sl" data-i="learn"></span></button>
+          <button class="btn dkb" id="b-random" type="button" data-i-aria="random" data-i-title="random"><svg class="i"><use href="#i-dice"/></svg><span class="lbl sl" data-i="random"></span></button>
         </div>
       </div>
     </div>
 
     <aside id="ctrl" data-i-aria="settings">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <section class="card">
-        <h2 class="ct" data-i="whatDraw"></h2>
-        <div class="modes" role="tablist" id="modes">
-          <button type="button" role="tab" id="tab-draw" aria-controls="p-draw" aria-selected="true" data-m="draw"><svg class="i"><use href="#i-pen"/></svg><span data-i="mDraw"></span></button>
-          <button type="button" role="tab" id="tab-image" aria-controls="p-image" aria-selected="false" tabindex="-1" data-m="image"><svg class="i"><use href="#i-img"/></svg><span data-i="mImage"></span></button>
-          <button type="button" role="tab" id="tab-text" aria-controls="p-text" aria-selected="false" tabindex="-1" data-m="text"><svg class="i"><use href="#i-type"/></svg><span data-i="mText"></span></button>
-          <button type="button" role="tab" id="tab-preset" aria-controls="p-preset" aria-selected="false" tabindex="-1" data-m="preset"><svg class="i"><use href="#i-star"/></svg><span data-i="mPreset"></span></button>
-          <button type="button" role="tab" id="tab-video" aria-controls="p-video" aria-selected="false" tabindex="-1" data-m="video"><svg class="i"><use href="#i-film"/></svg><span data-i="mVideo"></span></button>
-          <button type="button" role="tab" id="tab-3d" aria-controls="p-3d" aria-selected="false" tabindex="-1" data-m="3d"><svg class="i"><use href="#i-cube"/></svg><span data-i="m3d"></span></button>
-        </div>
-
+      <button class="sheet-handle" id="sheetX" type="button" data-i-aria="close"></button>
+      <div class="jump" id="jump" role="group" data-i-aria="jumpLbl">
+        <button type="button" data-j="secIn" aria-pressed="true"><span id="jumpIn" data-i="mDraw"></span></button>
+        <button type="button" data-j="secView" aria-pressed="false"><span data-i="ptView"></span></button>
+        <button type="button" data-j="secFx" aria-pressed="false"><span data-i="ptFx"></span></button>
+        <button type="button" data-j="secCol" aria-pressed="false"><span data-i="ptCol"></span></button>
+      </div>
+      <div id="scroll" tabindex="-1">
+      <section class="sec" id="secIn">
         <div class="pane" id="p-draw" role="tabpanel" aria-labelledby="tab-draw">
+          <h2 class="ct" data-i="mDraw"></h2>
           <p class="hint" data-i="hDraw"></p>
           <div class="fld adv"><div class="fh"><label for="r-wt" data-i="lStab"></label><output id="o-wt"></output></div><input type="range" id="r-wt" min="1" max="20" value="6" aria-describedby="h-wt"><small id="h-wt" data-i="hStab"></small></div>
           <div class="fld adv"><div class="fh"><label for="r-sm" data-i="lSmooth"></label><output id="o-sm"></output></div><input type="range" id="r-sm" min="0" max="15" value="3" aria-describedby="h-sm"><small id="h-sm" data-i="hSmooth"></small></div>
         </div>
 
         <div class="pane" id="p-image" role="tabpanel" aria-labelledby="tab-image" hidden>
+          <h2 class="ct" data-i="mImage"></h2>
           <p class="hint" data-i="hImage"></p>
           <div class="row2">
             <button class="btn pri" id="b-img" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="chooseImg"></span></button>
@@ -223,6 +244,7 @@
         </div>
 
         <div class="pane" id="p-text" role="tabpanel" aria-labelledby="tab-text" hidden>
+          <h2 class="ct" data-i="mText"></h2>
           <div class="fld"><div class="fh"><label for="txtIn" data-i="lTxtIn"></label></div><textarea id="txtIn" rows="2" aria-describedby="h-txt">π</textarea><small id="h-txt" data-i="hText"></small></div>
           <div class="fld adv"><div class="fh"><label for="selFont" data-i="lFont"></label></div>
             <div class="row"><select id="selFont">
@@ -235,22 +257,13 @@
         </div>
 
         <div class="pane" id="p-preset" role="tabpanel" aria-labelledby="tab-preset" hidden>
+          <h2 class="ct" data-i="mPreset"></h2>
           <p class="hint" data-i="presetHint"></p>
-          <div class="tpl" id="tpls">
-            <button type="button" data-t="star"><b aria-hidden="true">★</b><span data-i="pStar"></span></button>
-            <button type="button" data-t="heart"><b aria-hidden="true">♥</b><span data-i="pHeart"></span></button>
-            <button type="button" data-t="infinity"><b aria-hidden="true">∞</b><span data-i="pInf"></span></button>
-            <button type="button" data-t="pi"><b aria-hidden="true">π</b><span data-i="pPi"></span></button>
-            <button type="button" data-t="butterfly"><b aria-hidden="true">❀</b><span data-i="pBut"></span></button>
-            <button type="button" data-t="wave"><b aria-hidden="true">⊓</b><span data-i="pWave"></span></button>
-            <button type="button" data-t="cat"><b aria-hidden="true">ᓚ</b><span data-i="pCat"></span></button>
-            <button type="button" data-t="spiral"><b aria-hidden="true">@</b><span data-i="pSpi"></span></button>
-            <button type="button" data-t="dna"><b aria-hidden="true">§</b><span data-i="pDna"></span></button>
-            <button type="button" data-t="fourier"><b aria-hidden="true">F</b><span data-i="pFour"></span></button>
-          </div>
+          <div class="pics" id="tpls"></div>
         </div>
 
         <div class="pane" id="p-video" role="tabpanel" aria-labelledby="tab-video" hidden>
+          <h2 class="ct" data-i="mVideo"></h2>
           <p class="hint" data-i="hVideo"></p>
           <div class="row2">
             <button class="btn pri" id="b-vid" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="chooseVid"></span></button>
@@ -274,6 +287,7 @@
         </div>
 
         <div class="pane" id="p-3d" role="tabpanel" aria-labelledby="tab-3d" hidden>
+          <h2 class="ct" data-i="m3d"></h2>
           <p class="hint" data-i="h3d"></p>
           <button class="btn pri wide" id="b-mdl" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="choose3d"></span></button>
           <input type="file" id="f-mdl" multiple hidden>
@@ -298,27 +312,36 @@
           <p class="hint sm" data-i="h3drag"></p>
           <p class="note" data-i="localOnly"></p>
         </div>
+
+        <div class="pane" id="p-lab" role="tabpanel" aria-labelledby="tab-lab" hidden>
+          <h2 class="ct" data-i="labs"></h2>
+          <p class="hint" data-i="labsHint"></p>
+          <div class="labs">
+          <button type="button" class="labbtn" data-lab="jpeg"><svg class="i"><use href="#i-grid"/></svg><span data-i="labJpeg"></span></button>
+          <button type="button" class="labbtn" data-lab="audio"><svg class="i"><use href="#i-wave"/></svg><span data-i="labAudio"></span></button>
+          <button type="button" class="labbtn bonus" data-lab="ana"><svg class="i"><use href="#i-spec"/></svg><span data-i="labAna"></span><em data-i="bonus"></em></button>
+        </div>
+        </div>
       </section>
 
-      <section class="card" id="cardN">
+      <section class="sec" id="secView">
+        <h2 class="ct" data-i="ptView"></h2>
         <div class="fld"><div class="fh"><span class="lb" id="l-basis" data-i="lBasis"></span></div>
           <div class="seg2" id="basisSeg" role="group" aria-labelledby="l-basis"><button type="button" data-v="fourier" aria-pressed="true"><span data-i="bFourier"></span></button><button type="button" data-v="laplace" aria-pressed="false"><span data-i="bLaplace"></span></button></div>
           <small id="h-basis" data-i="hBasis"></small>
           <button class="btn tg on" id="b-splane" type="button" aria-pressed="true" hidden><span data-i="showSPlane"></span></button></div>
-        <div class="nhead"><label for="r-nc" data-i="lCircles"></label><output id="o-nc" class="big"></output></div>
-        <div class="nrow">
-          <button class="btn ic" id="nMinus" type="button" data-i-aria="fewer"><svg class="i"><use href="#i-minus"/></svg></button>
-          <input type="range" id="r-nc" min="0" max="1000" value="700" aria-describedby="h-nc">
-          <button class="btn ic" id="nPlus" type="button" data-i-aria="more"><svg class="i"><use href="#i-plus"/></svg></button>
-        </div>
-        <small id="h-nc" data-i="hCircles"></small>
-        <button class="btn wide" id="b-reveal" type="button"><svg class="i"><use href="#i-grow"/></svg><span data-i="reveal"></span></button>
         <div class="fld"><div class="fh"><label for="r-dt" data-i="lDrawTime"></label><output id="o-dt"></output></div><input type="range" id="r-dt" min="0.5" max="30" step="0.5" value="5"></div>
-        <div class="fld adv"><div class="fh"><label for="r-cshow" data-i="lCshow"></label><output id="o-cshow"></output></div><input type="range" id="r-cshow" min="3" max="120" step="1" value="16"><small data-i="hCshow"></small></div>
         <div class="fld adv"><div class="fh"><label for="r-lw" data-i="lLineW"></label><output id="o-lw"></output></div><input type="range" id="r-lw" min="0.5" max="12" step="0.5" value="2"></div>
+        <div class="fld adv"><div class="fh"><label for="r-cshow" data-i="lCshow"></label><output id="o-cshow"></output></div><input type="range" id="r-cshow" min="3" max="120" step="1" value="16"><small data-i="hCshow"></small></div>
+        <div class="chips c2" id="showChips">
+          <button class="btn tg" type="button" data-fx="circles" aria-pressed="true"><span data-i="fxCircles"></span></button>
+          <button class="btn tg" type="button" data-fx="dots" aria-pressed="true"><span data-i="fxDots"></span></button>
+          <button class="btn tg adv" type="button" data-fx="loop" aria-pressed="false"><span data-i="fxLoop"></span></button>
+          <button class="btn tg adv" type="button" data-fx="sync" aria-pressed="false"><span data-i="fxSync"></span></button>
+        </div>
       </section>
 
-      <section class="card">
+      <section class="sec" id="secFx">
         <h2 class="ct" data-i="ptFx"></h2>
         <div class="chips" id="fxChips">
           <button class="btn tg" type="button" data-fx="rain" aria-pressed="false"><span data-i="fxRain"></span></button>
@@ -330,10 +353,6 @@
           <button class="btn tg" type="button" data-fx="trail" aria-pressed="false"><span data-i="fxTrail"></span></button>
           <button class="btn tg" type="button" data-fx="stars" aria-pressed="false"><span data-i="fxStars"></span></button>
           <button class="btn tg" type="button" data-fx="taper" aria-pressed="false"><span data-i="fxTaper"></span></button>
-          <button class="btn tg" type="button" data-fx="circles" aria-pressed="true"><span data-i="fxCircles"></span></button>
-          <button class="btn tg" type="button" data-fx="dots" aria-pressed="true"><span data-i="fxDots"></span></button>
-          <button class="btn tg adv" type="button" data-fx="loop" aria-pressed="false"><span data-i="fxLoop"></span></button>
-          <button class="btn tg adv" type="button" data-fx="sync" aria-pressed="false"><span data-i="fxSync"></span></button>
         </div>
         <div class="sub adv" id="mirBox" hidden>
           <div class="fld"><div class="fh"><label for="r-ma" data-i="lMirAx"></label><output id="o-ma"></output></div><input type="range" id="r-ma" min="0" max="180" value="90"></div>
@@ -345,7 +364,7 @@
         </div>
       </section>
 
-      <section class="card" id="cardCol">
+      <section class="sec" id="secCol">
         <h2 class="ct" data-i="ptCol"></h2>
         <div class="fld" id="lineColBox" hidden><div class="fh"><span class="lb" id="l-lcol" data-i="lLineCol"></span></div>
           <div class="seg2" id="lineCol" role="group" aria-labelledby="l-lcol"><button type="button" data-v="src" aria-pressed="true"><span data-i="lcSrc"></span></button><button type="button" data-v="mono" aria-pressed="false"><span data-i="lcMono"></span></button><button type="button" data-v="multi" aria-pressed="false"><span data-i="lcMulti"></span></button></div>
@@ -369,17 +388,7 @@
           <input type="range" id="r-gs" min="15" max="100" value="40">
         </div>
       </section>
-
-      <section class="card lab">
-        <h2 class="ct"><svg class="i"><use href="#i-flask"/></svg><span data-i="labs"></span></h2>
-        <p class="hint" data-i="labsHint"></p>
-        <div class="labs">
-          <button type="button" class="labbtn" data-lab="jpeg"><svg class="i"><use href="#i-grid"/></svg><span data-i="labJpeg"></span></button>
-          <button type="button" class="labbtn" data-lab="audio"><svg class="i"><use href="#i-wave"/></svg><span data-i="labAudio"></span></button>
-          <button type="button" class="labbtn bonus" data-lab="ana"><svg class="i"><use href="#i-spec"/></svg><span data-i="labAna"></span><em data-i="bonus"></em></button>
-        </div>
-      </section>
-
+      </div>
     </aside>
   </main>
 </div>
@@ -415,7 +424,7 @@
     <div class="expg">
       <button type="button" class="btn" data-exp="webm"><span data-i="expWebm"></span></button>
       <button type="button" class="btn" data-exp="gif"><span data-i="expGif"></span></button>
-      <button type="button" class="btn pri" data-exp="json"><span data-i="expProj"></span></button>
+      <button type="button" class="btn" data-exp="json"><span data-i="expProj"></span></button>
     </div>
     <p class="note" data-i="expNote"></p>
   </form>
@@ -424,7 +433,7 @@
 <dialog id="dlgAbout" aria-labelledby="abtTitle">
   <form method="dialog" class="mod">
     <button class="btn ic ghost xbtn" value="cancel" data-i-aria="close"><svg class="i"><use href="#i-x"/></svg></button>
-    <div class="abt"><span class="logo lg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#33406b" stroke-width="1.4"/><g class="arm"><line x1="12" y1="12" x2="12" y2="4" stroke="#6d8cff" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="4" r="2.3" fill="#f5c451"/></g></svg></span>
+    <div class="abt"><span class="logo lg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><circle cx="11" cy="13" r="7" stroke="var(--cc)" stroke-width="2"/><g class="arm"><path d="M11 13 16.5 7.5" stroke="var(--tx)" stroke-width="2"/><circle cx="17.2" cy="6.8" r="2.4" fill="var(--tx)"/></g></svg></span>
       <div><h2 id="abtTitle">FouriTre <small lang="ja">フーリトレ</small></h2><p data-i="abtDesc"></p></div></div>
     <a class="btn wide" id="abtGuide" href="/guide/" target="_blank" rel="noopener"><span data-i="abtGuide"></span></a>
     <a href="https://buymeacoffee.com/ike_mfr" target="_blank" rel="noopener" class="bmc"><span aria-hidden="true">☕</span> Buy Me a Coffee</a>
