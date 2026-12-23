@@ -106,7 +106,7 @@
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
   <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/></symbol>
   <symbol id="i-grab" viewBox="0 0 24 24"><circle cx="9" cy="15" r="6.5"/><path d="M9 15 18.5 5.5"/><circle cx="18.5" cy="5.5" r="2.8" fill="currentColor"/></symbol>
-  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5z"/><circle cx="12" cy="13" r="3.6"/></symbol><symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 10a8 8 0 0 1 14.5-2.5M20 4v4h-4M20 14a8 8 0 0 1-14.5 2.5M4 20v-4h4"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
 </svg>
 
 <div id="app">
@@ -171,6 +171,8 @@
         <button class="btn ic" id="vMute" type="button" aria-pressed="false" data-i-aria="vSound" data-i-title="vSound"><svg class="i"><use href="#i-sound"/></svg></button>
         <input type="range" id="vSeek" min="0" max="1" value="0" step="1" data-i-aria="vSeek">
         <span id="vTime" class="mono">0 / 0</span>
+        <button class="btn ic" id="vFlip" type="button" hidden data-i-aria="camFlip" data-i-title="camFlip"><svg class="i"><use href="#i-flip"/></svg></button>
+        <button class="btn sm" id="vStop" type="button" hidden><span data-i="camStop"></span></button>
       </div>
         <div id="rec" hidden><span class="dot"></span><span data-i="recording"></span></div>
         <div id="toast" role="status" aria-live="polite"></div>
@@ -267,20 +269,21 @@
           <p class="hint" data-i="hVideo"></p>
           <div class="row2">
             <button class="btn pri" id="b-vid" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="chooseVid"></span></button>
-            <button class="btn" id="b-vidSample" type="button"><span data-i="sampleVid"></span></button>
+            <button class="btn tg" id="b-cam" type="button" aria-pressed="false"><svg class="i"><use href="#i-cam"/></svg><span data-i="camera"></span></button>
           </div>
           <input type="file" id="f-vid" accept="video/*,.mov,.mp4,.m4v,.webm,.3gp" hidden>
+          <div class="pics p4" id="v-samples" role="group" data-i-aria="samples"></div>
           <div class="prog" id="vProg" hidden><div class="bar"><i id="vProgBar"></i></div><span id="vProgTxt"></span><button class="btn sm" id="vCancel" type="button"><span data-i="cancel"></span></button></div>
-          <div class="fld"><div class="fh"><label for="r-vgrp" data-i="lGroups"></label><output id="o-vgrp"></output></div><input type="range" id="r-vgrp" min="1" max="64" value="6" aria-describedby="h-vgrp"><small id="h-vgrp" data-i="hVgrp"></small></div>
+          <div class="fld"><div class="fh"><label for="r-vgrp" data-i="lGroups"></label><output id="o-vgrp"></output></div><input type="range" id="r-vgrp" min="1" max="96" value="32" aria-describedby="h-vgrp"><small id="h-vgrp" data-i="hVgrp"></small></div>
           <div class="fld"><div class="fh"><span class="lb" id="l-vbg" data-i="lVbg"></span></div>
             <div class="seg2" id="vBg" role="group" aria-labelledby="l-vbg"><button type="button" data-v="orig" aria-pressed="true"><span data-i="vbOrig"></span></button><button type="button" data-v="amb" aria-pressed="false"><span data-i="vbAmb"></span></button><button type="button" data-v="theme" aria-pressed="false"><span data-i="vbTheme"></span></button></div></div>
           <div class="chips">
             <button class="btn tg on" id="v-snd" type="button" aria-pressed="true"><svg class="i"><use href="#i-sound"/></svg><span data-i="vSound"></span></button>
           </div>
-          <div class="fld adv"><div class="fh"><label for="r-vfps" data-i="lVfps"></label><output id="o-vfps"></output></div><input type="range" id="r-vfps" min="4" max="24" value="12"></div>
-          <div class="fld adv"><div class="fh"><label for="r-vsec" data-i="lVsec"></label><output id="o-vsec"></output></div><input type="range" id="r-vsec" min="2" max="30" value="10"></div>
-          <div class="fld adv"><div class="fh"><label for="r-vth" data-i="lThresh"></label><output id="o-vth"></output></div><input type="range" id="r-vth" min="10" max="200" value="50" aria-describedby="h-th2"><small id="h-th2" data-i="hThresh"></small></div>
-          <div class="fld adv"><div class="fh"><label for="s-vpts" data-i="lVpts"></label></div><select id="s-vpts"><option value="512">512</option><option value="1024" selected>1024</option><option value="2048">2048</option><option value="4096">4096</option></select><small data-i="hVpts"></small></div>
+          <div class="fld adv"><div class="fh"><label for="r-vfps" data-i="lVfps"></label><output id="o-vfps"></output></div><input type="range" id="r-vfps" min="4" max="30" value="24"></div>
+          <div class="fld adv"><div class="fh"><label for="r-vsec" data-i="lVsec"></label><output id="o-vsec"></output></div><input type="range" id="r-vsec" min="2" max="60" value="10"></div>
+          <div class="fld adv"><div class="fh"><label for="r-vth" data-i="lThresh"></label><output id="o-vth"></output></div><input type="range" id="r-vth" min="10" max="200" value="60" aria-describedby="h-th2"><small id="h-th2" data-i="hThresh"></small></div>
+          <div class="fld adv"><div class="fh"><label for="s-vpts" data-i="lVpts"></label></div><select id="s-vpts"><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option></select><small data-i="hVpts"></small></div>
           <div class="fld adv"><div class="fh"><label for="r-vspd" data-i="lVspd"></label><output id="o-vspd"></output></div><input type="range" id="r-vspd" min="0.1" max="2" step="0.1" value="1"></div>
           <button class="btn adv wide" id="b-vRe" type="button" disabled><span data-i="redetect"></span></button>
           <p class="note" data-i="localOnly"></p>
@@ -292,6 +295,7 @@
           <button class="btn pri wide" id="b-mdl" type="button"><svg class="i"><use href="#i-upload"/></svg><span data-i="choose3d"></span></button>
           <input type="file" id="f-mdl" multiple hidden>
           <div class="pics p4" id="m3s" role="group" data-i-aria="samples"></div>
+          <p class="hint sm" id="m3credit"><span data-i="m3credit"></span> <a href="https://github.com/madjin/vrm-samples" target="_blank" rel="noopener" data-i="m3from"></a></p>
           <div class="fld" id="m3mot" hidden><div class="fh"><label for="s-3mot" data-i="l3motion"></label></div>
             <div class="row"><select id="s-3mot"></select><button class="btn" id="b-vmd" type="button"><span data-i="loadMotion"></span></button></div>
             <input type="file" id="f-vmd" hidden><small data-i="h3motion"></small></div>

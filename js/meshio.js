@@ -413,12 +413,15 @@ function parseGLTFDoc(json, buffers, lib) {
     if (n.mesh == null) return;
     for (const pr of json.meshes[n.mesh].primitives) {
       if ((pr.mode != null && pr.mode !== 4) || pr.attributes.POSITION == null) continue;
-      const P = acc(pr.attributes.POSITION), cnt = P.length / 3;
-      const ix = pr.indices != null ? acc(pr.indices) : null;
+      let P = acc(pr.attributes.POSITION), cnt = P.length / 3, ix = pr.indices != null ? acc(pr.indices) : null, pick = (a) => a;
+      if (ix && ix.length < cnt * 5) { // several materials often share one big list of points: keep only the points this one uses
+        const to = new Int32Array(cnt).fill(-1), from = []; for (let i = 0; i < ix.length; i++) if (to[ix[i]] < 0) { to[ix[i]] = from.length; from.push(ix[i]); }
+        if (from.length < cnt) { const old = cnt; ix = Uint32Array.from(ix, v => to[v]); cnt = from.length; pick = (a) => { const q = a.length / old, o = new Float32Array(cnt * q); for (let i = 0; i < cnt; i++) for (let c = 0; c < q; c++) o[i * q + c] = a[from[i] * q + c]; return o; }; P = pick(P); }
+      }
       for (let i = 0; i < (ix ? ix.length : cnt); i++) F.push(nv + (ix ? ix[i] : i));
       const sk = n.skin != null && pr.attributes.JOINTS_0 != null && pr.attributes.WEIGHTS_0 != null;
-      uvPart.push({ base: nv, n: cnt, UV: pr.attributes.TEXCOORD_0 != null ? acc(pr.attributes.TEXCOORD_0) : null, mat: pr.material != null ? pr.material : -1 });
-      prims.push({ base: nv, n: cnt, P, node: ni, skin: sk ? n.skin : null, jt: sk ? acc(pr.attributes.JOINTS_0) : null, wt: sk ? acc(pr.attributes.WEIGHTS_0) : null });
+      uvPart.push({ base: nv, n: cnt, UV: pr.attributes.TEXCOORD_0 != null ? pick(acc(pr.attributes.TEXCOORD_0)) : null, mat: pr.material != null ? pr.material : -1 });
+      prims.push({ base: nv, n: cnt, P, node: ni, skin: sk ? n.skin : null, jt: sk ? pick(acc(pr.attributes.JOINTS_0)) : null, wt: sk ? pick(acc(pr.attributes.WEIGHTS_0)) : null });
       nv += cnt;
     }
   });
@@ -517,7 +520,7 @@ function mmdColor(nv, uv, F, mats, texNames, lib) {
   const readImg = async (i) => { const nm = texNames[i]; const f = nm && lib && lib.find(nm); if (!f) return null; return decodeImage(new Uint8Array(await f.read()), nm); };
   return makeCol(uv, mat, M, readImg, false);
 }
-async function parseGLB(buf, files) {
+export async function parseGLB(buf, files) {
   const dv = new DataView(buf);
   if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('glb');
   let off = 12, json = null, bin = null;
@@ -712,6 +715,11 @@ function humanoid(model) {
   [roles.kneeL, roles.kneeR] = side(pick(/(^|[^p])leg($|[^a-z])|calf|shin|lowerleg|knee/, /up|twist|end/));
   for (const k in roles) if (roles[k] == null) delete roles[k];
   return roles;
+}
+/** Height of the head bone at rest (model space), or null. */
+export function headHeight(model) {
+  if (!model || !model.rig || !model.rig.bones && !model.rig.restOf) return null;
+  try { const h = (model.hum || (model.hum = humanoid(model))).head; return h == null ? null : model.rig.restOf(h)[1]; } catch (e) { return null; }
 }
 // Gentle, "cute" motions. Every one starts from relaxed arms (not the stiff T-pose).
 function motionWorld(model, name, time) {

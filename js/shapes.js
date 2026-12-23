@@ -98,98 +98,6 @@ class Kit {
 }
 const round2 = (x) => 2 * Math.round(x / 2);
 
-// ---------------------------------------------------------------- girl
-let swing = 4; // how often hair and skirt swing within one motion
-function girl(q) {
-  const K = new Kit(q), bones = [], B = (name, parent, pos) => { bones.push({ name, parent, pos }); return bones.length - 1; };
-  const center = B('センター', -1, [0, .6, 0]), upper = B('上半身', center, [0, .64, 0]), neck = B('首', upper, [0, .93, 0]), head = B('頭', neck, [0, .97, .01]);
-  const SH = [.125, .865, 0], EL = [.262, .735, 0], WR = [.392, .612, 0];
-  const limb = (s, n) => { const m = (p) => [s * p[0], p[1], p[2]]; const a = B(n + '腕', upper, m(SH)), e = B(n + 'ひじ', a, m(EL)), w = B(n + '手首', e, m(WR)); return [a, e, w]; };
-  const leg = (s, n) => { const a = B(n + '足', center, [s * .072, .56, 0]), k = B(n + 'ひざ', a, [s * .076, .31, .005]), f = B(n + '足首', k, [s * .078, .075, 0]); return [a, k, f]; };
-  const AL = limb(1, '左'), AR = limb(-1, '右'), LL = leg(1, '左'), LR = leg(-1, '右');
-  const on = (b) => () => [[b, 1]], SK = C('#ffdcc6'), SK2 = C('#ff9f8f'), HA = C('#ff9d4d'), HB = C('#ffd08a'), HD = C('#e0702c'), NV = C('#3f63c8'), WH = C('#fdfbff'), RD = C('#f0455c'), IR = C('#1c8fb0'), IR2 = C('#7ff0e0'), DK = C('#4a2a2e');
-  // ---- head: half ellipsoid below narrows to a small chin
-  const HY = 1.165, Ry = .215, half = (y) => { const k = (y - HY) / Ry; return { k: sqrt(max(0, 1 - k * k)), sx: .222 * (k < 0 ? 1 - .3 * pow(-k, 1.7) : 1), sz: .205 * (k < 0 ? 1 - .12 * k * k : 1), zc: .012 + (k < 0 ? .022 * k * k : 0) }; };
-  const face = (x, y, off = .004) => { const h = half(y), z = h.sz * sqrt(max(0, h.k * h.k - (x / h.sx) ** 2)) + h.zc; return [x * (1 + off * .5), y, z + off]; };
-  K.part({ nu: 36, nv: 22, bw: on(head), col: (u, v, k, V) => { const x = V[k], y = V[k + 1], z = V[k + 2], b = z > 0 ? Math.exp(-(((abs(x) - .118) / .038) ** 2) - (((y - 1.095) / .02) ** 2)) : 0; return mix3(SK, SK2, .75 * b); },
-    ring: (v) => { const y = HY + Ry * cos(PI * v), h = half(y); return (u) => { const a = u * TAU, n = Math.exp(-((sin(a) / .1) ** 2) - (((y - 1.108) / .014) ** 2)) * (cos(a) > 0 ? .012 : 0); return [h.sx * h.k * sin(a), y, h.sz * h.k * cos(a) + h.zc + n]; }; } });
-  // ---- eyes (they blink twice in a loop)
-  const blink = (t) => { const f = (c) => max(0, 1 - abs(((t - c + 1.5) % 1) - .5) / .022); return 1 - .93 * max(f(.3), f(.36) * 0, f(.82)); };
-  for (const s of [1, -1]) {
-    const ex = .092 * s, ey = 1.142, eye = (w, h, dx, dy, off, sk = 0) => (x, y, t) => { const b = blink(t), yy = ey - .058 + (dy + .058 + y * h) * b; return face(ex + dx * s + (x * w + sk * y) * s, yy, off); };
-    K.disc({ f: eye(.049, .058, 0, 0, .003), rings: 2, nu: 22, bw: on(head), col: WH, dense: .6 });
-    K.disc({ f: eye(.037, .053, -.004, -.001, .007), rings: 5, nu: 24, bw: on(head), dense: 1.6, col: (u, v) => { const y = (1 - v) * sin(u * TAU); return v > .55 && v < .99 ? mix3(DK, IR, .25) : v < .12 ? mix3(IR, DK, .55) : mix3(IR, IR2, clamp(.45 - y * .75)); } });
-    K.disc({ f: eye(.013, .016, -.017, .022, .0105), rings: 2, nu: 12, bw: on(head), col: WH });
-    K.disc({ f: eye(.007, .009, .012, -.024, .0105), rings: 1, nu: 10, bw: on(head), col: WH });
-    // lashes and brow
-    const lash = (v, t) => { const b = blink(t), a = mix(2.95, .12, v), y = ey + (sin(a) * .06 + .002) * mix(-.75, 1, b) - (1 - b) * .012; return face(ex + cos(a) * .054 * s * (v > .8 ? 1 + (v - .8) * .6 : 1), y + (v > .85 ? (v - .85) * .05 : 0), .008); };
-    K.tube({ c: lash, r: (v) => .0035 + .0075 * pow(sin(PI * min(1, v * .85 + .1)), .8), up: [0, 0, 1], nu: 8, nv: 12, bw: on(head), col: DK, long: 4 });
-    K.tube({ c: (v, t) => face(ex + mix(-.036, .045, v) * s, ey + .096 + .013 * sin(PI * v) - .006 * v, .006), r: (v) => .0018 + .0042 * sin(PI * v), up: [0, 0, 1], nu: 6, nv: 8, bw: on(head), col: HD, long: 3 });
-  }
-  // mouth: open smile
-  K.disc({ f: (x, y) => face(x * .036, 1.068 + (y > 0 ? y * .003 : y * .034 * (1 - .15 * x * x)) + .009 * x * x, .005), rings: 3, nu: 18, bw: on(head), dense: 1.4, col: (u, v) => (sin(u * TAU) * (1 - v) < -.35 ? C('#ff8d94') : C('#c23a48')) });
-  // ---- hair: a cap with fringe, back and side locks
-  const cap = (y0) => { const k = (y0 - HY) / .25; return sqrt(max(0, 1 - k * k)); };
-  K.part({ nu: 48, nv: 16, bw: on(head), dense: 1.15, col: (u, v) => { const a = abs(u < .5 ? u : 1 - u) * 2, g = Math.exp(-(((v - mix(.5, .4, a)) / .055) ** 2)); return mix3(mix3(HA, HD, step(.55, 1, v) * .55 + .18 * (.5 + .5 * cos(u * TAU * 16))), HB, .85 * g); },
-    ring: (v) => (u) => {
-      const a = (u - .5) * TAU, f = abs(a) / PI; // f = 0 at the back, 1 in front
-      const front = step(.52, .74, f), teeth = abs((((1 - f) * 7.5) % 1) - .5) * 2;
-      const hem = mix(.955 + .012 * cos(a * 9), 1.205 - .055 * teeth * (1 - step(.93, 1, f) * .4), front), y = mix(HY + .245, hem, pow(v, 1.15)), k = cap(max(y, HY - .02)), g = 1 + .022 * cos(a * 16) * step(.15, .6, v), lift = 1 + .03 * front * v;
-      const taper = y < HY ? 1 - .2 * step(HY, .96, y) : 1;
-      return [.245 * k * g * taper * lift * sin(a + PI) * (1 - .02 * v), y, -.004 - .232 * k * g * taper * lift * cos(a)];
-    } });
-  for (const s of [1, -1]) {
-    // side lock in front of the ear
-    K.tube({ c: (v, t) => [s * (.2 + .012 * sin(PI * v) - .03 * v), 1.2 - .235 * v, .105 - .01 * v + .012 * sin(TAU * (t * swing - v * .4)) * v], r: (v) => [.032 * (1 - pow(v, 3)) + .002, .018 * (1 - pow(v, 3)) + .002], up: [1, 0, 0], nu: 12, nv: 10, bw: on(head), col: (u, v) => mix3(HA, HD, v * .7) });
-    // twin tail: starts at a ribbon, swings after the steps
-    const tail = (v, t) => { const w = v * v; return [s * (.215 + .15 * sin(PI * min(1, v * .72)) + .02 * v) + .06 * w * sin(TAU * (t * swing - v * .35)), 1.245 + .035 * sin(PI * min(1, v * 2)) - .52 * v + .02 * w * cos(TAU * t * 2 * swing), -.045 - .05 * sin(PI * v) + .035 * w * sin(TAU * (t * swing - .2 - v * .4))]; };
-    K.tube({ c: tail, r: (v) => { const k = .022 + .062 * pow(sin(PI * pow(clamp(v * .97 + .03), .62)), .9); return [k * (v > .97 ? .4 : 1), k * .82 * (v > .97 ? .4 : 1)]; }, up: [0, 0, 1], nu: 22, nv: 26, bw: on(head), bump: (u, v) => 1 + .08 * cos(u * TAU * 6 + v * 5) * step(.1, .4, v), col: (u, v) => mix3(mix3(HA, HD, step(.45, 1, v) * .8 + .15 * (.5 + .5 * cos(u * TAU * 6 + v * 5))), HB, .7 * Math.exp(-(((v - .27) / .06) ** 2))) });
-    // ribbon
-    for (const d of [1, -1]) {
-      K.tube({ c: (v, t) => [s * (.236 + (d > 0 ? .075 : .055) * v), 1.264 + d * (.012 + .085 * v) + .006 * v * sin(TAU * t * swing), .012 + .016 * sin(PI * v)], r: (v) => [.01 + .04 * sin(PI * min(1, .12 + v * .8)), .014], up: [0, 0, 1], nu: 14, nv: 9, bw: on(head), dense: 1.3, col: (u, v) => mix3(RD, C('#ff8c9c'), .5 * v) });
-      K.tube({ c: (v, t) => [s * (.24 + (d > 0 ? .055 : .015) * v), 1.258 - .1 * v, .012 - .01 * v + .012 * v * sin(TAU * (t * swing + .1 * d))], r: (v) => [.007 + .011 * v, .006], up: [0, 0, 1], nu: 8, nv: 6, bw: on(head), col: RD });
-    }
-    K.ball({ at: [s * .24, 1.264, .018], r: [.018, .021, .02], nu: 10, nv: 6, bw: on(head), col: C('#c92f47') });
-  }
-  // cowlick
-  K.tube({ c: (v, t) => [.01 + .075 * sin(v * 2.1) + .008 * v * sin(TAU * t * swing), 1.395 + .085 * sin(v * 2.5), -.01 + .05 * v], r: (v) => .013 * (1 - v) + .0015, up: [0, 0, 1], nu: 8, nv: 10, bw: on(head), col: HA });
-  // ---- body: sailor top, collar, scarf, pleated skirt
-  K.tube({ c: (v) => [0, mix(.9, .975, v), .004], r: () => .042, up: [0, 0, 1], nu: 14, nv: 4, bw: (u, v) => [[neck, v], [upper, 1 - v]], col: SK });
-  const bw = curve([[0, .1], [.25, .094], [.6, .112], [.85, .108], [1, .045]]), bd = curve([[0, .078], [.25, .074], [.6, .09], [.85, .078], [1, .045]]);
-  K.tube({ c: (v) => [0, mix(.6, .925, v), 0], r: (v) => [bw(v), bd(v)], up: [0, 0, 1], nu: 28, nv: 16, bw: (u, v) => { const w = step(.05, .4, v); return [[upper, w], [center, 1 - w]]; }, col: (u, v) => (v < .1 ? NV : WH) });
-  K.part({ nu: 32, nv: 6, bw: on(upper), dense: 1.2, col: (u, v) => (v > .62 && v < .85 ? WH : NV), ring: (v) => (u) => { const a = u * TAU, fr = max(0, cos(a)), bk = max(0, -cos(a)), r = mix(.052, .132, v), y = .925 - .055 * v - .07 * v * fr * fr - .075 * v * step(.35, .9, bk); return [r * sin(a) * (1 - .15 * fr * v), y, r * cos(a) * .8 + .012 * fr]; } });
-  K.ball({ at: [0, .82, .098], r: [.018, .018, .014], nu: 10, nv: 6, bw: on(upper), col: C('#c92f47') });
-  for (const s of [1, -1]) {
-    K.tube({ c: (v) => [s * (.012 + .062 * v), .822 + .016 * sin(PI * v), .1 - .016 * v], r: (v) => [.009 + .02 * sin(PI * min(1, .1 + v * .8)), .009], up: [0, 0, 1], nu: 10, nv: 6, bw: on(upper), col: RD, roll: PI / 2 });
-    K.tube({ c: (v, t) => [s * (.008 + .026 * v), .812 - .1 * v, .102 - .006 * v + .012 * v * sin(TAU * (t * swing + .2 * s))], r: (v) => [.008 + .013 * v, .006], up: [0, 0, 1], nu: 8, nv: 6, bw: on(upper), col: RD });
-  }
-  const skirt = (v, t) => (u) => { const a = u * TAU, r = mix(.098, .205, pow(v, .8)), pl = 1 + .075 * v * cos(a * 14), sw = .016 * v * v * sin(TAU * (t * swing) + a), lift = .02 * v * v * cos(TAU * t * 2 * swing); return [r * pl * sin(a) + sw * 1.5, mix(.655, .435, v) + lift + .01 * v * cos(a * 14), r * pl * cos(a) * .92 + sw]; };
-  K.part({ nu: 56, nv: 10, bw: on(center), dense: 1.1, ring: skirt, col: (u, v) => (v > .8 && v < .93 ? WH : mix3(NV, C('#2c478f'), .5 + .5 * cos(u * TAU * 14))) });
-  // ---- arms, hands
-  for (const [s, [a, e, w]] of [[1, AL], [-1, AR]]) {
-    const P = [SH, EL, WR].map(p => [s * p[0], p[1], p[2]]), dir = nrm(sub(P[2], P[1])), sleeve = path([add(P[0], [-s * .045, .012, 0]), mix3(P[0], P[1], .3), mix3(P[0], P[1], .78)]);
-    K.tube({ c: path([P[0], P[1], P[2]]), r: (v) => mix(.036, .025, v), up: [0, 0, 1], nu: 14, nv: 16, bw: (u, v) => { const k = step(.38, .62, v); return [[a, 1 - k], [e, k]]; }, col: SK });
-    K.tube({ c: sleeve, r: (v) => (.03 + .034 * sin(PI * min(1, .1 + v * .72)) + (v > .9 ? .003 : 0)) * sqrt(min(1, v * 7 + .01)), up: [0, 0, 1], nu: 20, nv: 10, bw: (u, v) => [[a, step(-.2, .22, v)], [upper, 1 - step(-.2, .22, v)]], col: (u, v) => (v > .82 ? NV : WH) });
-    const at = (d, f, b) => add(add(add(P[2], mul(dir, d)), [0, 0, f]), mul(nrm(cross([0, 0, 1], dir)), b * s));
-    K.tube({ c: (v) => at(-.012 + .062 * v, 0, 0), r: (v) => [.0275 * sqrt(max(.02, 1 - pow(abs(2 * v - 1.05), 3))), .015 * sqrt(max(.02, 1 - pow(abs(2 * v - 1.05), 3)))], up: [0, 1, 0], nu: 12, nv: 7, bw: on(w), col: SK });
-    for (let k = 0; k < 4; k++) { const z = (k - 1.5) * .0125; K.tube({ c: (v) => at(.036 + (.036 - .005 * abs(k - 1.4)) * v, z * (1 + .25 * v), 0), r: (v) => .0072 * sqrt(max(.03, 1 - pow(v, 4))), nu: 8, nv: 4, bw: on(w), col: SK }); }
-    K.tube({ c: (v) => at(.004 + .026 * v, .022 + .016 * v, -.006 * v), r: (v) => .0082 * sqrt(max(.03, 1 - pow(v, 4))), nu: 8, nv: 4, bw: on(w), col: SK });
-  }
-  // ---- legs, socks, shoes
-  for (const [s, [a, k, f]] of [[1, LL], [-1, LR]]) {
-    const L = path([[s * .068, .58, 0], [s * .076, .31, .005], [s * .078, .07, -.004]]), rr = curve([[0, .066], [.25, .058], [.5, .043], [.68, .046], [1, .03]]);
-    K.tube({ c: L, r: (v) => rr(v), up: [0, 0, 1], nu: 18, nv: 24, bw: (u, v) => { const q2 = step(.42, .6, v); return [[a, 1 - q2], [k, q2]]; }, col: (u, v) => (v > .47 ? (v < .53 ? NV : WH) : SK) });
-    K.tube({ c: (v) => [s * .08, .034 + .012 * (1 - v), -.05 + .145 * v], r: (v) => { const e2 = sqrt(max(.01, 1 - pow(abs(2 * v - 1), 3.2))); return [.041 * e2 * (1 - .12 * (1 - v)), mix(.044, .028, v) * e2]; }, up: [0, 1, 0], sq: 1.25, nu: 16, nv: 12, bw: on(f), col: (u, v) => (sin(u * TAU) < -.75 ? C('#5b2f22') : C('#a2553a')) });
-  }
-  // ---- skeleton: the parts sway in rest pose, then the bones move them
-  const n = K.nv, skI = new Int32Array(4 * n).fill(-1), skW = new Float32Array(4 * n);
-  for (const p of K.parts) for (let j = 0; j <= p.nv; j++) for (let i = 0; i < p.nu; i++) p.bw(i / p.nu, j / p.nv).forEach(([b, w], x) => { skI[4 * (p.base + j * p.nu + i) + x] = b; skW[4 * (p.base + j * p.nu + i) + x] = w; });
-  const rig = new BoneRig(bones, skI, skW, n), m = K.model(null, { rig, names: bones.map(b => b.name), roles: { center, upper, neck, head, armL: AL[0], armR: AR[0], elbowL: AL[1], elbowR: AR[1], legL: LL[0], legR: LR[0], kneeL: LL[1], kneeR: LR[1] } });
-  rig.restV = new Float32Array(m.V); let at = null;
-  m.own = { dur: {}, pose: (name, time) => { const d = typeof name === 'string' ? motionDur(m, name) : 4.8, t = (time / d) % 1; if (at !== t + d) { swing = max(1, Math.round(d / 1.2)); K.eval(t, rig.restV); at = t + d; } return false; } };
-  return m;
-}
-
 // ---------------------------------------------------------------- animals
 const pill = (v, k = 4) => sqrt(max(.0004, 1 - pow(abs(2 * v - 1), k)));
 const taper = (v, k = 3) => sqrt(max(.0004, 1 - pow(v, k))) * sqrt(min(1, v * 6 + .02));
@@ -611,7 +519,6 @@ function gem(q) {
 }
 
 export const SAMPLES = {
-  girl: { make: girl, set: { method: 'wrap', slices: 76, groups: 30, pts: 8192, motion: 'idol', yaw: 0, pitch: .06, zoom: 1.14, rot: false } },
   cat: { make: cat, set: { method: 'wrap', slices: 64, groups: 24, pts: 8192, motion: 'walk', yaw: -.6, pitch: -.14, zoom: 1.08, rot: false } },
   shark: { make: shark, set: { method: 'wrap', slices: 70, groups: 16, pts: 8192, motion: 'move', yaw: -.85, pitch: -.3, zoom: 1.15, rot: false } },
   dragon: { make: dragon, set: { method: 'wrap', slices: 84, groups: 20, pts: 8192, motion: 'move', yaw: .25, pitch: -.3, zoom: 1.15, rot: false } },

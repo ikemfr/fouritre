@@ -4,15 +4,18 @@
 import { TAU, fft } from './fourier.js';
 import { laplaceFit3 } from './laplace.js';
 import { createGL } from './gl3.js';
-import { readModel, parseVMD, poseVerts, motionDur, MOTIONS } from './meshio.js';
-import { SAMPLES } from './shapes.js';
+import { readModel, parseVMD, poseVerts, motionDur, MOTIONS, headHeight } from './meshio.js';
+import { SAMPLES as MADE } from './shapes.js';
+import { CHARACTERS, character } from './online.js';
+
+const FIRST = 'cat', SAMPLES = { ...CHARACTERS, ...MADE }; // FIRST: shown when 3D mode is opened, so it has to be there at once
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
   const P = { method: 'y', slices: 40, pts: 4096, rot: true, show: 'soft', hide: true, groups: 12 };
   let mesh = null, groups = [], tm = 0, done = false, pause = 0;
-  let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, vy = 0, vp = 0, lastName = 'girl', loaded = false;
+  let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, vy = 0, vp = 0, lastName = FIRST, loaded = false;
   const ptrs = new Map();
 
   // ---------- meshes
@@ -33,6 +36,16 @@ export function create(api) {
     }
     return normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
   }
+  /** Avatars paint brows, lashes and frills on see-through sheets: faces that are fully transparent must not become lines. */
+  function opaque(C) {
+    if (!C || !C.ready || C.vc) return () => true;
+    const U = C.uv, W = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.34, .33, .33]];
+    return (a, b, c) => {
+      const M = C.mats[C.mat[a]], T = M && M.img >= 0 ? C.imgs[M.img] : null; if (!T) return true;
+      for (const [x, y, z] of W) { let u = (U[2 * a] * x + U[2 * b] * y + U[2 * c] * z) * M.sc[0] + M.off[0], v = (U[2 * a + 1] * x + U[2 * b + 1] * y + U[2 * c + 1] * z) * M.sc[1] + M.off[1]; u -= Math.floor(u); v -= Math.floor(v); if (T.d[4 * (Math.min(T.h - 1, Math.floor(v * T.h)) * T.w + Math.min(T.w - 1, Math.floor(u * T.w))) + 3] >= 80) return true; }
+      return false;
+    };
+  }
   /** Indexed mesh (possibly rigged): merge equal positions, remember which original vertex each one is. */
   function weldIdx(model) {
     const src = model.V, map = new Map(), V = [], orig = [], remap = new Int32Array(src.length / 3), fz = model.flipZ ? -1 : 1;
@@ -44,13 +57,14 @@ export function create(api) {
       if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(x, y, z); orig.push(i); }
       remap[i] = j;
     }
+    const seen = opaque(model.col);
     const F = [], Fo = []; // Fo: the same faces with the original corners (texture seams survive the welding)
     for (let i = 0; i + 2 < model.F.length; i += 3) {
       const a = remap[model.F[i]], b = remap[model.F[i + 1]], c = remap[model.F[i + 2]];
-      if (a !== b && b !== c && a !== c) { F.push(a, b, c); Fo.push(model.F[i], model.F[i + 1], model.F[i + 2]); }
+      if (a !== b && b !== c && a !== c && seen(model.F[i], model.F[i + 1], model.F[i + 2])) { F.push(a, b, c); Fo.push(model.F[i], model.F[i + 1], model.F[i + 2]); }
     }
     const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
-    m.orig = Int32Array.from(orig); m.remap = remap; m.parts = model.parts || null; m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
+    m.orig = Int32Array.from(orig); m.remap = remap; m.skin = m.orig.slice(); for (let i = Fo.length - 1; i >= 0; i--) m.skin[F[i]] = Fo[i]; m.parts = model.parts || null; m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
     return m;
   }
   function normalize(m) {
@@ -66,21 +80,23 @@ export function create(api) {
     const V = m.V, F = m.F;
     let lo = Infinity, hi = -Infinity;
     for (let i = ax; i < V.length; i += 3) { lo = Math.min(lo, V[i]); hi = Math.max(hi, V[i]); }
+    // people: the head gets a bigger share of the slices, so that eyes and mouth show in the lines
+    let hy = null, share = 0; if (ax === 1 && m.model) { const h = headHeight(m.model); if (h != null) { hy = (h - m.xf.c[1]) * m.xf.s; const p = (hi - hy) / (hi - lo); if (p > .04 && p < .35) share = Math.min(.5, p * 2.6); } }
     const out = [];
     for (let k = 0; k < K; k++) {
-      const h = lo + (k + .5) / K * (hi - lo) + 1e-7;
+      const v = (k + .5) / K, h = (share ? v < 1 - share ? lo + v / (1 - share) * (hy - lo) : hy + (v - 1 + share) / share * (hi - hy) : lo + v * (hi - lo)) + 1e-7;
       const adj = new Map(), pt = new Map();
       const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
-      const cross = (a, b) => {
+      const cross = (a, b, f) => {
         const key = ekey(a, b);
-        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0]; pt.set(key, q); }
+        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0, f]; pt.set(key, q); }
         return key;
       };
       for (let f = 0; f < F.length; f += 3) {
         const ids = [F[f], F[f + 1], F[f + 2]], s = ids.map(i => V[3 * i + ax] > h);
         if (s[0] === s[1] && s[1] === s[2]) continue;
         const ks = [];
-        for (let e = 0; e < 3; e++) { const a = ids[e], b = ids[(e + 1) % 3]; if (s[e] !== s[(e + 1) % 3]) ks.push(cross(a, b)); }
+        for (let e = 0; e < 3; e++) { const a = ids[e], b = ids[(e + 1) % 3]; if (s[e] !== s[(e + 1) % 3]) ks.push(cross(a, b, f)); }
         if (ks.length !== 2) continue;
         for (const [x, y] of [[ks[0], ks[1]], [ks[1], ks[0]]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
       }
@@ -247,16 +263,16 @@ export function create(api) {
   function sliceFaces(V, F, faces, ax, h) {
     const adj = new Map(), pt = new Map();
     const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
-    const cut = (a, b) => {
+    const cut = (a, b, f) => {
       const k = ekey(a, b);
-      if (!pt.has(k)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0]; pt.set(k, q); }
+      if (!pt.has(k)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0, f]; pt.set(k, q); }
       return k;
     };
     for (const f of faces) {
       const ids = [F[3 * f], F[3 * f + 1], F[3 * f + 2]], s = ids.map(i => V[3 * i + ax] > h);
       if (s[0] === s[1] && s[1] === s[2]) continue;
       const ks = [];
-      for (let e = 0; e < 3; e++) if (s[e] !== s[(e + 1) % 3]) ks.push(cut(ids[e], ids[(e + 1) % 3]));
+      for (let e = 0; e < 3; e++) if (s[e] !== s[(e + 1) % 3]) ks.push(cut(ids[e], ids[(e + 1) % 3], 3 * f));
       if (ks.length !== 2 || ks[0] === ks[1]) continue;
       for (const [x, y] of [[ks[0], ks[1]], [ks[1], ks[0]]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
     }
@@ -272,9 +288,11 @@ export function create(api) {
     return chains;
   }
   /** Colour (0-255 rgb, lifted so it reads on a dark background) of a surface point, from the model's textures. */
+  const OFF = []; // a spot where the texture is see-through
   function colorAt(m, k) {
     const C = m.col; if (!C) return null;
-    const o = m.orig, a = o[k[0]], b = o[k[1]], c = o[k[2]], w1 = k[3], w2 = k[4], U = C.uv;
+    const o = m.skin, own = (i) => { const f = k[5]; if (f != null) for (let e = f; e < f + 3; e++) if (m.remap[m.Fo[e]] === i) return m.Fo[e]; return o[i]; }; // the corner of the face the point lies on: layers share positions but not materials
+    const a = own(k[0]), b = own(k[1]), c = own(k[2]), w1 = k[3], w2 = k[4], U = C.uv;
     if (C.vc) { const q = C.vc, f = (x) => 255 * (q[3 * a + x] + (q[3 * b + x] - q[3 * a + x]) * w1 + (q[3 * c + x] - q[3 * a + x]) * w2); return liftRgb(f(0), f(1), f(2)); }
     let u = U[2 * a] + (U[2 * b] - U[2 * a]) * w1 + (U[2 * c] - U[2 * a]) * w2, v = U[2 * a + 1] + (U[2 * b + 1] - U[2 * a + 1]) * w1 + (U[2 * c + 1] - U[2 * a + 1]) * w2;
     if (Math.max(Math.abs(U[2 * a] - U[2 * b]), Math.abs(U[2 * a] - U[2 * c]), Math.abs(U[2 * a + 1] - U[2 * b + 1]), Math.abs(U[2 * a + 1] - U[2 * c + 1])) > .3) {
@@ -287,7 +305,7 @@ export function create(api) {
       if (T) {
         let uu = u * M.sc[0] + M.off[0], vv = v * M.sc[1] + M.off[1]; uu -= Math.floor(uu); vv -= Math.floor(vv);
         const i = 4 * (Math.min(T.h - 1, Math.floor(vv * T.h)) * T.w + Math.min(T.w - 1, Math.floor(uu * T.w)));
-        if (T.d[i + 3] < 80) return null;
+        if (T.d[i + 3] < 80) return OFF;
         r = T.d[i]; g = T.d[i + 1]; bl = T.d[i + 2]; tex = true;
       }
     }
@@ -315,17 +333,17 @@ export function create(api) {
       const a = P3[i - 1], b = P3[i % n], d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       cum[i] = cum[i - 1] + (id[i - 1] !== id[i % n] || i === n ? d * .35 : d);
     }
-    const at = new Int32Array(M), fr = new Float32Array(M), seg = new Int32Array(M), C = P3[0] && P3[0].c ? new Uint8Array(M * 3) : null;
+    const at = new Int32Array(M), fr = new Float32Array(M), seg = new Int32Array(M), C = P3.some(p => p.c) ? new Uint8Array(M * 3) : null, gone = new Uint8Array(M);
     let j = 0;
     for (let m = 0; m < M; m++) {
       const t = cum[n] * m / M;
       while (j < n - 1 && cum[j + 1] < t) j++;
       const sl = cum[j + 1] - cum[j]; at[m] = j; fr[m] = sl ? (t - cum[j]) / sl : 0;
       seg[m] = id[j] !== id[(j + 1) % n] || j === n - 1 ? -1 : id[j];
-      if (C) { const ca = P3[j].c || [200, 200, 220], cb = P3[(j + 1) % n].c || ca; for (let q = 0; q < 3; q++) C[3 * m + q] = ca[q] + (cb[q] - ca[q]) * fr[m]; }
+      if (C) { const cb = P3[(j + 1) % n].c || P3[j].c || [200, 200, 220], ca = P3[j].c || cb; if (P3[j].off || P3[(j + 1) % n].off) gone[m] = 1; for (let q = 0; q < 3; q++) C[3 * m + q] = ca[q] + (cb[q] - ca[q]) * fr[m]; }
     }
     const jump = new Uint8Array(M);
-    for (let m = 0; m < M; m++) { const a = seg[m], b = seg[(m + 1) % M]; if (a < 0 || b < 0 || a !== b) jump[m] = 1; }
+    for (let m = 0; m < M; m++) { const a = seg[m], b = seg[(m + 1) % M]; if (a < 0 || b < 0 || a !== b || gone[m]) jump[m] = 1; }
     return { at, fr, jump, C, M, n };
   }
   function sample3(order, pl) {
@@ -389,7 +407,7 @@ export function create(api) {
       let p = rnd(), q = rnd(); if (p + q > 1) { p = 1 - p; q = 1 - q; }
       const a = 3 * F[3 * lo], b = 3 * F[3 * lo + 1], c = 3 * F[3 * lo + 2];
       for (let k = 0; k < 3; k++) pts[3 * i + k] = V[a + k] + (V[b + k] - V[a + k]) * p + (V[c + k] - V[a + k]) * q;
-      anc[i] = [a / 3, b / 3, c / 3, p, q];
+      anc[i] = [a / 3, b / 3, c / 3, p, q, 3 * lo];
     }
     // nearest-neighbour walk on a coarse grid
     const G = Math.max(4, Math.round(Math.cbrt(n / 3))), cell = (x) => Math.max(0, Math.min(G - 1, Math.floor((x + 1.0001) / 2.0002 * G)));
@@ -437,7 +455,7 @@ export function create(api) {
       else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[method] ?? 1);
     }
     if (!order.length) { toast(T('m3Err')); return; }
-    if (m.col) for (const l of order) for (const q of l) if (q.k) q.c = colorAt(m, q.k);
+    if (m.col) for (const l of order) for (const q of l) if (q.k) { const c = colorAt(m, q.k); q.off = c === OFF; q.c = c === OFF ? null : c; }
     const parts = chunks(order, P.groups).filter(g => g.length), tot = parts.reduce((a, g) => a + g.len, 0);
     const Ms = parts.map(g => { let M = 64; while (M * 2 <= P.pts * 1.42 * g.len / tot && M * 2 <= P.pts) M *= 2; return M; });
     const plans = parts.map((g, gi) => plan3(g, Ms[gi]));
@@ -456,7 +474,7 @@ export function create(api) {
   const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
   function startAnim() {
     if (anim.job) anim.job.cancel = true;
-    anim.frames = []; anim.t = 0; posed.clear();
+    anim.frames = []; anim.t = 0; anim.prog = 0; posed.clear();
     syncMotionUI();
     if (!mesh || !mesh.model || anim.motion == null) return;
     const my = anim.job = { cancel: false };
@@ -527,13 +545,25 @@ export function create(api) {
   }
 
   /** Built-in model: it brings its own best settings (kind of line, density, groups, view, motion). */
-  function loadSample(name) {
-    const q = SAMPLES[name] || SAMPLES.girl, st = q.set, small = api.isMobile();
-    lastName = SAMPLES[name] ? name : 'girl'; anim.vmd = null; anim.motion = st.motion || null;
-    P.method = st.method || 'wrap'; P.slices = st.slices || 40; P.groups = st.groups || 12; P.pts = Math.min(st.pts || 4096, small ? 4096 : 8192);
-    yaw = st.yaw || 0; pitch = st.pitch ?? .15; zoom = st.zoom || 1; vy = vp = 0; home = { yaw, pitch, zoom }; setTog('b-3rot', 'rot', st.rot !== false);
-    syncUI(); srcFile = weldIdx(q.make(small ? .75 : 1)); quiet = true; build(srcFile);
-    document.querySelectorAll('#m3s [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === lastName)));
+  let fetching = null;
+  async function loadSample(name) {
+    if (!SAMPLES[name]) name = FIRST;
+    if (fetching) { fetching.abort(); fetching = null; }
+    const q = SAMPLES[name], st = q.set, small = api.isMobile(), mark = (n) => document.querySelectorAll('#m3s [data-s]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.s === n)); b.classList.remove('busy'); });
+    let model;
+    if (q.make) model = q.make(small ? .75 : 1);
+    else { // a character from the net: say so, show how far it is, keep the present model until it has arrived
+      const me = fetching = new AbortController(), b = document.querySelector(`#m3s [data-s="${name}"]`), at = Date.now(); let last = -1;
+      mark(lastName); if (b) { b.classList.add('busy'); b.style.setProperty('--p', 0); }
+      try {
+        model = await character(name, (p) => { if (fetching !== me) return; if (b) b.style.setProperty('--p', p.toFixed(3)); const n = Math.floor(p * 20) * 5; if (n !== last && Date.now() - at > 250) { last = n; toast(`${T('m3Fetch')} ${n}%`); } }, me.signal);
+      } catch (e) { if (fetching === me) { fetching = null; mark(lastName); if (!me.signal.aborted) { console.warn(e); toast(T('m3FetchErr')); } } return; }
+      if (fetching !== me) return; fetching = null;
+    }
+    lastName = name; anim.vmd = null; anim.motion = st.motion || null;
+    P.method = st.method || 'wrap'; P.slices = small ? Math.min(90, st.slices || 40) : st.slices || 40; P.groups = st.groups || 12; P.pts = Math.min(st.pts || 4096, small ? (q.make ? 4096 : 8192) : 16384);
+    yaw = st.yaw || 0; pitch = st.pitch ?? .15; zoom = st.zoom || 1; vy = vp = 0; home = { yaw, pitch, zoom }; setTog('b-3rot', 'rot', st.rot !== false); setShow(st.show || 'soft');
+    syncUI(); $('s-3m').querySelector('[value=wrap]').hidden = !q.make; srcFile = weldIdx(model); quiet = true; build(srcFile); mark(name);
   }
   function syncUI() {
     $('s-3m').querySelector('[value=wrap]').hidden = false; $('s-3m').value = P.method; $('s-3pts').value = P.pts;
@@ -541,6 +571,7 @@ export function create(api) {
   }
   let srcFile = null;
   async function loadFiles(files) {
+    if (fetching) { fetching.abort(); fetching = null; document.querySelectorAll('#m3s .busy').forEach(b => b.classList.remove('busy')); }
     try {
       toast(T('m3Loading'));
       const { model, motion, motionName } = await readModel(files);
@@ -582,7 +613,7 @@ export function create(api) {
   $('b-vmd').onclick = () => $('f-vmd').click();
   $('f-vmd').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVMD(f); };
   $('s-3mot').onchange = (e) => setMotion(e.target.value);
-  $('m3s').innerHTML = Object.keys(SAMPLES).map(k => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th"></i><span data-i="s3${k}"></span></button>`).join('');
+  $('m3s').innerHTML = Object.keys(SAMPLES).map((k, i) => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th" style="${api.thumb(8 + i)}"></i><span data-i="s3${k}"></span></button>`).join('');
   document.querySelectorAll('#m3s [data-s]').forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
   $('s-3m').onchange = (e) => { P.method = e.target.value; if (srcFile) build(srcFile); else if (mesh) build(mesh); };
   $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
@@ -666,7 +697,7 @@ export function create(api) {
   function packLines(cs) {
     const n = cs.reduce((a, c) => a + c.M + 1, 0), bytes = (n + 1) * 16;
     if (!lbuf || lbuf.byteLength < bytes) lbuf = new ArrayBuffer(bytes * 1.25 >> 4 << 4);
-    const f = new Float32Array(lbuf), b = new Uint8Array(lbuf), dk = P.show === 'full' ? .62 : 1; let o = 0; // on the coloured model the lines are drawn darker, like ink
+    const f = new Float32Array(lbuf), b = new Uint8Array(lbuf), dk = P.show === 'full' ? .62 : 1, ink = P.show === 'full' && mesh.col && !mesh.col.vc ? 185 : 255; let o = 0; // on the coloured model the lines are drawn darker, like ink
     for (const { g, rec, M, CC, col, kEnd } of cs) {
       const [X, Y, Z] = rec, jump = g.curve.jump, q = CC ? null : api.rgb(col), rain = S.fx.rain;
       for (let m = 0; m <= M; m++, o++) {
@@ -675,7 +706,7 @@ export function create(api) {
         if (rain) { const c = RB[Math.floor((m / M + g.gi * .13) * 64) & 63]; b[k] = c[0]; b[k + 1] = c[1]; b[k + 2] = c[2]; }
         else if (CC) { b[k] = CC[3 * i] * dk; b[k + 1] = CC[3 * i + 1] * dk; b[k + 2] = CC[3 * i + 2] * dk; }
         else { b[k] = q[0]; b[k + 1] = q[1]; b[k + 2] = q[2]; }
-        b[k + 3] = m >= kEnd || m === M || jump[i] ? 0 : q ? Math.round(255 * q[3]) : 255;
+        b[k + 3] = m >= kEnd || m === M || jump[i] ? 0 : q ? Math.round(255 * q[3]) : ink;
       }
     }
     return { data: lbuf, n: o };
@@ -993,7 +1024,7 @@ export function create(api) {
   // ---------- pointer: orbit and pinch
   return {
     draw, exportSvg, exportObj, chain, voices,
-    activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('girl'); },
+    activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample(FIRST); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },
     restart() { tm = 0; done = false; anim.t = 0; },

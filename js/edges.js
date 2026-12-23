@@ -1,7 +1,10 @@
 // Edge detection and contour tracing on pixel data (typed arrays, no allocation per pixel).
 
-/** Canny-style edges: blur, Sobel, non-maximum suppression, hysteresis. Returns Uint8Array map. */
-export function canny(d, w, h, threshold) {
+/**
+ * Canny-style edges: blur, Sobel, non-maximum suppression, hysteresis. Returns Uint8Array map.
+ * sub (Float32Array, 2 per pixel, optional): filled with the exact place of the edge inside its pixel.
+ */
+export function canny(d, w, h, threshold, sub = null) {
   const n = w * h, gray = new Float32Array(n), blur = new Float32Array(n);
   for (let i = 0, j = 0; j < n; i += 4, j++) gray[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -28,7 +31,10 @@ export function canny(d, w, h, threshold) {
       case 2: m1 = mag[i - w]; m2 = mag[i + w]; break;
       default: m1 = mag[i - w - 1]; m2 = mag[i + w + 1];
     }
-    if (m >= m1 && m >= m2) nms[i] = m;
+    if (m >= m1 && m >= m2) {
+      nms[i] = m;
+      if (sub) { const q = m1 - 2 * m + m2, o = q < 0 ? Math.max(-.5, Math.min(.5, .5 * (m1 - m2) / q)) : 0, k = dir[i]; sub[2 * i] = k === 0 ? o : k === 1 ? -o : k === 2 ? 0 : o; sub[2 * i + 1] = k === 0 ? 0 : o; }
+    }
   }
   const out = new Uint8Array(n), stack = new Int32Array(n);
   let sp = 0;
@@ -62,7 +68,7 @@ for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx || dy) 
 OFF.sort((a, b) => a[2] - b[2]);
 
 /** Follow edge pixels into polylines (gaps up to 5px are bridged). */
-export function trace(map, w, h, minLen = 2) {
+export function trace(map, w, h, minLen = 2, sub = null) {
   const vis = new Uint8Array(w * h), out = [];
   const next = (x, y) => {
     for (let k = 0; k < OFF.length; k++) {
@@ -76,13 +82,13 @@ export function trace(map, w, h, minLen = 2) {
   const walk = (start) => {
     const p = [];
     let j = start;
-    while (j >= 0) { vis[j] = 1; const x = j % w, y = (j - x) / w; p.push({ x, y }); j = next(x, y); }
+    while (j >= 0) { vis[j] = 1; const x = j % w, y = (j - x) / w; p.push(sub ? { x: x + sub[2 * j], y: y + sub[2 * j + 1] } : { x, y }); j = next(x, y); }
     return p;
   };
   for (let i = 0; i < map.length; i++) {
     if (!map[i] || vis[i]) continue;
     const fwd = walk(i);
-    const s = fwd[0], b = next(s.x, s.y);
+    const sx = i % w, b = next(sx, (i - sx) / w);
     const path = b >= 0 ? walk(b).reverse().concat(fwd) : fwd;
     if (path.length >= minLen) out.push(path);
   }

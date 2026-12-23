@@ -1131,6 +1131,7 @@ const api = {
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
   drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
   active: (id) => S.scene === id,
+  thumb: (i) => `--x:${i % 6 * 20}%;--y:${Math.floor(i / 6) / 3 * 100}%`, // cell of assets/samples.webp
   effN, get hi() { return hi; }, drawHot, get revealing() { return !!reveal; }, LAPMAX, chainStyle, lighten, NB, bOf, bStyle,
 };
 
@@ -1143,8 +1144,8 @@ function snapshot(cb, type = 'image/png') {
   cv.toBlob(cb, type, .93);
   flatMode = false;
 }
-function pickMime() {
-  for (const m of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+function pickMime(sound) {
+  for (const m of [...(sound ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'] : []), 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
   return null;
 }
 function animSeconds() {
@@ -1174,9 +1175,10 @@ function exportAs(fmt, then) {
   const secs = Math.min(60, animSeconds());
   $('rec').hidden = false;
   if (fmt === 'webm') {
-    const mime = pickMime();
+    const sc = scenes[S.scene], heard = sc && sc.audioTracks ? sc.audioTracks() : [], mime = pickMime(heard.length > 0);
     if (!mime || !cv.captureStream) { $('rec').hidden = true; toast(T('noRec')); return; }
-    const rec = new MediaRecorder(cv.captureStream(30), { mimeType: mime, videoBitsPerSecond: 8e6 }), chunks = [];
+    const stream = cv.captureStream(30); heard.forEach(q => stream.addTrack(q));
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }), chunks = [];
     flatMode = true;
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => { flatMode = false; $('rec').hidden = true; download(new Blob(chunks, { type: mime }), name + (mime.includes('mp4') ? '.mp4' : '.webm')); toast(T('saved'), true); };
