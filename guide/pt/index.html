@@ -246,7 +246,7 @@
         <div class="card"><h3>Imagem</h3><p>Carregue uma foto ou desenho e os contornos viram linhas. Experimente com “Retrato de Fourier”. Mudar a sensibilidade, o número de linhas ou o preto e branco <b>redesenha na hora</b>.</p></div>
         <div class="card"><h3>Texto</h3><p>Traça o contorno de texto e <b>emojis</b> (😀🐱🌸…); os emojis mantêm linhas internas como olhos e boca. Além das fontes do sistema, você pode escolher <b>fontes gratuitas (Google Fonts)</b> — arredondadas, manuscritas, pixel, pincel e outras — ou carregar a sua (TTF / OTF / WOFF). Mudar o texto, a fonte ou o tamanho redesenha na hora.</p></div>
         <div class="card"><h3>Exemplos</h3><p>Hanamaru (a flor que professores japoneses desenham em um bom trabalho), estrela, coração, borboleta, gato, infinito, espiral, onda quadrada, π, DNA e o retrato de Fourier, escolhidos pela imagem.</p></div>
-        <div class="card"><h3>Vídeo</h3><p>O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui um vídeo de exemplo.</p></div>
+        <div class="card"><h3>Vídeo</h3><p>O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui oito exemplos com música e entrada de câmera ao vivo.</p></div>
         <div class="card"><h3>3D</h3><p>Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui cinco exemplos, um deles um boneco que se move.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Contornos encontrados numa imagem e traçados por epiciclos (o retrato de Fourier incluído)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Contornos encontrados numa imagem e traçados por epiciclos (o retrato de Fourier incluído).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="O texto “Fourier ♥” transformado em contornos."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>O texto “Fourier ♥” transformado em contornos.</figcaption></figure></div>
@@ -262,15 +262,18 @@
 
     <section id="video">
       <h2>Transforme um vídeo em epiciclos</h2>
-      <p>No modo <b>Vídeo</b>, escolha um arquivo de vídeo (ou toque em “Vídeo de exemplo”). O contorno de cada quadro é detectado, os contornos são unidos numa única linha e essa linha passa pela transformada de Fourier. Na reprodução, cada quadro é redesenhado por uma cadeia de círculos.</p>
+      <p>No modo <b>Vídeo</b>, escolha um exemplo ou um arquivo de vídeo, ou ligue a câmera. O contorno de cada quadro é detectado, os contornos são unidos numa única linha e essa linha passa pela transformada de Fourier. Na reprodução, cada quadro é redesenhado por uma cadeia de círculos.</p>
       <p>Você pode <b>mudar o número de círculos durante a reprodução</b>: com poucos círculos tudo se derrete em manchas arredondadas; com muitos, o movimento original aparece. A barra de baixo permite pausar e avançar.</p>
       <p>O vídeo é dividido em partes, cada uma desenhada pelo seu <b>próprio grupo de círculos</b> (dá para mudar quantos). O <b>som original toca sincronizado</b>, as cores das linhas vêm da imagem e o fundo pode seguir as cores do vídeo (“ambiente”), mostrar o original suave ou usar a cor do tema.</p>
-      <p><b>A base de Laplace também funciona em vídeo.</b> As espirais são calculadas em segundo plano e cada quadro troca assim que fica pronto. Há até 64 grupos de círculos, e contornos longos também são divididos. Mudar quadros por segundo, duração, sensibilidade ou pontos reanalisa o vídeo automaticamente. O fundo começa como “Original”, com o som original tocando junto.</p>
+      <p><b>A base de Laplace também funciona em vídeo.</b> As espirais são calculadas em segundo plano e cada quadro troca assim que fica pronto. Há até 96 grupos de círculos, e contornos longos também são divididos. Mudar quadros por segundo, duração, sensibilidade ou pontos reanalisa o vídeo automaticamente. O fundo começa como “Original”, com o som original tocando junto.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="O vídeo de exemplo redesenhado quadro a quadro, mudando o número de círculos durante a reprodução."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>O vídeo de exemplo redesenhado quadro a quadro, mudando o número de círculos durante a reprodução.</figcaption></figure>
       <ul>
         <li>Vídeos simples e com bastante contraste (silhuetas, animação, desenhos de linha) dão os resultados mais limpos.</li>
-        <li>No modo Detalhado você ajusta os quadros por segundo, a duração usada (até 30 s), o limiar de bordas, os pontos por quadro e a velocidade.</li>
-        <li>O vídeo é processado no seu dispositivo e nunca é enviado. Vídeos longos ou grandes demoram um pouco mais.</li>
+        <li>No modo Detalhado você ajusta os quadros por segundo, a duração usada (até 60 s), o limiar de bordas, os pontos por quadro e a velocidade.</li>
+        <li><b>Exemplos</b>: um palco, um cão e um gato ao pôr do sol, um aquário, fogos de artifício, um desfile, um relógio de brinquedo, uma grande onda, e uma bola com uma estrela. Cada um tem sua própria música.</li>
+        <li><b>Câmera</b>: os círculos redesenham ao vivo o que a câmera vê. Os botões de baixo param a câmera ou trocam entre a frontal e a traseira.</li>
+        <li>Ao exportar em WebM, o som do vídeo ou a música do exemplo é mantido.</li>
+        <li>Os vídeos e as imagens da câmera são processados no seu dispositivo e nunca são enviados. Vídeos longos ou grandes demoram um pouco mais, mas dá para começar a assistir enquanto o resto é preparado.</li>
         <li>Se não houver som, toque na tela (os navegadores bloqueiam a reprodução automática com som). Você pode silenciar na barra inferior.</li>
       </ul>
     </section>
@@ -283,7 +286,8 @@
       <ul>
         <li>Formatos: OBJ, STL (binário / ASCII), GLB, glTF, VRM, FBX e modelos do MMD (PMX / PMD). Você pode escolher o modelo junto com as texturas, .mtl ou .bin, ou um único ZIP com tudo. GLB comprimido (por exemplo, com Draco) não é suportado; exporte sem compressão.</li>
         <li>Formas arredondadas ficam bem com “Fatias” e angulosas com “Arestas”. Você pode escolher a direção das fatias (cima–baixo, esquerda–direita, frente–trás) ou uma “Grade” nas três direções. Mais grupos desenham cada parte com sua própria cadeia de elipses.</li>
-        <li>Os modelos são processados no seu dispositivo e nunca são enviados.</li>
+        <li>Os modelos que você escolhe são processados no seu dispositivo e nunca são enviados.</li>
+        <li>Os quatro personagens de exemplo são <a href="https://github.com/madjin/vrm-samples" rel="noopener">modelos de amostra oficiais do VRoid Studio</a> (CC0). Ao escolher um, cerca de 7–10 MB são baixados do GitHub; depois o navegador o guarda.</li>
         <li>“Linha que cobre a superfície” espalha pontos por toda a superfície e os liga por proximidade em uma só linha, mostrando a superfície e não só fatias (“Fatias” ajusta a densidade). No 3D também dá para usar Laplace (elipses que crescem ou encolhem).</li>
         <li><b>Mova com ossos</b>: ao carregar um modelo com ossos (PMX, PMD, VRM, glTF, FBX) aparece “Movimento” com acenar, andar, dançar e outros. Movimentos do MMD (VMD) e animações do próprio modelo também tocam. As linhas ficam presas à superfície do corpo, então a forma não se desfaz ao se mover.</li>
         <li><b>Com as cores do modelo</b>: modelos com texturas ou cores de material (VRM, glTF, MMD…) são desenhados com a cor do cabelo, da roupa e da pele. Um modelo com ossos começa em pé, relaxado e com um balanço suave; escolha acenar, dançar e outros em “Movimento”.</li>

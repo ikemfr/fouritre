@@ -11,7 +11,7 @@ const SAMPLES = ['stage', 'run', 'aqua', 'hanabi', 'parade', 'clock', 'wave', 's
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { fps: 24, sec: 10, thr: 60, pts: api.isMobile() ? 2048 : 4096, speed: 1, groups: 32, bg: 'orig', sound: true };
+  const P = { fps: 24, sec: 10, thr: 60, pts: api.isMobile() ? 4096 : 8192, speed: 1, groups: 32, bg: 'orig', sound: true };
   const AMB_W = 48;
   // frames: analysed so far, always without gaps from the start; plan: how many there will be
   let frames = [], thumbs = [], plan = 0, aw = 0, ah = 0, fps = 24, t = 0, ph = 0, playing = true, stalled = false, job = null, source = null;
@@ -209,7 +209,8 @@ export function create(api) {
     bx.setTransform(l.mirror ? -1 : 1, 0, 0, 1, l.mirror ? W0 : 0, 0); bx.drawImage(l.v, 0, 0, W0, H0); l.x.drawImage(back, 0, 0, w, h);
     groupsOf(l.x.getImageData(0, 0, w, h), 'c' + l.n++, options()).then((g) => {
       if (live !== l) return; l.busy = false; const q = follow(l.prev, g, Math.max(w, h)); l.prev = q; q.show = () => { aw = w; ah = h; const old = l.pic; l.pic = back; l.back = old; ambC.width = AMB_W; ambC.height = Math.max(8, Math.round(AMB_W * h / w)); };
-      if (S.basis === 'laplace' && q.length && lapWorker()) { const K = lapK(); waiting = { key: 'live' + liveKey++, groups: q }; inflight++; worker.postMessage({ gen: waiting.key, jobs: q.map((e, gi) => ({ f: 0, g: gi, K, ...samples(e) })) }); }
+      const hand = S.basis === 'laplace' && q.length ? lapWorker() : null;
+      if (hand) { const K = lapK(); waiting = { key: 'live' + liveKey++, groups: q }; hand.load++; hand.postMessage({ gen: waiting.key, jobs: q.map((e, gi) => ({ f: 0, g: gi, K, rounds: 3, ...samples(e) })) }); }
       else showLive(q);
     });
   }
@@ -299,7 +300,7 @@ export function create(api) {
 
   // ---------- Laplace: fitted in a worker, frame by frame from the one on screen
   const pending = new Set();
-  let worker = null, noWorker = false, inflight = 0;
+  let worker = null, noWorker = false; // worker: the crew of background workers
   const lapK = () => Math.min(S.N, api.LAPMAX);
   function samples(g) {
     const M = g.sp.M, full = rebuild(g.sp, M), n = Math.min(128, M), st = M / n, xs = new Float64Array(n), ys = new Float64Array(n);
@@ -312,20 +313,28 @@ export function create(api) {
     if (g && r.K === lapK()) g.lp = { K: r.K, fit: r.fit, mx: r.mx, my: r.my, recK: -1, rec: null };
   }
   let waiting = null, liveKey = 0;
+  /** The least busy of the background workers (none: null). */
   function lapWorker() {
     if (!worker && !noWorker) {
       try {
-        worker = new Worker(new URL('./lapworker.js', import.meta.url), { type: 'module' });
-        worker.onmessage = (e) => { inflight--; if (waiting && e.data.gen === waiting.key) { const q = waiting; waiting = null; for (const r of e.data.out) q.groups[r.g].lp = { K: r.K, fit: r.fit, mx: r.mx, my: r.my, recK: -1, rec: null }; showLive(q.groups); } else if (e.data.gen === gen) for (const r of e.data.out) store(r); };
-        worker.onerror = () => { worker = null; noWorker = true; inflight = 0; pending.clear(); };
-      } catch (e) { noWorker = true; }
+        worker = Array.from({ length: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)) }, () => {
+          const w = new Worker(new URL('./lapworker.js', import.meta.url), { type: 'module' }); w.load = 0;
+          w.onmessage = (e) => {
+            w.load--;
+            if (waiting && e.data.gen === waiting.key) { const q = waiting; waiting = null; for (const r of e.data.out) q.groups[r.g].lp = { K: r.K, fit: r.fit, mx: r.mx, my: r.my, recK: -1, rec: null }; showLive(q.groups); }
+            else if (e.data.gen === gen) for (const r of e.data.out) store(r);
+          };
+          w.onerror = () => { worker = null; noWorker = true; pending.clear(); if (waiting) { const q = waiting; waiting = null; showLive(q.groups); } };
+          return w;
+        });
+      } catch (e) { worker = null; noWorker = true; }
     }
-    return worker;
+    return worker && worker.reduce((a, b) => (b.load < a.load ? b : a));
   }
   function lapPump(i0) {
-    const K = lapK(); lapWorker();
-    if (inflight > 1) return;
-    const jobs = [], F = frames.length, want = worker ? 8 : 1, t0 = performance.now();
+    const K = lapK(), w = lapWorker();
+    if (w && w.load > 1) return;
+    const jobs = [], F = frames.length, want = w ? 12 : 1, t0 = performance.now();
     for (let d = 0; d < F && jobs.length < want; d++) {
       const f = (i0 + d) % F;
       frames[f].forEach((g, gi) => {
@@ -334,7 +343,7 @@ export function create(api) {
       });
     }
     if (!jobs.length) return;
-    if (worker) { for (const j of jobs) pending.add(j.f + ':' + j.g); inflight++; worker.postMessage({ gen, jobs }); return; }
+    if (w) { for (const j of jobs) { pending.add(j.f + ':' + j.g); j.rounds = 3; } w.load++; w.postMessage({ gen, jobs }); return; }
     for (const j of jobs) { if (performance.now() - t0 > 12) break; const { fit, mx, my } = lapFitPath((k) => [j.xs[k], j.ys[k]], j.xs.length, K, 128, 4); store({ f: j.f, g: j.g, K, fit, mx, my }); }
   }
   function lapLeft() {
@@ -389,10 +398,10 @@ export function create(api) {
     const pic = opts.bg !== false && P.bg !== 'theme' && frames.length ? picture(i, aw * s * (ctx.getTransform ? ctx.getTransform().a : 1)) : null;
     if (pic && P.bg === 'amb') drawAmbient(ctx, W, H, pic); else api.drawBg(ctx, W, H, opts);
     if (!frames.length) return;
-    if (pic && P.bg === 'orig') { ctx.save(); ctx.fillStyle = '#0a0d18'; ctx.fillRect(ox, oy, aw * s, ah * s); ctx.globalAlpha = .7; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(pic, ox, oy, aw * s, ah * s); ctx.restore(); }
+    if (pic && P.bg === 'orig') { ctx.save(); ctx.fillStyle = '#0a0d18'; ctx.fillRect(ox, oy, aw * s, ah * s); ctx.globalAlpha = .22 + .48 * Math.min(1, Math.log(Math.max(1, api.effN())) / Math.log(160)) ** 1.5; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(pic, ox, oy, aw * s, ah * s); ctx.restore(); }
     const fr = frames[i], lapOn = S.basis === 'laplace', K = lapK(), N = api.effN();
     if (lapOn && !live) lapPump(i);
-    ctx.lineWidth = Math.max(1.1, S.lw * .85 * Math.min(1, s * aw / 960)); // thinner on a small board ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = pic && P.bg === 'orig' ? Math.max(1.1, S.lw * .85 * Math.min(1, s * aw / 960)) : Math.max(1.7, S.lw * .85 * Math.min(1, s * aw / 700)); // thinner on a small board, bolder without the picture ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const glow = S.fx.glow, big = fr.length > 8 ? fr.map(g => g.sp.A[0]).sort((a, b) => b - a)[7] : 0; // with many chains only the eight biggest show their circles
     fr.forEach((g, gi) => {
       const M = g.sp.M, L = lapOn && g.lp && g.lp.K === K ? g.lp : null;

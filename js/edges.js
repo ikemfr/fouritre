@@ -4,36 +4,39 @@
  * Canny-style edges: blur, Sobel, non-maximum suppression, hysteresis. Returns Uint8Array map.
  * sub (Float32Array, 2 per pixel, optional): filled with the exact place of the edge inside its pixel.
  */
-export function canny(d, w, h, threshold, sub = null) {
-  const n = w * h, gray = new Float32Array(n), blur = new Float32Array(n);
-  for (let i = 0, j = 0; j < n; i += 4, j++) gray[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-    const i = y * w + x;
-    blur[i] = (gray[i - w - 1] + 2 * gray[i - w] + gray[i - w + 1] + 2 * gray[i - 1] + 4 * gray[i] + 2 * gray[i + 1] + gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1]) / 16;
-  }
-  const mag = new Float32Array(n), dir = new Uint8Array(n);
-  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
-    const i = y * w + x;
-    const gx = -blur[i - w - 1] + blur[i - w + 1] - 2 * blur[i - 1] + 2 * blur[i + 1] - blur[i + w - 1] + blur[i + w + 1];
-    const gy = -blur[i - w - 1] - 2 * blur[i - w] - blur[i - w + 1] + blur[i + w - 1] + 2 * blur[i + w] + blur[i + w + 1];
-    mag[i] = Math.sqrt(gx * gx + gy * gy);
-    let a = Math.atan2(gy, gx) * 57.29578; if (a < 0) a += 180;
-    dir[i] = a < 22.5 || a >= 157.5 ? 0 : a < 67.5 ? 1 : a < 112.5 ? 2 : 3;
+export function canny(d, w, h, threshold, sub = null, colour = false) {
+  const n = w * h, mag = new Float32Array(n), dir = new Uint8Array(n), plane = new Float32Array(n), blur = new Float32Array(n);
+  // brightness first; with colour, also red and blue against it: orange next to violet is an edge even when both are equally bright
+  for (let ch = 0; ch < (colour ? 3 : 1); ch++) {
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; plane[j] = ch === 0 ? g : ch === 1 ? .55 * (d[i] - g) : .4 * (d[i + 2] - g); }
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      blur[i] = (plane[i - w - 1] + 2 * plane[i - w] + plane[i - w + 1] + 2 * plane[i - 1] + 4 * plane[i] + 2 * plane[i + 1] + plane[i + w - 1] + 2 * plane[i + w] + plane[i + w + 1]) / 16;
+    }
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      const i = y * w + x;
+      const gx = -blur[i - w - 1] + blur[i - w + 1] - 2 * blur[i - 1] + 2 * blur[i + 1] - blur[i + w - 1] + blur[i + w + 1];
+      const gy = -blur[i - w - 1] - 2 * blur[i - w] - blur[i - w + 1] + blur[i + w - 1] + 2 * blur[i + w] + blur[i + w + 1];
+      const m = Math.sqrt(gx * gx + gy * gy); if (m <= mag[i]) continue;
+      mag[i] = m;
+      let a = Math.atan2(gy, gx) * 57.29578; if (a < 0) a += 180;
+      dir[i] = a < 22.5 || a >= 157.5 ? 0 : a < 67.5 ? 1 : a < 112.5 ? 2 : 3;
+    }
   }
   const nms = new Float32Array(n), lo = threshold * 0.5, hi = threshold * 1.5;
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
     const i = y * w + x, m = mag[i];
     if (m < lo) continue;
     let m1, m2;
-    switch (dir[i]) {
+    switch (dir[i]) { // the two neighbours across the edge (y points down: 45 degrees is right and down)
       case 0: m1 = mag[i - 1]; m2 = mag[i + 1]; break;
-      case 1: m1 = mag[i - w + 1]; m2 = mag[i + w - 1]; break;
+      case 1: m1 = mag[i - w - 1]; m2 = mag[i + w + 1]; break;
       case 2: m1 = mag[i - w]; m2 = mag[i + w]; break;
-      default: m1 = mag[i - w - 1]; m2 = mag[i + w + 1];
+      default: m1 = mag[i - w + 1]; m2 = mag[i + w - 1];
     }
-    if (m >= m1 && m >= m2) {
+    if (m > m1 && m >= m2) { // an edge right between two pixels counts once
       nms[i] = m;
-      if (sub) { const q = m1 - 2 * m + m2, o = q < 0 ? Math.max(-.5, Math.min(.5, .5 * (m1 - m2) / q)) : 0, k = dir[i]; sub[2 * i] = k === 0 ? o : k === 1 ? -o : k === 2 ? 0 : o; sub[2 * i + 1] = k === 0 ? 0 : o; }
+      if (sub) { const q = m1 - 2 * m + m2, o = q < 0 ? Math.max(-.5, Math.min(.5, .5 * (m1 - m2) / q)) : 0, k = dir[i]; sub[2 * i] = k === 2 ? 0 : k === 3 ? -o : o; sub[2 * i + 1] = k === 0 ? 0 : o; }
     }
   }
   const out = new Uint8Array(n), stack = new Int32Array(n);

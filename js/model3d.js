@@ -571,6 +571,7 @@ export function create(api) {
   }
   let srcFile = null;
   async function loadFiles(files) {
+    if (files.length === 1 && /\.vmd$/i.test(files[0].name) && mesh && mesh.model && mesh.model.rig && mesh.model.rig.bones) return loadVMD(files[0]); // a motion for the model on the board
     if (fetching) { fetching.abort(); fetching = null; document.querySelectorAll('#m3s .busy').forEach(b => b.classList.remove('busy')); }
     try {
       toast(T('m3Loading'));
@@ -940,6 +941,8 @@ export function create(api) {
       }
     }
     if (S.fx.dots) {
+      const quiet = !full && groups.length > 16; // many pens at once: only the drawn chains get the bright one
+      if (quiet) { ctx.beginPath(); ctx.arc(tp[0], tp[1], 1.8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.8 * ca})`; ctx.fill(); ctx.restore(); return; }
       ctx.beginPath(); ctx.arc(tp[0], tp[1], full ? 8 : 5, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
       ctx.beginPath(); ctx.arc(tp[0], tp[1], full ? 3.6 : 2.2, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
     }

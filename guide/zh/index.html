@@ -246,7 +246,7 @@
         <div class="card"><h3>图片</h3><p>载入照片或插画后，会自动找出轮廓并变成线条。可以用“傅里叶肖像”试试。修改轮廓灵敏度、线条数量或黑白设置后会<b>立即重新绘制</b>。</p></div>
         <div class="card"><h3>文字</h3><p>描出文字和<b>表情符号</b>（😀🐱🌸 等）的轮廓，表情符号还会保留眼睛、嘴巴等内部线条。除了系统字体，还可以选择圆体、手写、像素、毛笔等<b>免费字体（Google Fonts）</b>，也可以载入自己的字体（TTF / OTF / WOFF）。修改文字、字体或大小会立即重新绘制。</p></div>
         <div class="card"><h3>示例</h3><p>花丸（日本老师在优秀作业上画的花形标记）、星形、爱心、蝴蝶、猫、无限、螺旋、方波、π、DNA 和傅里叶肖像，看图选择。</p></div>
-        <div class="card"><h3>视频</h3><p>找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带示例视频。</p></div>
+        <div class="card"><h3>视频</h3><p>找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带 8 个配有音乐的示例，也可以使用摄像头。</p></div>
         <div class="card"><h3>3D</h3><p>载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 5 个示例，其中一个是会动的人偶。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="把文字“Fourier ♥”转换成轮廓。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>把文字“Fourier ♥”转换成轮廓。</figcaption></figure></div>
@@ -262,15 +262,18 @@
 
     <section id="video">
       <h2>把视频变成本轮</h2>
-      <p>在<b>视频</b>模式中选择视频文件（或点击“示例视频”），就会找出每一帧的轮廓，把它们连成一条线，再进行傅里叶变换。播放时，每一帧都由一串圆重新画出来。</p>
+      <p>在<b>视频</b>模式中选择示例或视频文件（也可以打开摄像头），就会找出每一帧的轮廓，把它们连成一条线，再进行傅里叶变换。播放时，每一帧都由一串圆重新画出来。</p>
       <p><b>可以一边播放一边改变圆的数量</b>：圆少时一切都融化成圆滚滚的一团，圆多时原来的动作就会浮现出来。下方的进度条可以暂停和拖动。</p>
       <p>视频会分成几个部分，每部分由<b>各自的一组圆</b>来画（数量可以修改）。<b>原视频的声音会与播放同步</b>，线条颜色取自画面，背景可以随视频颜色变化（“氛围”）、淡淡显示原画面，或使用主题色。</p>
-      <p><b>拉普拉斯画法也能用于视频。</b>螺旋在后台计算，算好的帧会依次切换。圆组最多可增加到 64 个，较长的轮廓也会被拆分。修改每秒帧数、时长、灵敏度或点数后会自动重新分析。背景默认为“原视频”，并同时播放原声。</p>
+      <p><b>拉普拉斯画法也能用于视频。</b>螺旋在后台计算，算好的帧会依次切换。圆组最多可增加到 96 个，较长的轮廓也会被拆分。修改每秒帧数、时长、灵敏度或点数后会自动重新分析。背景默认为“原视频”，并同时播放原声。</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="示例视频被逐帧重新画出，并在播放中改变圆的数量。"><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>示例视频被逐帧重新画出，并在播放中改变圆的数量。</figcaption></figure>
       <ul>
         <li>剪影、动画、线稿等简单、对比强烈的视频效果最好。</li>
-        <li>在“详细”中可以调整每秒帧数、使用时长（最长 30 秒）、边缘阈值、每帧点数和播放速度。</li>
-        <li>视频只在你的设备上处理，不会被上传。较长或较大的视频需要多一点时间。</li>
+        <li>在“详细”中可以调整每秒帧数、使用时长（最长 60 秒）、边缘阈值、每帧点数和播放速度。</li>
+        <li><b>示例</b>：舞台、柴犬和猫、水族馆、烟花、游行、机关钟、海浪与富士山、球和星星，共 8 个，各有自己的音乐。</li>
+        <li><b>摄像头</b>：用圆实时重画摄像头拍到的画面。下方的按钮可以关闭摄像头，或切换前后摄像头。</li>
+        <li>导出 WebM 时会保留视频的声音或示例的音乐。</li>
+        <li>视频和摄像头画面只在你的设备上处理，不会被上传。较长或较大的视频需要多一点时间，不过可以边准备边观看。</li>
         <li>如果没有声音，请点击一下屏幕（浏览器会阻止带声音的自动播放）。也可以在下方工具栏中静音。</li>
       </ul>
     </section>
@@ -283,7 +286,8 @@
       <ul>
         <li>支持格式：OBJ、STL（二进制 / ASCII）、GLB、glTF、VRM、FBX 以及 MMD 模型（PMX / PMD）。可以把模型和贴图、.mtl、.bin 一起选择，也可以选择打包好的一个 ZIP。不支持经 Draco 等压缩的 GLB，请以不压缩方式导出。</li>
         <li>圆润的形状适合“切片”，有棱角的形状适合“尖锐边”。可以选择切片方向（上下、左右、前后），或在三个方向上切的“网格”。增加圆组数量后，每个部分会用各自的一串椭圆来画。</li>
-        <li>模型只在你的设备上处理，不会被上传。</li>
+        <li>你选择的模型只在你的设备上处理，不会被上传。</li>
+        <li>示例中的 4 个角色是 <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio 官方示例模型</a>（CC0）。选择后会从 GitHub 下载约 7–10 MB，之后由浏览器保存。</li>
         <li>“铺满表面的线”会在模型整个表面均匀撒点，再按远近连成一条线，因此能画出表面本身而不只是切片（“切片数量”控制线的密度）。3D 也可以使用拉普拉斯（会伸缩的椭圆）。</li>
         <li><b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。</li>
         <li><b>使用模型自身的颜色</b>：带贴图或材质颜色的模型（VRM、glTF、MMD 等）会按头发、衣服和肌肤的颜色绘制线和圆。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。</li>

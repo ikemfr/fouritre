@@ -891,8 +891,8 @@ function endReveal() {
 function imageToLayer(canvas, offX, offY, opts) {
   const w = canvas.width, h = canvas.height;
   const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
-  const map = opts.boundary ? boundary(d, w, h, 128) : canny(d, w, h, opts.thr);
-  let paths = trace(map, w, h, opts.boundary ? 8 : 3);
+  const sub = opts.boundary ? null : new Float32Array(2 * w * h), map = opts.boundary ? boundary(d, w, h, 128) : canny(d, w, h, opts.thr, sub, true);
+  let paths = trace(map, w, h, opts.boundary ? 8 : 3, sub);
   if (!paths.length) { toast(T('noEdges')); return false; }
   paths = group(paths, opts.k);
   const cons = paths.map((p, i) => {
@@ -960,7 +960,8 @@ function glyphPaths(paint, sz, emoji) {
   x.fillStyle = emoji ? '#fff' : '#000'; x.fillRect(0, 0, sz, sz); x.fillStyle = emoji ? '#000' : '#fff';
   paint(x);
   const d = x.getImageData(0, 0, sz, sz).data;
-  return emoji ? trace(canny(d, sz, sz, 70), sz, sz, 4) : trace(boundary(d, sz, sz, 128), sz, sz, 8);
+  const sub = emoji ? new Float32Array(2 * sz * sz) : null;
+  return emoji ? trace(canny(d, sz, sz, 70, sub, true), sz, sz, 4, sub) : trace(boundary(d, sz, sz, 128), sz, sz, 8);
 }
 let lastTxt = null, txtBusy = 0;
 async function textToEpi(replace) {

@@ -3,14 +3,13 @@
 import { spectrum, smooth, fft, TAU } from './fourier.js';
 import { canny, trace, chain, joinResample } from './edges.js';
 
-/** Split chained paths into k groups at the widest gaps (keeps the paths, so jumps stay hidden). */
+/** Split chained paths into k groups: half of the cuts at the widest gaps, the rest through the longest groups, so that no chain has too much to draw. */
 function split(paths, k) {
   const { order, gaps } = chain(paths);
   if (!order.length || k <= 1) return [order];
-  const cut = new Set(gaps.map((g, i) => [g, i]).sort((a, b) => b[0] - a[0]).slice(0, k - 1).map(x => x[1]));
+  const cut = new Set(gaps.map((g, i) => [g, i]).sort((a, b) => b[0] - a[0]).slice(0, Math.ceil(k / 2) - 1).map(x => x[1]));
   const out = [[order[0]]];
   for (let i = 1; i < order.length; i++) { if (cut.has(i - 1)) out.push([]); out[out.length - 1].push(order[i]); }
-  // fewer outlines than groups: cut the longest runs in two until there are enough
   const size = (g) => g.reduce((s, p) => s + p.length, 0);
   while (out.length < k) {
     let bi = 0; out.forEach((g, i) => { if (size(g) > size(out[bi])) bi = i; });
@@ -58,7 +57,7 @@ function pointBins(d, aw, ah, xs, ys, M) {
 /** d: RGBA pixels. Returns the groups of this frame: { sp, jump, mx, my, col, bins }. */
 export function analyseFrame(d, aw, ah, { thr, pts, groups: k }) {
   const sub = new Float32Array(2 * aw * ah);
-  let paths = trace(canny(d, aw, ah, thr, sub), aw, ah, 6, sub);
+  let paths = trace(canny(d, aw, ah, thr, sub, true), aw, ah, 6, sub);
   if (paths.length > 700) paths = paths.slice(0, 700);
   paths = paths.map(q => smooth(q, 1));
   const out = []; if (!paths.length) return out;

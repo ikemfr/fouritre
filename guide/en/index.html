@@ -246,7 +246,7 @@
         <div class="card"><h3>Image</h3><p>Load a photo or drawing and its outlines are found and turned into lines. Try it with “Portrait of Fourier”. Changing the outline sensitivity, the number of lines or black-and-white <b>redraws it right away</b>.</p></div>
         <div class="card"><h3>Text</h3><p>Traces the outline of text and <b>emoji</b> (😀🐱🌸…); emoji keep their inner lines such as eyes and mouths. Besides the built-in fonts you can pick <b>free fonts (Google Fonts)</b> — rounded, handwritten, pixel, brush and more — or load your own (TTF / OTF / WOFF). Changing the text, font or size redraws it right away.</p></div>
         <div class="card"><h3>Examples</h3><p>Hanamaru (the flower mark Japanese teachers draw on good work), star, heart, butterfly, cat, infinity, spiral, square wave, π, DNA and the Fourier portrait, picked by their pictures.</p></div>
-        <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. A sample video is included.</p></div>
+        <div class="card"><h3>Video</h3><p>Each frame of a video is outlined and redrawn by circles, like a flip book. Eight samples with music and live camera input are included.</p></div>
         <div class="card"><h3>3D</h3><p>Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Five samples are included, one of them a moving doll.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Outlines found in an image, traced by epicycles (the built-in Fourier portrait)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Outlines found in an image, traced by epicycles (the built-in Fourier portrait).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The text “Fourier ♥” turned into outlines."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>The text “Fourier ♥” turned into outlines.</figcaption></figure></div>
@@ -262,15 +262,18 @@
 
     <section id="video">
       <h2>Turn a video into epicycles</h2>
-      <p>In <b>Video</b> mode, pick a video file (or press “Sample video”). Each frame is outlined, the outlines are joined into one line, and that line is Fourier-transformed. During playback each frame is redrawn by a chain of circles.</p>
+      <p>In <b>Video</b> mode, pick a sample, choose a video file or turn on the camera. Each frame is outlined, the outlines are joined into one line, and that line is Fourier-transformed. During playback each frame is redrawn by a chain of circles.</p>
       <p>You can <b>change the number of circles while the video plays</b>: with few circles everything melts into rounded blobs, with many the original motion appears. The bar at the bottom lets you pause and seek.</p>
       <p>A video is split into parts, each drawn by its <b>own group of circles</b> (you can change how many). The <b>original sound plays in sync</b>, line colors are taken from the picture, and the background can follow the video’s colors (“ambient”), show the original faintly, or use the theme color.</p>
-      <p><b>The Laplace basis works in video too.</b> The spirals are computed in the background and each frame switches over as soon as it is ready. Up to 64 circle groups are available, and long outlines are split as well. Changing the frame rate, length, sensitivity or points re-analyses the video automatically. The background starts as “Original”, with the original sound playing along.</p>
+      <p><b>The Laplace basis works in video too.</b> The spirals are computed in the background and each frame switches over as soon as it is ready. Up to 96 circle groups are available, and long outlines are split as well. Changing the frame rate, length, sensitivity or points re-analyses the video automatically. The background starts as “Original”, with the original sound playing along.</p>
       <figure class="demo"><video poster="/assets/demo/video.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="The sample video redrawn frame by frame. Changing the number of circles while it plays."><source src="/assets/demo/video.webm" type="video/webm"><source src="/assets/demo/video.mp4" type="video/mp4"></video><figcaption>The sample video redrawn frame by frame. Changing the number of circles while it plays.</figcaption></figure>
       <ul>
         <li>Simple, high-contrast videos (silhouettes, animation, line art) give the cleanest results.</li>
-        <li>In Detailed view you can set the frames per second, the length to use (up to 30 s), the edge threshold, the points per frame and the playback speed.</li>
-        <li>The video is processed on your device and never uploaded. Long or large videos take a little longer.</li>
+        <li>In Detailed view you can set the frames per second, the length to use (up to 60 s), the edge threshold, the points per frame and the playback speed.</li>
+        <li><b>Samples</b>: a dancer on stage, a dog and a cat at sunset, an aquarium, fireworks, a parade, a toy clock, a big wave, and a ball with a star. Each one has its own music.</li>
+        <li><b>Camera</b>: what the camera sees is redrawn by circles in real time. The button at the bottom stops the camera or switches between front and back.</li>
+        <li>A WebM export keeps the sound of the video or the music of the sample.</li>
+        <li>Videos and camera pictures are processed on your device and never uploaded. Long or large videos take a little longer, but you can start watching while the rest is prepared.</li>
         <li>If there is no sound, tap the screen (browsers block autoplay with sound). You can mute it in the bar at the bottom.</li>
       </ul>
     </section>
@@ -283,7 +286,8 @@
       <ul>
         <li>Supported formats: OBJ, STL (binary / ASCII), GLB, glTF, VRM, FBX and MMD models (PMX / PMD). You can choose a model together with its textures, .mtl or .bin files, or one ZIP that holds them all. Compressed GLB (such as Draco) is not supported; export it without compression.</li>
         <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.</li>
-        <li>Models are processed on your device and never uploaded.</li>
+        <li>Models you choose are processed on your device and never uploaded.</li>
+        <li>The four character samples are official <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio sample models</a> (CC0). Picking one downloads about 7–10 MB from GitHub; after that the browser keeps it.</li>
         <li>“Surface-filling line” scatters points evenly over the whole surface and joins them nearest-first into one line, so it shows the surface itself rather than slices (“Slices” sets the line density). 3D can also use Laplace (ellipses that grow or shrink).</li>
         <li><b>Move it with bones</b>: load a model with bones (PMX, PMD, VRM, glTF, FBX) and a “Motion” menu appears with wave, walk, dance and more. MMD motions (VMD) and animations stored in the model play too. The lines stay attached to the body surface, so the shape holds together while it moves.</li>
         <li><b>Drawn in the model’s colours</b>: models with textures or material colours (VRM, glTF, MMD…) are drawn in their own hair, clothes and skin colours, lines and circles alike. A model with bones starts in a relaxed standing pose with a gentle sway; pick wave, dance and more from “Motion”.</li>
