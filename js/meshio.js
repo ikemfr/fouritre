@@ -236,7 +236,7 @@ function parseFBXText(txt) {
  * MMD-style rig: bones have rest positions only (no rest rotation). Linear blend skinning,
  * "append" (付与) rotation / translation and CCD IK with joint limits.
  */
-class BoneRig {
+export class BoneRig {
   constructor(bones, skI, skW, nv) {
     this.bones = bones; this.skI = skI; this.skW = skW; this.nv = nv;
     this.order = bones.map((b, i) => i).sort((a, b) => (bones[a].layer || 0) - (bones[b].layer || 0) || a - b);
@@ -691,8 +691,8 @@ function vmdSpec(rig, vmd, time) {
 }
 
 // ---------------------------------------------------------------- built-in motions (work on any humanoid)
-export const MOTIONS = ['idle', 'wave', 'cheer', 'bow', 'sway', 'dance', 'walk', 'nod'];
-const MDUR = { idle: 4, wave: 2.4, sway: 3.2, walk: 1.2, nod: 2, dance: 2.4, cheer: 2.6, bow: 3 };
+export const MOTIONS = ['idle', 'idol', 'dance', 'cheer', 'wave', 'sway', 'walk', 'bow', 'nod'];
+const MDUR = { idol: 4.8, idle: 4, wave: 2.4, sway: 3.2, walk: 1.2, nod: 2, dance: 2.4, cheer: 2.6, bow: 3 };
 /** Find humanoid bones by role (MMD names, VRM mapping, or common English names). */
 function humanoid(model) {
   if (model.roles && model.roles.armL != null && model.roles.armR != null) return model.roles;
@@ -738,6 +738,23 @@ function motionWorld(model, name, time) {
   const tilt = (b, a) => put(b, front, a);          // head / body tilt sideways
   const turn = (b, a) => put(b, Y, a);              // twist
   const nodAx = toward(Y, front);                    // forward bow
+  if (name === 'idol') {
+    // eight beats of an idol step: point right, point left, hands to the cheeks, both arms open
+    const REST = [REL, 0, .15], HIP = [-.95, -.25, -.9], UP = [.95, .15, .35], CHEEK = [-1.0, .75, 2.35], OPEN = [.55, .1, .55], HEART = [.95, .15, 1.15];
+    //          beat, left arm, right arm, body turn, head tilt
+    const K = [[0, HIP, UP, .16, -.16], [1.55, HIP, UP, .16, -.16], [2, UP, HIP, -.16, .16], [3.55, UP, HIP, -.16, .16], [4, CHEEK, CHEEK, 0, .15], [4.6, CHEEK, CHEEK, 0, .15], [5, CHEEK, CHEEK, 0, -.15], [5.55, CHEEK, CHEEK, 0, -.15], [6, OPEN, OPEN, 0, 0], [6.6, HEART, HEART, 0, .1], [7.4, HEART, HEART, 0, -.1], [8, HIP, UP, .16, -.16]];
+    const b = time / MDUR.idol * 8 % 8; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= b) i++;
+    const A = K[i], B2 = K[i + 1], x = (b - A[0]) / (B2[0] - A[0]), e = x * x * x * (x * (6 * x - 15) + 10), mx = (p, q) => p + (q - p) * e;
+    const arm = (a, el, p, q) => { if (a == null || el == null) return; const d = dirOf(a, el), up = mx(p[0], q[0]), fw = mx(p[1], q[1]), bn = mx(p[2], q[2]); bend(a, el, bn); palm(a, el); put(a, Y, -(model.front || 1) * Math.sign(d[0] || 1) * fw); elev(a, el, up); };
+    const bob = Math.sin(TAU * b), step = Math.sin(TAU * b / 2), beat = .5 - .5 * Math.cos(TAU * b);
+    arm(R.armL, R.elbowL, A[1], B2[1]); arm(R.armR, R.elbowR, A[2], B2[2]);
+    turn(R.upper, mx(A[3], B2[3])); tilt(R.upper, .07 * step); put(R.upper, nodAx, .03 * bob); tilt(R.head, mx(A[4], B2[4]) - .05 * step); put(R.head, nodAx, .04 * beat);
+    // knees give on every beat, the free foot kicks up behind
+    const kl = Math.max(0, step), kr = Math.max(0, -step), dip = .16 * (1 - beat);
+    put(R.legL, toward(down, front), dip + .1 * kl); put(R.legR, toward(down, front), dip + .1 * kr);
+    put(R.kneeL, toward(down, back), 2 * dip + 1.05 * kl * kl); put(R.kneeR, toward(down, back), 2 * dip + 1.05 * kr * kr);
+    if (R.center != null) { const h = pos(R.center)[1]; rots.tr = new Map([[R.center, [-.045 * h * step, h * (.035 * Math.max(0, bob) - .012 * (1 - beat)), 0]]]); }
+  }
   if (name === 'idle') {
     relaxed();
     put(R.upper, nodAx, .025 * Math.sin(w * 2));      // breathing
@@ -793,6 +810,7 @@ function motionWorld(model, name, time) {
 }
 /** Duration (s) of a motion: 'wave' etc., { kind: 'vmd' }, or a glTF animation index. */
 export function motionDur(model, m) {
+  if (model.own && model.own.dur[m]) return model.own.dur[m];
   if (typeof m === 'string') return MDUR[m] || 2;
   if (m && m.kind === 'vmd') return m.dur;
   if (typeof m === 'number' && model.anims[m]) return model.anims[m].dur;
@@ -800,59 +818,15 @@ export function motionDur(model, m) {
 }
 /** Posed positions (model space, before normalising) of vertices `ids` at `time`. */
 export function poseVerts(model, m, time, ids, out) {
+  if (model.own && model.own.pose(m, time, ids, out)) return out; // built-in models move by their own rules
   const rig = model.rig;
   let spec;
-  if (typeof m === 'string') spec = rig.specFromWorld(motionWorld(model, m, time));
+  if (typeof m === 'string') { const w = motionWorld(model, m, time); spec = rig.specFromWorld(w); if (w.tr) spec.tr = w.tr; }
   else if (m && m.kind === 'vmd' && rig instanceof BoneRig) spec = vmdSpec(rig, m, time);
   else if (typeof m === 'number' && model.anims[m]) spec = { anim: model.anims[m], time };
   else spec = {};
   rig.skin(rig.pose(spec), ids, out);
   return out;
-}
-
-// ---------------------------------------------------------------- built-in rigged sample (a simple doll)
-export function dollModel() {
-  const bones = [], pos = [], skI = [], skW = [], F = [];
-  const B = (name, parent, p) => { bones.push({ name, parent, pos: p }); return bones.length - 1; };
-  const center = B('センター', -1, [0, .95, 0]), upper = B('上半身', center, [0, 1.0, 0]), neck = B('首', upper, [0, 1.45, 0]), head = B('頭', neck, [0, 1.52, 0]);
-  const arm = (s, n) => { const a = B(n + '腕', upper, [s * .2, 1.4, 0]), e = B(n + 'ひじ', a, [s * .48, 1.17, 0]), w = B(n + '手首', e, [s * .72, .97, 0]); return [a, e, w]; };
-  const leg = (s, n) => { const a = B(n + '足', center, [s * .1, .92, 0]), k = B(n + 'ひざ', a, [s * .11, .5, 0]), f = B(n + '足首', k, [s * .12, .08, 0]); return [a, k, f]; };
-  const [aL, eL, wL] = arm(1, '左'), [aR, eR, wR] = arm(-1, '右'), [lL, kL, fL] = leg(1, '左'), [lR, kR, fR] = leg(-1, '右');
-  // tube from a to b with radius r(u); bone weights blend into the parent near the start
-  const tube = (A, Bp, r, bone, parent, seg = 12, ring = 14) => {
-    const d = nrm(sub(Bp, A)), t = nrm(Math.abs(d[1]) < .9 ? cross(d, [0, 1, 0]) : cross(d, [1, 0, 0])), b2 = cross(d, t), base = pos.length / 3;
-    for (let i = 0; i <= seg; i++) {
-      const u = i / seg, c = add(A, sub(Bp, A).map(v => v * u)), rr = r(u);
-      for (let j = 0; j < ring; j++) {
-        const a = j / ring * TAU, p = [0, 1, 2].map(k => c[k] + rr * (Math.cos(a) * t[k] + Math.sin(a) * b2[k]));
-        pos.push(...p);
-        const wp = parent != null && u < .25 ? .5 * (1 - u / .25) : 0;
-        skI.push(bone, parent != null ? parent : -1, -1, -1); skW.push(1 - wp, wp, 0, 0);
-      }
-    }
-    for (let i = 0; i < seg; i++) for (let j = 0; j < ring; j++) {
-      const a = base + i * ring + j, b = base + i * ring + (j + 1) % ring, c = a + ring, e = b + ring;
-      F.push(a, b, e, a, e, c);
-    }
-  };
-  const cap = (u) => Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2));
-  tube([0, .86, 0], [0, 1.47, 0], (u) => .07 + .12 * Math.sin(Math.PI * Math.min(1, u * 1.1)) ** .6, upper, center);
-  tube([0, 1.47, 0], [0, 1.82, 0], (u) => .155 * cap(u) + .005, head, neck);
-  for (const [a, e, w2] of [[aL, eL, wL], [aR, eR, wR]]) {
-    tube(bones[a].pos, bones[e].pos, (u) => .055 - .01 * u, a, upper);
-    tube(bones[e].pos, bones[w2].pos, (u) => .046 - .008 * u, e, a);
-    const h = bones[w2].pos, hd = nrm(sub(h, bones[e].pos));
-    tube(h, add(h, hd.map(v => v * .14)), (u) => .05 * cap(u) + .004, w2, e, 6, 10);
-  }
-  for (const [a, k, f] of [[lL, kL, fL], [lR, kR, fR]]) {
-    tube(bones[a].pos, bones[k].pos, (u) => .08 - .015 * u, a, center);
-    tube(bones[k].pos, bones[f].pos, (u) => .062 - .014 * u, k, a);
-    const p = bones[f].pos;
-    tube(add(p, [0, -.04, .05]), add(p, [0, -.05, -.2]), (u) => .05 * cap(u) + .006, f, k, 6, 10);
-  }
-  const V = new Float32Array(pos), rig = new BoneRig(bones, new Int32Array(skI), new Float32Array(skW), V.length / 3);
-  rig.restV = V;
-  return { V, F: new Uint32Array(F), rig, flipZ: true, front: 1, roles: { upper, neck, head, armL: aL, armR: aR, elbowL: eL, elbowR: eR, legL: lL, legR: lR, kneeL: kL, kneeR: kR }, names: bones.map(b => b.name), anims: [] };
 }
 
 // ---------------------------------------------------------------- entry: pick the model (and motion) from what was chosen

@@ -220,17 +220,12 @@ add({
   // 3D
   h3d: ['モデルの表面を線にして、楕円の連鎖で描きます。OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD、ZIPもそのまま選べます。', 'Turns the surface of a model into lines drawn by chains of ellipses. OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD, or a ZIP.', 'Convierte la superficie de un modelo en líneas dibujadas por cadenas de elipses. OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD o un ZIP.', 'Transforma a superfície de um modelo em linhas desenhadas por cadeias de elipses. OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD ou um ZIP.', '把模型表面变成线条，用椭圆的链来描绘。支持 OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD，也可直接选 ZIP。'],
   choose3d: ['3Dモデルを選ぶ', 'Choose a 3D model', 'Elegir modelo 3D', 'Escolher modelo 3D', '选择 3D 模型'],
-  s3Torus: ['ドーナツ', 'Donut', 'Dona', 'Rosquinha', '甜甜圈'],
-  s3Knot: ['結び目', 'Knot', 'Nudo', 'Nó', '纽结'],
-  s3Vase: ['花びん', 'Vase', 'Jarrón', 'Vaso', '花瓶'],
-  s3Ico: ['多面体', 'Polyhedron', 'Poliedro', 'Poliedro', '多面体'],
   l3method: ['線の作り方', 'How to make the line', 'Cómo crear la línea', 'Como criar a linha', '生成线条的方式'],
   m3slice: ['輪切り（等高線）', 'Slices (contours)', 'Cortes (curvas de nivel)', 'Fatias (curvas de nível)', '切片（等高线）'],
   m3edge: ['とがった辺', 'Sharp edges', 'Aristas marcadas', 'Arestas vivas', '锐利的边'],
   h3method: ['丸い形は輪切り、角ばった形はとがった辺がおすすめ', 'Slices suit round shapes, sharp edges suit boxy ones', 'Cortes para formas redondas, aristas para formas angulosas', 'Fatias para formas redondas, arestas para formas angulosas', '圆润的形状适合切片，棱角分明的适合锐利的边'],
   l3slices: ['輪切りの枚数（線の密度）', 'Slices (line density)', 'Cortes (densidad de líneas)', 'Fatias (densidade das linhas)', '切片数量（线的密度）'],
   autoRot: ['自動で回す', 'Auto-rotate', 'Girar solo', 'Girar sozinho', '自动旋转'],
-  showMesh: ['元のモデルを表示', 'Show model', 'Mostrar modelo', 'Mostrar modelo', '显示原模型'],
   h3drag: ['ドラッグで回転、ホイール・ピンチで拡大縮小、ダブルクリックで元に戻ります。', 'Drag to rotate, wheel or pinch to zoom, double-click to reset.', 'Arrastra para girar, rueda o pellizco para zoom, doble clic para restablecer.', 'Arraste para girar, roda ou pinça para zoom, clique duplo para redefinir.', '拖动旋转，滚轮或双指缩放，双击复位。'],
   m3Err: ['このモデルは読み込めませんでした', 'Could not read this model', 'No se pudo leer el modelo', 'Não foi possível ler o modelo', '无法读取此模型'],
   m3Draco: ['圧縮されたGLB（Draco等）には未対応です。圧縮なしで書き出してください', 'Compressed GLB (e.g. Draco) is not supported. Please export without compression', 'GLB comprimido (p. ej. Draco) no es compatible. Exporta sin compresión', 'GLB comprimido (ex.: Draco) não é suportado. Exporte sem compressão', '不支持压缩的 GLB（如 Draco）。请以不压缩方式导出'],
@@ -346,7 +341,6 @@ add({
 });
 
 add({
-  s3Doll: ['人形（動く）', 'Doll (moves)', 'Muñeco (se mueve)', 'Boneco (se move)', '人偶（会动）'],
   l3motion: ['動き', 'Motion', 'Movimiento', 'Movimento', '动作'],
   motNone: ['止める', 'Still', 'Quieto', 'Parado', '静止'],
   mot_idle: ['立ちポーズ（ゆらゆら）', 'Standing (gentle)', 'De pie (suave)', 'Em pé (suave)', '站姿（轻轻摇）'],
@@ -405,4 +399,29 @@ add({
   pHana: ['花丸', 'Hanamaru', 'Hanamaru', 'Hanamaru', '花丸'],
   nothing: ['まだ何も描かれていません', 'Nothing is drawn yet', 'Aún no hay nada dibujado', 'Ainda não há nada desenhado', '还没有画任何东西'],
   revealEmpty2: ['先に線を描くか、お手本を選んでください', 'Draw a line or pick an example first', 'Primero dibuja una línea o elige un ejemplo', 'Primeiro desenhe uma linha ou escolha um exemplo', '请先画一条线或选一个示例'],
+});
+
+// ---- v9: 3D and video samples
+add({
+  samples: ['見本', 'Samples', 'Ejemplos', 'Exemplos', '示例'],
+  s3girl: ['女の子', 'Girl', 'Chica', 'Menina', '女孩'],
+  s3cat: ['三毛猫', 'Calico cat', 'Gato', 'Gato', '三花猫'],
+  s3shark: ['ジンベエザメ', 'Whale shark', 'Tiburón ballena', 'Tubarão-baleia', '鲸鲨'],
+  s3dragon: ['龍', 'Dragon', 'Dragón', 'Dragão', '龙'],
+  s3flower: ['花束', 'Flowers', 'Flores', 'Flores', '花束'],
+  s3wheel: ['観覧車', 'Big wheel', 'Noria', 'Roda-gigante', '摩天轮'],
+  s3train: ['機関車', 'Steam train', 'Tren', 'Trem', '蒸汽火车'],
+  s3castle: ['お城', 'Castle', 'Castillo', 'Castelo', '城堡'],
+  s3planet: ['惑星', 'Planets', 'Planetas', 'Planetas', '行星'],
+  s3donut: ['ドーナツ', 'Donut', 'Dona', 'Rosquinha', '甜甜圈'],
+  s3knot: ['結び目', 'Knot', 'Nudo', 'Nó', '绳结'],
+  s3gem: ['多面体', 'Polyhedra', 'Poliedros', 'Poliedros', '多面体'],
+  l3show: ['モデルの見せ方', 'Show the model', 'Mostrar el modelo', 'Mostrar o modelo', '模型的显示'],
+  s3off: ['線だけ', 'Lines only', 'Solo líneas', 'Só linhas', '仅线条'],
+  s3soft: ['うすく', 'Faint', 'Tenue', 'Leve', '淡显'],
+  s3full: ['色つき', 'Coloured', 'En color', 'Colorido', '彩色'],
+  m3wrap: ['巻きつく線', 'Winding line', 'Línea enrollada', 'Linha enrolada', '缠绕线'],
+  hideBack: ['奥の線をかくす', 'Hide back lines', 'Ocultar líneas de atrás', 'Ocultar linhas de trás', '隐藏背面线条'],
+  mot_idol: ['アイドルダンス', 'Idol dance', 'Baile idol', 'Dança idol', '偶像舞蹈'],
+  mot_move: ['動く', 'Moving', 'En movimiento', 'Em movimento', '动起来'],
 });

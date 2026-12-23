@@ -4,14 +4,15 @@
 import { TAU, fft } from './fourier.js';
 import { laplaceFit3 } from './laplace.js';
 import { createGL } from './gl3.js';
-import { readModel, parseVMD, poseVerts, motionDur, dollModel, MOTIONS } from './meshio.js';
+import { readModel, parseVMD, poseVerts, motionDur, MOTIONS } from './meshio.js';
+import { SAMPLES } from './shapes.js';
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { method: 'y', slices: 22, pts: 2048, rot: true, mesh: false, groups: 4 };
-  let mesh = null, groups = [], fr = null, tm = 0, done = false, pause = 0;
-  let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, lastName = 'torus', loaded = false;
+  const P = { method: 'y', slices: 40, pts: 4096, rot: true, show: 'soft', hide: true, groups: 12 };
+  let mesh = null, groups = [], tm = 0, done = false, pause = 0;
+  let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, vy = 0, vp = 0, lastName = 'girl', loaded = false;
   const ptrs = new Map();
 
   // ---------- meshes
@@ -35,9 +36,10 @@ export function create(api) {
   /** Indexed mesh (possibly rigged): merge equal positions, remember which original vertex each one is. */
   function weldIdx(model) {
     const src = model.V, map = new Map(), V = [], orig = [], remap = new Int32Array(src.length / 3), fz = model.flipZ ? -1 : 1;
+    let pi = 0; const ps = model.parts, pt = ps && ((i) => { while (pi + 1 < ps.length && ps[pi + 1].base <= i) pi++; return pi; });
     for (let i = 0; i < src.length / 3; i++) {
       const x = src[3 * i], y = src[3 * i + 1], z = src[3 * i + 2] * fz;
-      const k = Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5);
+      const k = Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5) + (pt ? ',' + pt(i) : ''); // built-in parts move apart, so they are never welded together
       let j = map.get(k);
       if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(x, y, z); orig.push(i); }
       remap[i] = j;
@@ -48,7 +50,7 @@ export function create(api) {
       if (a !== b && b !== c && a !== c) { F.push(a, b, c); Fo.push(model.F[i], model.F[i + 1], model.F[i + 2]); }
     }
     const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
-    m.orig = Int32Array.from(orig); m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
+    m.orig = Int32Array.from(orig); m.remap = remap; m.parts = model.parts || null; m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
     return m;
   }
   function normalize(m) {
@@ -59,34 +61,6 @@ export function create(api) {
     m.xf = { c, s };
     return m;
   }
-  function gridMesh(nu, nv, f, closeU = true, closeV = true) {
-    const pos = [];
-    const P3 = (i, j) => f((i % nu) / nu, closeV ? (j % nv) / nv : j / (nv - 1));
-    for (let i = 0; i < (closeU ? nu : nu - 1); i++) for (let j = 0; j < (closeV ? nv : nv - 1); j++) {
-      const a = P3(i, j), b = P3(i + 1, j), c = P3(i + 1, j + 1), d = P3(i, j + 1);
-      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
-    }
-    return pos;
-  }
-  const SAMPLES = {
-    torus: () => gridMesh(64, 28, (u, v) => { const a = u * TAU, b = v * TAU, r = 1 + .42 * Math.cos(b); return [r * Math.cos(a), .42 * Math.sin(b), r * Math.sin(a)]; }),
-    knot: () => {
-      const c = (t) => [Math.sin(t) + 2 * Math.sin(2 * t), Math.cos(t) - 2 * Math.cos(2 * t), -Math.sin(3 * t)];
-      return gridMesh(220, 12, (u, v) => {
-        const t = u * TAU, p = c(t), q = c(t + .01), tg = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...tg);
-        const T0 = tg.map(x => x / l); let n = [T0[1], -T0[0], 0]; const nl = Math.hypot(...n) || 1; n = n.map(x => x / nl);
-        const bnn = [T0[1] * n[2] - T0[2] * n[1], T0[2] * n[0] - T0[0] * n[2], T0[0] * n[1] - T0[1] * n[0]], a = v * TAU, r = .45;
-        return [0, 1, 2].map(k => p[k] + r * (Math.cos(a) * n[k] + Math.sin(a) * bnn[k]));
-      });
-    },
-    vase: () => gridMesh(56, 40, (u, v) => { const a = u * TAU, y = v * 2 - 1, r = .38 + .22 * Math.sin(2.4 * y + .9) + .1 * Math.cos(5 * y); return [r * Math.cos(a), y, r * Math.sin(a)]; }, true, false),
-    ico: () => {
-      const g = (1 + Math.sqrt(5)) / 2, V = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]];
-      const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-      const pos = []; for (const f of F) for (const i of f) pos.push(...V[i]); return pos;
-    },
-  };
-
   // ---------- lines from a mesh
   function slices(m, K, ax = 1) {
     const V = m.V, F = m.F;
@@ -122,18 +96,67 @@ export function create(api) {
       }
       out.push(loops);
     }
-    // order: slice by slice, loops chained by distance, each loop started near the previous end
-    const order = []; let last = null;
+    // follow each limb from slice to slice, so that one chain of circles stays on one part of the body
+    const tracks = []; let open = [];
     for (const loops of out) {
-      const left = loops.slice();
-      while (left.length) {
-        let bi = 0, bj = 0, bd = Infinity;
-        left.forEach((l, i) => { if (!last) { bi = 0; bj = 0; bd = 0; return; } l.forEach((p, j) => { const d = (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2; if (d < bd) { bd = d; bi = i; bj = j; } }); });
-        const l = left.splice(bi, 1)[0], core = l.slice(0, -1), r = core.slice(bj).concat(core.slice(0, bj)); r.push(r[0]);
+      const cur = loops.map(l => { const c = [0, 0, 0]; for (const p of l) for (let a = 0; a < 3; a++) c[a] += p[a] / l.length; let r = 0; for (const p of l) r += Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / l.length; return { l, c, r }; });
+      const pairs = [];
+      open.forEach((t, i) => cur.forEach((q, j) => { const d = Math.hypot(t.c[0] - q.c[0], t.c[1] - q.c[1], t.c[2] - q.c[2]); if (d < .5 * (t.r + q.r) + 3 * (hi - lo) / K) pairs.push([d + Math.abs(t.r - q.r), i, j]); }));
+      pairs.sort((a, b) => a[0] - b[0]);
+      const ti = new Set(), nx = [];
+      for (const [, i, j] of pairs) { if (ti.has(i) || cur[j].t) continue; ti.add(i); cur[j].t = open[i].t; }
+      for (const q of cur) { if (!q.t) tracks.push(q.t = []); q.t.push(q.l); nx.push(q); }
+      open = nx;
+    }
+    // tracks one after another (nearest end first), each loop started near the previous end
+    const order = [], left = tracks; let last = null;
+    const d2 = (l) => { let b = Infinity; for (const p of l) b = Math.min(b, (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2); return b; };
+    while (left.length) {
+      let bi = 0, br = false, bd = Infinity;
+      if (last) left.forEach((t, i) => { const a = d2(t[0]), b = d2(t[t.length - 1]); if (a < bd) { bd = a; bi = i; br = false; } if (b < bd) { bd = b; bi = i; br = true; } });
+      const t = left.splice(bi, 1)[0]; if (br) t.reverse();
+      t.forEach((l, q) => {
+        let bj = 0; if (last) { let b = Infinity; l.forEach((p, j) => { const d = (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2; if (d < b) { b = d; bj = j; } }); }
+        const core = l.slice(0, -1), r = core.slice(bj).concat(core.slice(0, bj)); r.push(r[0]);
+        if (!q) r.head = true; // a new limb starts here
         order.push(r); last = r[r.length - 1];
-      }
+      });
     }
     return order;
+  }
+  /**
+   * Built-in models know their parts: wind one unbroken line around each part, down as one spiral and back up between its turns.
+   * A closed curve without hidden jumps needs only a few circles.
+   */
+  function wrapLines(m, K) {
+    const V = m.V, gap = 2 / Math.max(4, K), out = [];
+    for (const p of m.parts) {
+      const id = (i, j) => m.remap[p.base + j * p.nu + ((i % p.nu) + p.nu) % p.nu];
+      // length of the part along its axis, measured on the surface
+      const cum = new Float64Array(p.nv + 1);
+      for (let j = 1; j <= p.nv; j++) {
+        let d = 0; for (let i = 0; i < p.nu; i++) { const a = 3 * id(i, j - 1), b = 3 * id(i, j); d += Math.hypot(V[a] - V[b], V[a + 1] - V[b + 1], V[a + 2] - V[b + 2]); }
+        cum[j] = cum[j - 1] + d / p.nu;
+      }
+      const L = cum[p.nv]; if (!(L > 0)) continue;
+      const at = (i, f) => { // point on ring position i at length fraction f
+        const t = Math.max(0, Math.min(1, f)) * L; let j = 0; while (j < p.nv - 1 && cum[j + 1] < t) j++;
+        const d = cum[j + 1] - cum[j], u = d ? (t - cum[j]) / d : 0, a = id(i, j), b = id(i, j + 1);
+        const q = [0, 1, 2].map(x => V[3 * a + x] + (V[3 * b + x] - V[3 * a + x]) * u); q.k = [a, b, a, u, 0]; return q;
+      };
+      const T = Math.max(1, Math.round(L / (2 * gap) * (p.dense || 1))), n = p.nu, line = [];
+      if (p.long) { // along the part instead of around it
+        const st = Math.max(1, Math.round(n / Math.max(4, p.long))); let dn = true;
+        for (let i = 0; i < n; i += st) { for (let j = 0; j <= p.nv; j++) line.push(at(i, dn ? j / p.nv : 1 - j / p.nv)); dn = !dn; }
+      } else {
+        for (let q = 0; q <= T * n; q++) line.push(at(q, q / (T * n)));
+        for (let q = 1; q < n / 2; q++) line.push(at(q, 1));
+        for (let q = T * n; q >= 0; q--) line.push(at(q + (n >> 1), q / (T * n)));
+        for (let q = (n >> 1) - 1; q >= 0; q--) line.push(at(q, 0));
+      }
+      line.head = true; out.push(line);
+    }
+    return out;
   }
   function sharpEdges(m, deg = 32) {
     const V = m.V, F = m.F, edges = new Map(), nrm = [];
@@ -252,6 +275,7 @@ export function create(api) {
   function colorAt(m, k) {
     const C = m.col; if (!C) return null;
     const o = m.orig, a = o[k[0]], b = o[k[1]], c = o[k[2]], w1 = k[3], w2 = k[4], U = C.uv;
+    if (C.vc) { const q = C.vc, f = (x) => 255 * (q[3 * a + x] + (q[3 * b + x] - q[3 * a + x]) * w1 + (q[3 * c + x] - q[3 * a + x]) * w2); return liftRgb(f(0), f(1), f(2)); }
     let u = U[2 * a] + (U[2 * b] - U[2 * a]) * w1 + (U[2 * c] - U[2 * a]) * w2, v = U[2 * a + 1] + (U[2 * b + 1] - U[2 * a + 1]) * w1 + (U[2 * c + 1] - U[2 * a + 1]) * w2;
     if (Math.max(Math.abs(U[2 * a] - U[2 * b]), Math.abs(U[2 * a] - U[2 * c]), Math.abs(U[2 * a + 1] - U[2 * b + 1]), Math.abs(U[2 * a + 1] - U[2 * c + 1])) > .3) {
       const n = w1 > .5 && w1 >= w2 ? b : w2 > .5 ? c : a; u = U[2 * n]; v = U[2 * n + 1]; // a seam: take the nearest corner
@@ -309,43 +333,40 @@ export function create(api) {
     for (let m = 0; m < M; m++) { const a = P3[pl.at[m]], b = P3[(pl.at[m] + 1) % n], f = pl.fr[m]; X[m] = a[0] + (b[0] - a[0]) * f; Y[m] = a[1] + (b[1] - a[1]) * f; Z[m] = a[2] + (b[2] - a[2]) * f; }
     return { X, Y, Z, jump: pl.jump, C: pl.C, M };
   }
-  /** rank: fixed order of the frequencies (all poses of a motion share one, so circles do not swap places) */
-  function fourier3(c, rank) {
+  /**
+   * Fourier series of a closed 3D curve. ks: frequencies from biggest to smallest (all poses of a motion share one order,
+   * so circles do not swap places); a term { k, A, B, mag } is only made when somebody asks for it.
+   */
+  function fourier3(c, ks) {
     const M = c.M, H = M / 2, spec = [];
     for (const arr of [c.X, c.Y, c.Z]) { const re = Float64Array.from(arr), im = new Float64Array(M); fft(re, im); spec.push([re, im]); }
-    const terms = [];
-    for (let k = 1; k <= H; k++) {
-      const f = k === H ? 1 : 2;
-      const A = spec.map(([re]) => f * re[k] / M), B = spec.map(([, im]) => -f * im[k] / M);
-      terms.push({ k, A, B, mag: Math.hypot(...A, ...B) });
-    }
-    if (rank) return { c0: spec.map(([re]) => re[0] / M), terms: byRank(terms, rank), spec, M };
-    terms.sort((a, b) => b.mag - a.mag);
-    return { c0: spec.map(([re]) => re[0] / M), terms, spec, M };
+    const mag = new Float32Array(H + 1);
+    for (let k = 1; k <= H; k++) { let q = 0; for (const [re, im] of spec) q += re[k] * re[k] + im[k] * im[k]; mag[k] = Math.sqrt(q) * (k === H ? 1 : 2) / M; }
+    if (!ks) ks = bySize(mag);
+    const made = [];
+    return { M, len: H, spec, mag, ks, c0: spec.map(([re]) => re[0] / M),
+      term(i) { let t = made[i]; if (!t) { const k = ks[i], f = (k === H ? 1 : 2) / M; t = made[i] = { k, A: spec.map(q => f * q[0][k]), B: spec.map(q => -f * q[1][k]), mag: mag[k] }; } return t; } };
   }
-  function byRank(terms, rank) { const o = new Array(terms.length); for (const t of terms) o[rank[t.k]] = t; return o; }
-  function rebuild3(fr, n) {
-    const M = fr.M, keep = new Uint8Array(M / 2 + 1);
-    for (let i = 0; i < Math.min(n, fr.terms.length); i++) keep[fr.terms[i].k] = 1;
-    const out = [];
-    for (const [re0, im0] of fr.spec) {
-      const re = new Float64Array(M), im = new Float64Array(M);
-      re[0] = re0[0];
+  const bySize = (mag) => { const ks = new Int32Array(mag.length - 1).map((_, i) => i + 1); return ks.sort((a, b) => mag[b] - mag[a]); };
+  function rebuild3(g, n) {
+    const fr = g.fr, M = fr.M; if (n >= fr.len) return [g.curve.X, g.curve.Y, g.curve.Z];
+    const keep = new Uint8Array(M / 2 + 1); for (let i = 0; i < n; i++) keep[fr.ks[i]] = 1;
+    return fr.spec.map(([re0, im0]) => {
+      const re = new Float64Array(M), im = new Float64Array(M); re[0] = re0[0];
       for (let k = 1; k <= M / 2; k++) if (keep[k]) { re[k] = re0[k]; im[k] = im0[k]; if (k < M / 2) { re[M - k] = re0[M - k]; im[M - k] = im0[M - k]; } }
-      fft(re, im, true);
-      out.push(Float32Array.from(re, v => v / M));
-    }
-    return out;
+      fft(re, im, true); return Float32Array.from(re, v => v / M);
+    });
   }
-  /** Cut the ordered polylines into k runs of about the same number of points. */
+  /** Cut the ordered polylines into k runs of about the same length, preferably where a new limb starts. */
   function chunks(order, k) {
-    const tot = order.reduce((a, l) => a + l.length, 0), out = [[]];
-    let acc = 0;
-    for (const l of order) {
-      if (acc >= tot * out.length / k && out[out.length - 1].length && out.length < k) out.push([]);
-      out[out.length - 1].push(l); acc += l.length;
-    }
-    return out;
+    const len = order.map(l => { let d = 1e-6; for (let i = 1; i < l.length; i++) d += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1], l[i][2] - l[i - 1][2]); return (l.len = d); });
+    const tot = len.reduce((a, b) => a + b, 0), aim = tot / k, out = [[]]; let acc = 0;
+    order.forEach((l, i) => {
+      const cur = out[out.length - 1], left = k - out.length;
+      if (cur.length && left > 0 && (acc > aim * .85 || (l.head && (acc > aim * .3 || order.length - i <= left)))) { out.push([]); acc = 0; }
+      out[out.length - 1].push(l); acc += len[i];
+    });
+    return out.map(g => { g.len = g.reduce((a, l) => a + l.len, 0); return g; });
   }
   /**
    * Cover the whole surface with one wandering line: scatter points evenly over the triangles
@@ -409,42 +430,47 @@ export function create(api) {
   }
   function build(m) {
     mesh = m;
-    let order = P.method === 'edge' ? sharpEdges(m) : P.method === 'surf' ? surfacePath(m, Math.max(300, Math.min(4000, P.slices * 60))) : null;
+    let method = P.method; if (method === 'wrap' && !m.parts) method = 'y';
+    let order = method === 'edge' ? sharpEdges(m) : method === 'surf' ? surfacePath(m, Math.max(300, Math.min(6000, P.slices * 60))) : method === 'wrap' ? wrapLines(m, P.slices) : null;
     if (!order) {
-      if (P.method === 'grid') { const k = Math.max(4, Math.round(P.slices * .6)); order = [0, 1, 2].flatMap(ax => slices(m, k, ax)); }
-      else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[P.method] ?? 1);
+      if (method === 'grid') { const k = Math.max(4, Math.round(P.slices * .5)); order = [0, 1, 2].flatMap(ax => slices(m, k, ax)); }
+      else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[method] ?? 1);
     }
     if (!order.length) { toast(T('m3Err')); return; }
     if (m.col) for (const l of order) for (const q of l) if (q.k) q.c = colorAt(m, q.k);
-    const parts = chunks(order, P.groups).filter(g => g.length), tot = order.reduce((a, l) => a + l.length, 0);
-    const Ms = parts.map(g => { const len = g.reduce((a, l) => a + l.length, 0); let M = 256; while (M * 2 <= P.pts * 1.4 * len / tot && M * 2 <= P.pts) M *= 2; return M; });
-    groups = parts.map((g, gi) => makeGroup(g, Ms[gi], gi));
-    fr = groups[0].fr; tm = 0; done = false; loaded = true;
+    const parts = chunks(order, P.groups).filter(g => g.length), tot = parts.reduce((a, g) => a + g.len, 0);
+    const Ms = parts.map(g => { let M = 64; while (M * 2 <= P.pts * 1.42 * g.len / tot && M * 2 <= P.pts) M *= 2; return M; });
+    const plans = parts.map((g, gi) => plan3(g, Ms[gi]));
+    groups = parts.map((g, gi) => makeGroup(sample3(g, plans[gi]), gi));
+    tm = 0; done = false; loaded = true;
     mesh.view = null; viewKey = -1; glFor = null;
-    anim.parts = parts; anim.plans = groups.map(g => g.plan);
+    anim.parts = parts; anim.plans = plans;
     startAnim();
   }
-  const makeGroup = (g, M, gi, plan = plan3(g, M), rank = null) => { const curve = sample3(g, plan); return { curve, plan, fr: fourier3(curve, rank), rec: null, recN: -1, lp: null, gi, color: gi ? api.PAL[gi % api.PAL.length] : null }; };
+  const makeGroup = (curve, gi, ks = null) => ({ curve, fr: fourier3(curve, ks), rec: null, recN: -1, lp: null, gi, color: gi ? api.PAL[gi % api.PAL.length] : null });
 
   // ---------- motion: the lines are tied to the surface (anchors), so they move with the bones
   const FPS = 15;
   const motionTime = (f) => f / FPS;
-  const anim = { parts: null, plans: null, frames: [], t: 0, job: null, motion: null, vmd: null };
+  const anim = { parts: null, plans: null, ks: null, frames: [], t: 0, job: null, motion: null, vmd: null };
   const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
   function startAnim() {
     if (anim.job) anim.job.cancel = true;
-    anim.frames = []; anim.t = 0;
+    anim.frames = []; anim.t = 0; posed.clear();
     syncMotionUI();
     if (!mesh || !mesh.model || anim.motion == null) return;
     const my = anim.job = { cancel: false };
     bake(my).catch(e => { console.error(e); toast(T('m3Err')); });
   }
-  /** rank[k]: place of frequency k when sorted by its average size over the given poses */
-  function rankOf(gs) {
-    const H = gs[0].fr.M / 2, sum = new Float64Array(H + 1), rank = new Int32Array(H + 1);
-    for (const g of gs) for (const t of g.fr.terms) sum[t.k] += t.mag;
-    Array.from({ length: H }, (_, i) => i + 1).sort((a, b) => sum[b] - sum[a]).forEach((k, i) => { rank[k] = i; });
-    return rank;
+  /** Pose f of the motion as circle groups; only the last few are kept, the baked curves are small. */
+  const posed = new Map();
+  function poseAt(f) {
+    let g = posed.get(f);
+    if (!g) {
+      g = anim.frames[f].map((c, gi) => makeGroup(c, gi, anim.ks[gi]));
+      posed.set(f, g); if (posed.size > (S.basis === 'laplace' ? 90 : 5)) posed.delete(posed.keys().next().value);
+    }
+    return g;
   }
   async function bake(my) {
     const model = mesh.model, motion = anim.motion === 'vmd' ? anim.vmd : anim.motion;
@@ -454,8 +480,9 @@ export function create(api) {
     const need = new Set();
     for (const g of anim.parts) for (const l of g) for (const q of l) { const k = q.k; need.add(k[0]); need.add(k[1]); need.add(k[2]); }
     const wids = [...need], oids = wids.map(w => mesh.orig[w]);
-    const raw = new Float32Array(model.V.length), W = new Float64Array(mesh.V.length), { c, s } = mesh.xf, fz = mesh.fz;
-    const out = []; let ranks = null;
+    const raw = new Float32Array(mesh.src.length), W = new Float64Array(mesh.V.length), { c, s } = mesh.xf, fz = mesh.fz;
+    const out = [], sums = anim.plans.map(pl => new Float32Array(pl.M / 2 + 1));
+    const flat = anim.parts.map(g => g.flat()); let t0 = performance.now();
     for (let f = 0; f < nF; f++) {
       if (my.cancel) return;
       poseVerts(model, motion, motionTime(f), oids, raw);
@@ -463,28 +490,30 @@ export function create(api) {
         const w = wids[i], o = oids[i];
         W[3 * w] = (raw[3 * o] - c[0]) * s; W[3 * w + 1] = (raw[3 * o + 1] - c[1]) * s; W[3 * w + 2] = (raw[3 * o + 2] * fz - c[2]) * s;
       }
-      const place = (q) => { const [a, b, e, u, v] = q.k; const o = [0, 1, 2].map(x => W[3 * a + x] + (W[3 * b + x] - W[3 * a + x]) * u + (W[3 * e + x] - W[3 * a + x]) * v); o.c = q.c; return o; };
-      out.push(anim.parts.map((g, gi) => makeGroup(g.map(l => l.map(place)), anim.plans[gi].M, gi, anim.plans[gi], ranks && ranks[gi])));
-      if (!ranks) ranks = out[0].map(g => rankOf([g]));
-      if (f % 3 === 2) {
-        anim.prog = Math.round((f + 1) / nF * 100);
-        await new Promise(r => setTimeout(r, 0));
-        if (my.cancel) return;
-        if (f === 2) { anim.frames = out; } // start playing early
-      }
+      const at = (q, x) => { const k = q.k, a = W[3 * k[0] + x]; return a + (W[3 * k[1] + x] - a) * k[3] + (W[3 * k[2] + x] - a) * k[4]; };
+      out.push(flat.map((P3, gi) => {
+        const pl = anim.plans[gi], M = pl.M, o = [0, 1, 2].map(() => new Float32Array(M));
+        for (let m = 0; m < M; m++) { const a = P3[pl.at[m]], b = P3[(pl.at[m] + 1) % pl.n], u = pl.fr[m]; for (let x = 0; x < 3; x++) { const p = at(a, x); o[x][m] = p + (at(b, x) - p) * u; } }
+        const cv = { X: o[0], Y: o[1], Z: o[2], jump: pl.jump, C: pl.C, M };
+        if (f % 4 === 0) { const mg = fourier3(cv, NOKS).mag, q = sums[gi]; for (let k = 1; k < q.length; k++) q[k] += mg[k]; }
+        return cv;
+      }));
+      if (f === 2) { anim.ks = sums.map(bySize); posed.clear(); anim.frames = out; } // start playing early
+      if (performance.now() - t0 > 14) { anim.prog = Math.round((f + 1) / nF * 100); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
     }
     if (my.cancel) return;
     // final order: by average size over the whole motion
-    anim.parts.forEach((_, gi) => { const r = rankOf(out.map(f => f[gi])); for (const f of out) { const g = f[gi]; g.fr.terms = byRank(g.fr.terms, r); g.recN = -1; g.lp = null; } });
+    anim.ks = sums.map(bySize); posed.clear();
     anim.frames = out; anim.job = null;
-    toast(T('m3Moving'), true);
+    if (!quiet) toast(T('m3Moving'), true);
   }
+  const NOKS = new Int32Array(0); let quiet = false;
   function syncMotionUI() {
     const box = $('m3mot'), sel = $('s-3mot');
     const rig = !!(mesh && mesh.model);
     box.hidden = !rig;
     if (!rig) return;
-    const opts = [['', T('motNone')], ...MOTIONS.map(k => [k, T('mot_' + k)])];
+    const opts = [['', T('motNone')], ...(mesh.model.motions || MOTIONS).map(k => [k, T('mot_' + k)])];
     if (anim.vmd) opts.push(['vmd', T('motVmd') + (anim.vmdName ? ': ' + anim.vmdName : '')]);
     (mesh.model.anims || []).forEach((a, i) => opts.push(['a' + i, a.name]));
     const cur = anim.motion == null ? '' : anim.motion === 'vmd' ? 'vmd' : typeof anim.motion === 'number' ? 'a' + anim.motion : anim.motion;
@@ -497,13 +526,18 @@ export function create(api) {
     startAnim();
   }
 
+  /** Built-in model: it brings its own best settings (kind of line, density, groups, view, motion). */
   function loadSample(name) {
-    lastName = name;
-    if (name === 'ico') { P.method = 'edge'; $('s-3m').value = 'edge'; } else if (P.method === 'edge' && !srcFile) { P.method = 'y'; $('s-3m').value = 'y'; }
-    srcFile = null; anim.vmd = null;
-    if (name === 'doll') { anim.motion = 'idle'; srcFile = weldIdx(dollModel()); build(srcFile); return; }
-    anim.motion = null;
-    build(weld(SAMPLES[name]()));
+    const q = SAMPLES[name] || SAMPLES.girl, st = q.set, small = api.isMobile();
+    lastName = SAMPLES[name] ? name : 'girl'; anim.vmd = null; anim.motion = st.motion || null;
+    P.method = st.method || 'wrap'; P.slices = st.slices || 40; P.groups = st.groups || 12; P.pts = Math.min(st.pts || 4096, small ? 4096 : 8192);
+    yaw = st.yaw || 0; pitch = st.pitch ?? .15; zoom = st.zoom || 1; vy = vp = 0; home = { yaw, pitch, zoom }; setTog('b-3rot', 'rot', st.rot !== false);
+    syncUI(); srcFile = weldIdx(q.make(small ? .75 : 1)); quiet = true; build(srcFile);
+    document.querySelectorAll('#m3s [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === lastName)));
+  }
+  function syncUI() {
+    $('s-3m').querySelector('[value=wrap]').hidden = false; $('s-3m').value = P.method; $('s-3pts').value = P.pts;
+    for (const [id, k] of [['r-3sl', 'slices'], ['r-3grp', 'groups']]) { const r = $(id); r.value = P[k]; $('o-' + id.slice(2)).value = r.value; api.fill(r); }
   }
   let srcFile = null;
   async function loadFiles(files) {
@@ -522,7 +556,10 @@ export function create(api) {
         else if (model.anims && model.anims.length) anim.motion = 0;
         else anim.motion = model.rig ? 'idle' : null;
       }
-      build(srcFile); yaw = frontYaw();
+      quiet = false; lastName = ''; document.querySelectorAll('#m3s [data-s]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      if (P.method === 'wrap') P.method = 'y';
+      syncUI(); $('s-3m').querySelector('[value=wrap]').hidden = true;
+      home = { yaw: model.rig ? 0 : .6, pitch: model.rig ? 0 : -.25, zoom: 1 }; ({ yaw, pitch, zoom } = home); build(srcFile);
       toast(model.rig ? T('m3Rigged') : T('m3Loaded'), true);
       api.closeSheet();
     } catch (e) {
@@ -545,6 +582,7 @@ export function create(api) {
   $('b-vmd').onclick = () => $('f-vmd').click();
   $('f-vmd').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVMD(f); };
   $('s-3mot').onchange = (e) => setMotion(e.target.value);
+  $('m3s').innerHTML = Object.keys(SAMPLES).map(k => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th"></i><span data-i="s3${k}"></span></button>`).join('');
   document.querySelectorAll('#m3s [data-s]').forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
   $('s-3m').onchange = (e) => { P.method = e.target.value; if (srcFile) build(srcFile); else if (mesh) build(mesh); };
   $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
@@ -554,12 +592,13 @@ export function create(api) {
   const rg = $('r-3grp'), og = $('o-3grp');
   const ug = () => { api.fill(rg); og.value = rg.value; };
   rg.addEventListener('input', ug); rg.addEventListener('change', () => { P.groups = +rg.value; if (mesh) build(mesh); }); ug();
-  const tog = (id, k) => { $(id).onclick = () => { P[k] = !P[k]; $(id).setAttribute('aria-pressed', String(P[k])); $(id).classList.toggle('on', P[k]); }; };
-  tog('b-3rot', 'rot'); tog('b-3mesh', 'mesh');
-  api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { yaw = frontYaw(); pitch = .35; zoom = 1; } });
-  /** viewing angle at which the model faces the camera (files: by their stated front; samples keep the old 3/4 view) */
-  function frontYaw() { return mesh && mesh.model && mesh.model.rig ? 0 : .6; }
-  { const hook = () => { window.FouriTre.view3d = (y, p, r) => { if (y != null) yaw = y; if (p != null) pitch = p; if (r != null) P.rot = r; }; }; window.FouriTre ? hook() : setTimeout(hook, 0); }
+  const setTog = (id, k, v) => { P[k] = v; $(id).setAttribute('aria-pressed', String(v)); $(id).classList.toggle('on', v); };
+  for (const [id, k] of [['b-3rot', 'rot'], ['b-3hide', 'hide']]) $(id).onclick = () => setTog(id, k, !P[k]);
+  const setShow = (v) => { P.show = v; document.querySelectorAll('#m3show button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v))); };
+  document.querySelectorAll('#m3show button').forEach(b => { b.onclick = () => setShow(b.dataset.v); });
+  let home = { yaw: 0, pitch: 0, zoom: 1 };
+  api.cv.addEventListener('dblclick', () => { if (api.active('3d')) { ({ yaw, pitch, zoom } = home); vy = vp = 0; } });
+  { const hook = () => { window.FouriTre.view3d = (y, p, r, z) => { if (y != null) yaw = y; if (p != null) pitch = p; if (r != null) P.rot = r; if (z != null) zoom = z; }; window.FouriTre.sample3d = (n) => loadSample(n); window.FouriTre.anim3d = () => ({ prog: anim.job ? anim.prog || 0 : 100, frames: anim.frames.length, groups: groups.length, set t(v) { anim.t = v; } }); }; window.FouriTre ? hook() : setTimeout(hook, 0); }
 
   // ---------- drawing
   function proj(W, H) {
@@ -575,26 +614,32 @@ export function create(api) {
   function draw(ctx, fdt, opts = {}) {
     const W = api.W, H = api.H;
     api.drawBg(ctx, W, H, opts);
-    if (!fr) return;
-    if (P.rot && !drag && !pinch && S.playing) yaw += .35 * fdt;
+    if (!groups.length) return;
+    if (!drag && !pinch) { // a flick keeps turning and slows down; otherwise the slow turntable
+      const e = Math.exp(-3.2 * fdt); yaw += vy * fdt; pitch = clampP(pitch + vp * fdt); vy *= e; vp *= e;
+      if (P.rot && S.playing) yaw += .35 * fdt * (1 - Math.min(1, Math.abs(vy) / 2));
+    }
     const moving = animOn();
     if (moving) {
       if (S.playing) anim.t += fdt;
       const nF = anim.frames.length, x = anim.t * FPS, i = Math.floor(x) % nF;
       fa = i; fb = (i + 1) % nF; ft = x - Math.floor(x);
       if (anim.job && fb === 0) { fb = fa; ft = 0; } // still being computed: wait at the last pose
-      groups = anim.frames[fa]; next = fb !== fa ? anim.frames[fb] : null; fr = groups[0].fr;
+      groups = poseAt(fa); next = fb !== fa ? poseAt(fb) : null;
     } else { next = null; ft = 0; }
     if (S.playing) {
       if (api.revealing || moving) { done = false; tm = (tm + TAU * fdt / S.dur) % TAU; }
       else if (!done) { tm += TAU * fdt / S.dur; if (tm >= TAU) { tm = TAU; done = true; pause = 1; } }
-      else if (S.fx.loop) { pause -= fdt; if (pause <= 0) { done = false; tm = 0; } }
+      else if (S.fx.loop || S.fx.circles || S.fx.dots) { pause -= fdt; if (S.fx.loop && pause <= 0) { done = false; tm = 0; } }
     }
     if (S.basis === 'laplace') lapWork();
-    const pr = proj(W, H);
-    if (P.mesh && mesh && !drawModelGL(ctx, pr, W, H, moving)) drawModel(ctx, pr, W, H, moving);
-    groups.forEach((g, i) => drawGroup(ctx, g, pr, next && next[i]));
+    const pr = proj(W, H), cs = groups.map((g, i) => curveOf(g, next && next[i])), view = drawGL(ctx, pr, W, H, moving, cs);
+    if (!view) { if (P.show !== 'off') drawModel(ctx, pr, W, H, moving); cs.forEach(c => drawCurve(ctx, c, pr)); }
+    // circles: only the biggest chains, so that they can be read; every group shows its moving dot
+    const big = groups.length > 8 ? new Set(groups.map((g, i) => [g.fr.mag[g.fr.ks[0]], i]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1])) : null;
+    cs.forEach((c, i) => drawChain(ctx, c, pr, !big || big.has(i)));
   }
+  const clampP = (v) => Math.max(-1.45, Math.min(1.45, v));
   // ---------- the original model under the lines, posed like the lines when a motion plays.
   // WebGL draws every face with its texture; without WebGL the canvas version below draws the largest faces.
   let gl = null, glTried = false, glFor = null, glM = null;
@@ -604,18 +649,44 @@ export function create(api) {
     if (!Fo) return { P0: Float32Array.from(mesh.V), F: mesh.F, parts: [{ start: 0, count: mesh.F.length, img: -1 }] };
     // vertices in use, faces grouped by material
     const nt = Fo.length / 3, loc = new Int32Array(mesh.src.length / 3).fill(-1), ids = [], by = new Map();
-    for (let t = 0; t < nt; t++) { const k = C ? C.mat[Fo[3 * t]] : -1; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+    for (let t = 0; t < nt; t++) { const k = C && C.mat ? C.mat[Fo[3 * t]] : -1; if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
     const F = new Uint32Array(Fo.length), parts = []; let o = 0;
     for (const [k, ts] of by) {
-      const M = C && C.mats[k], start = o, img = M && M.img >= 0 && C.imgs[M.img] ? M.img : -1;
+      const M = C && C.mats && C.mats[k], start = o, img = M && M.img >= 0 && C.imgs[M.img] ? M.img : -1;
       for (const t of ts) for (let e = 0; e < 3; e++) { const v = Fo[3 * t + e]; if (loc[v] < 0) { loc[v] = ids.length; ids.push(v); } F[o++] = loc[v]; }
       parts.push({ start, count: o - start, img, col: !M ? null : C.linear ? M.f.map(lin) : img >= 0 ? [1, 1, 1] : M.f.map(v => Math.min(1, v)), sc: M && M.sc, off: M && M.off });
     }
     const P0 = new Float32Array(ids.length * 3), uv = new Float32Array(ids.length * 2);
-    ids.forEach((v, j) => { P0[3 * j] = (mesh.src[3 * v] - c[0]) * s; P0[3 * j + 1] = (mesh.src[3 * v + 1] - c[1]) * s; P0[3 * j + 2] = (mesh.src[3 * v + 2] * fz - c[2]) * s; if (C) { uv[2 * j] = C.uv[2 * v]; uv[2 * j + 1] = C.uv[2 * v + 1]; } });
-    return { P0, F, uv, parts, imgs: C ? Object.assign([], C.imgs) : [], ids };
+    ids.forEach((v, j) => { P0[3 * j] = (mesh.src[3 * v] - c[0]) * s; P0[3 * j + 1] = (mesh.src[3 * v + 1] - c[1]) * s; P0[3 * j + 2] = (mesh.src[3 * v + 2] * fz - c[2]) * s; if (C && C.uv) { uv[2 * j] = C.uv[2 * v]; uv[2 * j + 1] = C.uv[2 * v + 1]; } });
+    let vc = null; if (C && C.vc) { vc = new Float32Array(ids.length * 3); ids.forEach((v, j) => { for (let x = 0; x < 3; x++) vc[3 * j + x] = C.vc[3 * v + x]; }); }
+    return { P0, F, uv, vc, parts, imgs: C ? Object.assign([], C.imgs) : [], ids };
   }
-  function drawModelGL(ctx, pr, W, H, moving) {
+  let lbuf = null;
+  /** Lines of all groups as one buffer for the graphics card: x y z + rgba per point, alpha 0 = no segment to the next point. */
+  function packLines(cs) {
+    const n = cs.reduce((a, c) => a + c.M + 1, 0), bytes = (n + 1) * 16;
+    if (!lbuf || lbuf.byteLength < bytes) lbuf = new ArrayBuffer(bytes * 1.25 >> 4 << 4);
+    const f = new Float32Array(lbuf), b = new Uint8Array(lbuf), dk = P.show === 'full' ? .62 : 1; let o = 0; // on the coloured model the lines are drawn darker, like ink
+    for (const { g, rec, M, CC, col, kEnd } of cs) {
+      const [X, Y, Z] = rec, jump = g.curve.jump, q = CC ? null : api.rgb(col), rain = S.fx.rain;
+      for (let m = 0; m <= M; m++, o++) {
+        const i = m === M ? 0 : m; f[4 * o] = X[i]; f[4 * o + 1] = Y[i]; f[4 * o + 2] = Z[i];
+        const k = 16 * o + 12;
+        if (rain) { const c = RB[Math.floor((m / M + g.gi * .13) * 64) & 63]; b[k] = c[0]; b[k + 1] = c[1]; b[k + 2] = c[2]; }
+        else if (CC) { b[k] = CC[3 * i] * dk; b[k + 1] = CC[3 * i + 1] * dk; b[k + 2] = CC[3 * i + 2] * dk; }
+        else { b[k] = q[0]; b[k + 1] = q[1]; b[k + 2] = q[2]; }
+        b[k + 3] = m >= kEnd || m === M || jump[i] ? 0 : q ? Math.round(255 * q[3]) : 255;
+      }
+    }
+    return { data: lbuf, n: o };
+  }
+  const RB = Array.from({ length: 64 }, (_, i) => { const f = (n) => { const k = (n + i / 64 * 12) % 12; return Math.round(255 * (.64 - .32 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; });
+  /** How closely the circles in use follow the surface: with few circles nothing may hide, the rough shape cuts through the model. */
+  function closeness(cs) {
+    let e = 0; for (const { g, n } of cs) { const fr = g.fr; let q = 0; for (let i = n; i < fr.len; i++) q += fr.mag[fr.ks[i]] ** 2; e += Math.sqrt(q / 2) / cs.length; }
+    return Math.max(0, Math.min(1, (.05 - e) / .035));
+  }
+  function drawGL(ctx, pr, W, H, moving, cs) {
     if (!glTried) { glTried = true; try { gl = createGL(); } catch (e) { gl = null; } }
     if (!gl || gl.lost) return false;
     if (glFor !== mesh) {
@@ -629,10 +700,13 @@ export function create(api) {
       glM.ids.forEach((v, j) => { Pt[3 * j] = (raw[3 * v] - c[0]) * s; Pt[3 * j + 1] = (raw[3 * v + 1] - c[1]) * s; Pt[3 * j + 2] = (raw[3 * v + 2] * fz - c[2]) * s; });
       return Pt;
     };
-    const mk = (f) => (moving ? `${anim.motion}:${f}:${anim.vmdName || ''}` : 'rest'), q = api.rgb(S.col.ci);
-    const im = gl.draw(ctx.canvas.width, ctx.canvas.height, W, H, pr.view, mk(fa), mk(moving ? fb : 0), moving ? ft : 0, compute, [0, 1, 2].map(i => (q[i] * .35 + 235 * .65) / 255));
+    const mk = (f) => (moving ? `${anim.motion}:${f}:${anim.vmdName || ''}` : 'rest'), q = api.rgb(S.col.ci), show = P.show !== 'off';
+    const hide = P.hide ? closeness(cs) : 0, L = packLines(cs);
+    const im = gl.draw(ctx.canvas.width, ctx.canvas.height, W, H, pr.view,
+      show || hide > 0 ? { a: mk(fa), b: mk(moving ? fb : 0), t: moving ? ft : 0, compute, plain: [0, 1, 2].map(i => (q[i] * .35 + 235 * .65) / 255), alpha: P.show === 'full' ? .96 : show ? .42 : 0 } : null,
+      { data: L.data, n: L.n, lw: Math.max(1, S.lw * (groups.length > 8 ? .75 : .85)), back: 1 - .93 * hide, glow: S.fx.glow });
     if (!im) return false;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .72; ctx.drawImage(im, 0, 0); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(im, 0, 0); ctx.restore();
     return true;
   }
   const VIEW_MAX = 5000, SHADES = 8;
@@ -710,7 +784,7 @@ export function create(api) {
       g.closePath();
     }
     if (cur) g.fill();
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .42; ctx.drawImage(viewCv, 0, 0); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = P.show === 'full' ? .9 : .42; ctx.drawImage(viewCv, 0, 0); ctx.restore();
   }
   // ---------- Laplace: damped ellipses e^{σu}(A cos 2πku + B sin 2πku), fitted a few groups per frame
   const lapK = () => Math.min(S.N, api.LAPMAX);
@@ -720,7 +794,7 @@ export function create(api) {
     const K = lapK(), c = g.curve, M = c.M, N = Math.min(256, M), st = M / N;
     const X = new Float64Array(N), Y = new Float64Array(N), Z = new Float64Array(N);
     for (let i = 0; i < N; i++) { X[i] = c.X[i * st]; Y[i] = c.Y[i * st]; Z[i] = c.Z[i * st]; }
-    const ks = g.fr.terms.slice(0, K).map(t => t.k).filter(k => k < N / 2);
+    const ks = Array.from(g.fr.ks.slice(0, K)).filter(k => k < N / 2);
     g.lp = { K, fit: laplaceFit3(X, Y, Z, ks, 6), recK: -1, rec: null };
   }
   function lapWork() {
@@ -747,11 +821,12 @@ export function create(api) {
     return out;
   }
   const lerpBuf = [];
-  function recAt(g, n, lap) { if (lap) return lapRec(g, n); if (g.recN !== n) { g.rec = rebuild3(g.fr, n); g.recN = n; } return g.rec; }
-  function drawGroup(ctx, g, pr, g2) {
+  function recAt(g, n, lap) { if (lap) return lapRec(g, n); if (g.recN !== n) { g.rec = rebuild3(g, n); g.recN = n; } return g.rec; }
+  /** The curve of one group right now: blended between two poses, with its colours. */
+  function curveOf(g, g2) {
     const fr = g.fr, curve = g.curve, M = fr.M, lap = useLap(g);
     if (g2 && (g2.fr.M !== M || useLap(g2) !== lap)) g2 = null;
-    const n = lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), fr.terms.length);
+    const n = lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), fr.len);
     let rec = recAt(g, n, lap);
     if (g2 && ft > 0) {
       const a = rec, b = recAt(g2, n, lap); rec = lerpBuf[g.gi]; if (!rec || rec[0].length !== M) rec = lerpBuf[g.gi] = [0, 1, 2].map(() => new Float32Array(M));
@@ -759,60 +834,48 @@ export function create(api) {
     }
     // line colour: the model's own colours ('src'), one colour ('mono') or one colour per circle group ('multi')
     const mode = S.lineCol, col = mode === 'mono' ? S.col.tr : mode === 'multi' ? api.PAL[g.gi % api.PAL.length] : g.color || S.col.tr;
-    // curve, bucketed by depth for a 3D feel
-    const kEnd = done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M), B = 8;
-    const Q = new Float32Array((kEnd + 1) * 3);
+    return { g, g2, rec, n, M, lap, mode, col, CC: mode === 'src' && curve.C ? curve.C : null, kEnd: done || api.revealing || animOn() ? M : Math.floor(tm / TAU * M) };
+  }
+  /** Canvas version of the lines, for browsers without WebGL. */
+  function drawCurve(ctx, { g, rec, M, mode, col, CC, kEnd }, pr) {
+    const curve = g.curve, B = CC && !S.fx.rain ? 4 : 8, Q = new Float32Array((kEnd + 1) * 3), bins = new Map();
     for (let m = 0; m <= kEnd; m++) { const q = pr(rec[0][m % M], rec[1][m % M], rec[2][m % M]); Q[3 * m] = q[0]; Q[3 * m + 1] = q[1]; Q[3 * m + 2] = q[2]; }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, S.lw * .85);
     if (S.fx.glow) { ctx.shadowBlur = 10; ctx.shadowColor = col; }
-    const CC = mode === 'src' && curve.C && !S.fx.rain ? curve.C : null;
-    if (CC) {
-      // the model's own colours: one path per (colour bin, depth)
-      const bins = new Map(), BD = 4;
-      for (let m = 0; m < kEnd; m++) {
-        if (curve.jump[m]) continue;
-        const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(BD - 1, Math.floor((z + 1.2) / 2.4 * BD)));
-        const key = ((CC[3 * m] >> 4) << 9) | ((CC[3 * m + 1] >> 4) << 5) | ((CC[3 * m + 2] >> 4) << 1) | 0, kk = key * 4 + b;
-        let pth = bins.get(kk); if (!pth) { pth = new Path2D(); bins.set(kk, pth); }
-        pth.moveTo(Q[3 * m], Q[3 * m + 1]); pth.lineTo(Q[3 * m + 3], Q[3 * m + 4]);
-      }
-      const list = [...bins.entries()].sort((x, y) => (y[0] & 3) - (x[0] & 3));
-      for (const [kk, pth] of list) {
-        const key = kk >> 2, b = kk & 3, r = ((key >> 9) & 15) * 16 + 8, g = ((key >> 5) & 15) * 16 + 8, bl = ((key >> 1) & 15) * 16 + 8;
-        ctx.strokeStyle = `rgba(${r},${g},${bl},${1 - b / BD * .6})`; ctx.stroke(pth);
-      }
-    } else {
-      const paths = Array.from({ length: B }, () => new Path2D());
-      for (let m = 0; m < kEnd; m++) {
-        if (curve.jump[m]) continue;
-        const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(B - 1, Math.floor((z + 1.2) / 2.4 * B)));
-        paths[b].moveTo(Q[3 * m], Q[3 * m + 1]); paths[b].lineTo(Q[3 * m + 3], Q[3 * m + 4]);
-      }
-      for (let b = B - 1; b >= 0; b--) {
-        const a = 1 - b / B * .75;
-        ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : api.rgba(col, a);
-        ctx.stroke(paths[b]);
-      }
+    for (let m = 0; m < kEnd; m++) {
+      if (curve.jump[m]) continue;
+      const z = (Q[3 * m + 2] + Q[3 * m + 5]) / 2, b = Math.max(0, Math.min(B - 1, Math.floor((z + 1.2) / 2.4 * B)));
+      const kk = (CC && !S.fx.rain ? ((CC[3 * m] >> 4) << 8) | ((CC[3 * m + 1] >> 4) << 4) | (CC[3 * m + 2] >> 4) : 0) * 8 + b;
+      let pth = bins.get(kk); if (!pth) bins.set(kk, pth = new Path2D());
+      pth.moveTo(Q[3 * m], Q[3 * m + 1]); pth.lineTo(Q[3 * m + 3], Q[3 * m + 4]);
+    }
+    for (const [kk, pth] of [...bins.entries()].sort((x, y) => (y[0] & 7) - (x[0] & 7))) {
+      const key = kk >> 3, b = kk & 7, a = 1 - b / B * .65;
+      ctx.strokeStyle = S.fx.rain ? `hsla(${b * 40 + 20},85%,62%,${a})` : CC ? `rgba(${(key >> 8) * 16 + 8},${((key >> 4) & 15) * 16 + 8},${(key & 15) * 16 + 8},${a})` : api.rgba(col, a);
+      ctx.stroke(pth);
     }
     ctx.shadowBlur = 0;
-    // ellipse chain: the biggest few drawn boldly, the rest folded into one thin line
-    if ((!done || api.hi >= 0) && (S.fx.circles || S.fx.dots)) {
-      const T3 = lap ? g.lp.fit.terms : fr.terms;
-      const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 12 ? .2 : groups.length > 4 ? .5 : 1) * (curve.C ? .6 : 1))));
-      // circles: the set circle colour ('mono'), else the colour of what this group is drawing right now
-      let cc = api.rgb(S.col.ci); const ca = cc[3] * (mode === 'mono' ? 1 : .85);
-      if (CC) { const ix = Math.min(M - 1, Math.floor((tm / TAU % 1) * M)) * 3; cc = [CC[ix], CC[ix + 1], CC[ix + 2], cc[3]]; }
-      else if (mode !== 'mono') { const q = api.rgb(col); cc = [q[0], q[1], q[2], cc[3]]; }
-      const arm = api.lighten(cc, mode === 'mono' ? .4 : .2), u = tm / TAU;
-      const T4 = g2 && ft > 0 ? (lap ? g2.lp.fit.terms : g2.fr.terms) : null, c1 = T4 && (lap ? g2.lp.fit.c0 : g2.fr.c0);
+  }
+  /** Ellipse chain: the biggest few drawn boldly, some more folded into one thin line that ends at the pen. full = false: just the pen. */
+  function drawChain(ctx, { g, g2, rec, n, M, lap, mode, col, CC }, pr, full) {
+    if (!((!done || api.hi >= 0) && (S.fx.circles || S.fx.dots))) return;
+    const x = tm / TAU * M, m0 = Math.floor(x) % M, m1 = (m0 + 1) % M, xf = x - Math.floor(x), tp = pr(...rec.map(a => a[m0] + (a[m1] - a[m0]) * xf));
+    // circles: the set circle colour ('mono'), else the colour of what this group is drawing right now
+    let cc = api.rgb(S.col.ci); const ca = cc[3] * (mode === 'mono' ? 1 : .85);
+    if (CC) cc = [CC[3 * m0], CC[3 * m0 + 1], CC[3 * m0 + 2], cc[3]];
+    else if (mode !== 'mono') { const q = api.rgb(col); cc = [q[0], q[1], q[2], cc[3]]; }
+    const arm = api.lighten(cc, mode === 'mono' ? .4 : .2);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (full) {
+      const fr = g.fr, term = (q, i) => (lap ? q.lp.fit.terms[i] : q.fr.term(i)), u = tm / TAU, mix = g2 && ft > 0;
+      const K = Math.max(1, Math.min(n, Math.round(S.cshow * (groups.length > 8 ? .6 : groups.length > 4 ? .7 : 1)))), nT = Math.min(n, K + 40);
       let c = (lap ? g.lp.fit.c0 : fr.c0).slice(), hot = null;
-      if (T4) c = c.map((v, a) => v + (c1[a] - v) * ft);
+      if (mix) { const c1 = lap ? g2.lp.fit.c0 : g2.fr.c0; c = c.map((v, a) => v + (c1[a] - v) * ft); }
       const tail = K < n ? new Path2D() : null, NB = api.NB;
       const cp = [], ap = [], dp = []; for (let q = 0; q < NB; q++) { cp.push(new Path2D()); ap.push(new Path2D()); dp.push(new Path2D()); }
-      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      for (let i = 0; i < n; i++) {
-        let tr = T3[i];
-        if (T4 && T4[i] && T4[i].k === tr.k) { const q = T4[i]; tr = { k: tr.k, sg: tr.sg, mag: tr.mag, A: tr.A.map((v, a) => v + (q.A[a] - v) * ft), B: tr.B.map((v, a) => v + (q.B[a] - v) * ft) }; }
+      for (let i = 0; i < Math.max(nT, Math.min(n, api.hi + 1)); i++) {
+        let tr = term(g, i);
+        if (mix) { const q = term(g2, i); if (q && q.k === tr.k) tr = { k: tr.k, sg: tr.sg, mag: tr.mag, A: tr.A.map((v, a) => v + (q.A[a] - v) * ft), B: tr.B.map((v, a) => v + (q.B[a] - v) * ft) }; }
         const e = lap ? Math.exp(tr.sg * u) : 1, co = Math.cos(tr.k * tm), si = Math.sin(tr.k * tm);
         const nx = [0, 1, 2].map(a => c[a] + (tr.A[a] * co + tr.B[a] * si) * e);
         const p0 = pr(c[0], c[1], c[2]), p1 = pr(nx[0], nx[1], nx[2]);
@@ -828,14 +891,15 @@ export function create(api) {
               if (s) cp[bb].lineTo(q[0], q[1]); else cp[bb].moveTo(q[0], q[1]);
             }
           }
-        } else if (tail) { if (i === K) tail.moveTo(p0[0], p0[1]); tail.lineTo(p1[0], p1[1]); }
+        } else if (tail && i < nT) { if (i === K) tail.moveTo(p0[0], p0[1]); tail.lineTo(p1[0], p1[1]); }
         c = nx;
       }
+      if (tail) tail.lineTo(tp[0], tp[1]);
       for (let q = 0; q < NB; q++) { const st = api.bStyle(q, K); ctx.lineWidth = st.cw; ctx.strokeStyle = `rgba(${cc[0]},${cc[1]},${cc[2]},${st.ca * ca})`; ctx.stroke(cp[q]); }
       if (tail && S.fx.circles) { ctx.lineWidth = .9; ctx.strokeStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.4 * ca})`; ctx.stroke(tail); }
       for (let q = 0; q < NB; q++) {
-        const st = api.bStyle(q, K), col = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
-        ctx.lineWidth = st.aw; ctx.strokeStyle = col + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = col + .9 * ca + ')'; ctx.fill(dp[q]);
+        const st = api.bStyle(q, K), cs = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},`;
+        ctx.lineWidth = st.aw; ctx.strokeStyle = cs + st.aa * ca + ')'; ctx.stroke(ap[q]); ctx.fillStyle = cs + .9 * ca + ')'; ctx.fill(dp[q]);
       }
       if (hot) { // the circle being pointed at in the strip
         const [c0, c2, tr, e] = hot; ctx.beginPath();
@@ -843,32 +907,47 @@ export function create(api) {
         ctx.fillStyle = api.rgba(S.col.tr, .13); ctx.fill(); ctx.strokeStyle = S.col.tr; ctx.lineWidth = 3; ctx.stroke();
         const a = pr(...c0), b = pr(...c2); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineWidth = 4.5; ctx.stroke();
       }
-      const tp = pr(c[0], c[1], c[2]);
-      if (S.fx.dots) {
-        ctx.beginPath(); ctx.arc(tp[0], tp[1], 8, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
-        ctx.beginPath(); ctx.arc(tp[0], tp[1], 3.6, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
-      }
-      ctx.restore();
     }
+    if (S.fx.dots) {
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], full ? 8 : 5, 0, TAU); ctx.fillStyle = `rgba(${arm[0] | 0},${arm[1] | 0},${arm[2] | 0},${.16 * ca})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], full ? 3.6 : 2.2, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    }
+    ctx.restore();
   }
 
   // ---------- export: the drawn curve as vector art (SVG, current view) or as 3D lines (OBJ)
-  function recOfGroup(g) {
-    const lap = useLap(g), fr = g.fr, n = lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), fr.terms.length);
-    if (lap) return lapRec(g, n);
-    if (g.recN !== n) { g.rec = rebuild3(fr, n); g.recN = n; }
-    return g.rec;
+  function recOfGroup(g) { const lap = useLap(g); return recAt(g, lap ? Math.min(api.effN(), g.lp.fit.terms.length) : Math.min(api.effN(), g.fr.len), lap); }
+  /** Depth picture of the model in this view (on the processor), to leave out hidden lines in vector files. */
+  function depthMap(pr, W, H) {
+    const w = Math.ceil(W), h = Math.ceil(H), D = new Float32Array(w * h).fill(1e9), F = mesh.F, V = mesh.V, n = V.length / 3, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+    let P3 = V;
+    if (animOn()) {
+      const ids = Array.from(mesh.orig), raw = new Float32Array(mesh.src.length), { c, s } = mesh.xf; poseVerts(mesh.model, anim.motion === 'vmd' ? anim.vmd : anim.motion, motionTime(fa), ids, raw);
+      P3 = new Float32Array(3 * n); ids.forEach((o, j) => { P3[3 * j] = (raw[3 * o] - c[0]) * s; P3[3 * j + 1] = (raw[3 * o + 1] - c[1]) * s; P3[3 * j + 2] = (raw[3 * o + 2] * mesh.fz - c[2]) * s; });
+    }
+    for (let i = 0; i < n; i++) { const q = pr(P3[3 * i], P3[3 * i + 1], P3[3 * i + 2]); X[i] = q[0]; Y[i] = q[1]; Z[i] = q[2]; }
+    for (let t = 0; t < F.length; t += 3) {
+      const a = F[t], b = F[t + 1], c = F[t + 2], ar = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); if (Math.abs(ar) < 1e-6) continue;
+      const x0 = Math.max(0, Math.ceil(Math.min(X[a], X[b], X[c]))), x1 = Math.min(w - 1, Math.floor(Math.max(X[a], X[b], X[c]))), y0 = Math.max(0, Math.ceil(Math.min(Y[a], Y[b], Y[c]))), y1 = Math.min(h - 1, Math.floor(Math.max(Y[a], Y[b], Y[c])));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const u = ((X[b] - x) * (Y[c] - y) - (X[c] - x) * (Y[b] - y)) / ar, v = ((X[c] - x) * (Y[a] - y) - (X[a] - x) * (Y[c] - y)) / ar, k = 1 - u - v;
+        if (u < 0 || v < 0 || k < 0) continue;
+        const z = u * Z[a] + v * Z[b] + k * Z[c]; if (z < D[y * w + x]) D[y * w + x] = z;
+      }
+    }
+    return (q) => { const x = Math.round(q[0]), y = Math.round(q[1]); return x >= 0 && y >= 0 && x < w && y < h && q[2] > D[y * w + x] + .045; };
   }
   function exportSvg() {
     if (!groups.length) return null;
     const W = api.W, H = api.H, pr = proj(W, H), f = x => Math.round(x * 10) / 10, out = [];
+    const behind = P.hide && closeness(groups.map(g => ({ g, n: Math.min(api.effN(), g.fr.len) }))) > .5 ? depthMap(pr, W, H) : () => false;
     for (const g of groups) {
       const rec = recOfGroup(g), M = g.fr.M, curve = g.curve, bins = new Map();
       const mode = S.lineCol, CC = mode === 'src' && curve.C && !S.fx.rain ? curve.C : null, base = mode === 'mono' ? S.col.tr : mode === 'multi' ? api.PAL[g.gi % api.PAL.length] : g.color || S.col.tr;
       let prev = pr(rec[0][0], rec[1][0], rec[2][0]);
       for (let m = 0; m < M; m++) {
         const q = pr(rec[0][(m + 1) % M], rec[1][(m + 1) % M], rec[2][(m + 1) % M]);
-        if (!curve.jump[m]) {
+        if (!curve.jump[m] && !behind([(prev[0] + q[0]) / 2, (prev[1] + q[1]) / 2, (prev[2] + q[2]) / 2])) {
           const key = CC ? `rgb(${(CC[3 * m] >> 4) * 16 + 8},${(CC[3 * m + 1] >> 4) * 16 + 8},${(CC[3 * m + 2] >> 4) * 16 + 8})` : base;
           let d = bins.get(key); if (!d) bins.set(key, d = []);
           d.push(`M${f(prev[0])} ${f(prev[1])}L${f(q[0])} ${f(q[1])}`);
@@ -900,19 +979,21 @@ export function create(api) {
   /** the biggest chain, for the strip of circles under the board */
   function chain() {
     if (!groups.length) return null;
-    let g = groups[0]; for (const q of groups) if (q.fr.terms[0].mag > g.fr.terms[0].mag) g = q;
-    const t3 = useLap(g) ? g.lp.fit.terms : g.fr.terms;
-    return { n: t3.length, amp: i => t3[i].mag, ang: i => t3[i].k * tm, k: i => t3[i].k };
+    const top = (g) => g.fr.mag[g.fr.ks[0]];
+    let g = groups[0]; for (const q of groups) if (top(q) > top(g)) g = q;
+    if (useLap(g)) { const t3 = g.lp.fit.terms; return { n: t3.length, amp: i => t3[i].mag, ang: i => t3[i].k * tm, k: i => t3[i].k }; }
+    const { ks, mag, len } = g.fr;
+    return { n: len, amp: i => mag[ks[i]], ang: i => ks[i] * tm, k: i => ks[i] };
   }
   /** the biggest four chains as sound (x left, y right) */
   function voices() {
-    const n = api.effN(), gs = groups.slice().sort((a, b) => b.fr.terms[0].mag - a.fr.terms[0].mag).slice(0, 4);
-    return { sig: `${n}|${groups.length}|${animOn() ? Math.floor(anim.t * 8) : 0}|${lastName}`, list: gs.map(g => ({ n: Math.min(n, g.fr.terms.length), term: (i) => { const t = g.fr.terms[i]; return [t.k, t.A[0], t.B[0], t.A[1], t.B[1]]; } })) };
+    const n = api.effN(), gs = groups.slice().sort((a, b) => b.fr.mag[b.fr.ks[0]] - a.fr.mag[a.fr.ks[0]]).slice(0, 4);
+    return { sig: `${n}|${groups.length}|${animOn() ? Math.floor(anim.t * 8) : 0}|${lastName}`, list: gs.map(g => ({ n: Math.min(n, g.fr.len), term: (i) => { const t = g.fr.term(i); return [t.k, t.A[0], t.B[0], t.A[1], t.B[1]]; } })) };
   }
   // ---------- pointer: orbit and pinch
   return {
     draw, exportSvg, exportObj, chain, voices,
-    activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('torus'); },
+    activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample('girl'); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },
     restart() { tm = 0; done = false; anim.t = 0; },
@@ -923,20 +1004,24 @@ export function create(api) {
     down(e, p) {
       api.cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, p);
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: zoom }; drag = null; }
-      else drag = { x: p.x, y: p.y };
+      else drag = { x: p.x, y: p.y, t: performance.now() };
+      vy = vp = 0;
       api.cv.style.cursor = 'grabbing';
     },
     move(e, p) {
       if (!ptrs.has(e.pointerId)) return;
       ptrs.set(e.pointerId, p);
       if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoom = Math.max(.3, Math.min(4, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); return; }
-      if (drag) { yaw += (p.x - drag.x) * .01; pitch = Math.max(-1.5, Math.min(1.5, pitch + (p.y - drag.y) * .01)); drag = { x: p.x, y: p.y }; }
+      if (drag) {
+        const dx = (drag.x - p.x) * .01, dy = (drag.y - p.y) * .01, now = performance.now(), dt = Math.max(8, now - drag.t) / 1000;
+        yaw += dx; pitch = clampP(pitch + dy); vy = vy * .6 + dx / dt * .4; vp = vp * .6 + dy / dt * .4; drag = { x: p.x, y: p.y, t: now };
+      }
     },
-    up(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { drag = null; api.cv.style.cursor = 'grab'; } },
+    up(e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) { if (drag && performance.now() - drag.t > 80) vy = vp = 0; drag = null; api.cv.style.cursor = 'grab'; } },
     wheel(e) { zoom = Math.max(.3, Math.min(4, zoom * Math.exp(-e.deltaY * .0012))); },
     status() {
-      if (!fr) return '';
-      const lap = S.basis === 'laplace', n = lap ? Math.min(api.effN(), lapK()) : Math.min(api.effN(), fr.terms.length);
+      if (!groups.length) return '';
+      const lap = S.basis === 'laplace', n = lap ? Math.min(api.effN(), lapK()) : Math.min(api.effN(), Math.max(...groups.map(g => g.fr.len)));
       const bk = anim.job ? ' · ' + T('m3Baking', { p: anim.prog || 0 }) : '';
       return `${mesh ? mesh.F.length / 3 : 0} ${T('stTris')} · ${groups.length} ${T('stGroups')} · ${n} ${T(lap ? 'stSpirals' : 'stEll')}${lap && lapLeft ? ' · ' + T('stLapCalc', { n: lapLeft }) : ''}${bk}`;
     },
