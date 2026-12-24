@@ -29,9 +29,8 @@
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -247,7 +246,7 @@
         <div class="card"><h3>Texto</h3><p>Traza el contorno de texto y <b>emojis</b> (😀🐱🌸…); los emojis conservan líneas interiores como ojos y boca. Además de las fuentes del sistema puedes elegir <b>fuentes gratuitas (Google Fonts)</b> —redondeadas, manuscritas, de píxeles, de pincel…— o cargar la tuya (TTF / OTF / WOFF). Al cambiar el texto, la fuente o el tamaño se redibuja al instante.</p></div>
         <div class="card"><h3>Ejemplos</h3><p>Hanamaru (la flor con la que los maestros japoneses premian un buen trabajo), estrella, corazón, mariposa, gato, infinito, espiral, onda cuadrada, π, ADN y el retrato de Fourier, para elegir por su imagen.</p></div>
         <div class="card"><h3>Vídeo</h3><p>Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye ocho ejemplos con música y entrada de cámara en directo.</p></div>
-        <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye quince ejemplos con movimiento y doce mapas en 3D.</p></div>
+        <div class="card"><h3>3D</h3><p>Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye catorce ejemplos con movimiento y doce mapas en 3D.</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido)."><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>Contornos encontrados en una imagen y trazados con epiciclos (el retrato de Fourier incluido).</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El texto “Fourier ♥” convertido en contornos."><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>El texto “Fourier ♥” convertido en contornos.</figcaption></figure></div>
       <h3>Consejos para convertir mejor las imágenes</h3>
@@ -281,10 +280,10 @@
     <section id="model3d">
       <h2>Dibuja modelos 3D con series de Fourier</h2>
       <p>En el modo <b>3D</b>, el modelo se corta en capas (curvas de nivel) o se extraen sus aristas marcadas, y esas líneas se unen en un solo camino 3D. Las series de Fourier en x, y y z convierten cada par de términos en una <b>elipse en el espacio 3D</b>, y la cadena de elipses dibuja el modelo.</p>
-      <p>Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay quince ejemplos con movimiento: cuatro personajes, un gato tricolor, un tiburón ballena, un dragón, un ramo, una noria, un tren de vapor, un castillo, planetas, una dona, un nudo y poliedros.</p>
+      <p>Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay catorce ejemplos con movimiento: cuatro personajes, un tiburón ballena, un dragón, un ramo, una noria, un tren de vapor, un castillo, planetas, una dona, un nudo y poliedros.</p>
       <p>«Mostrar el modelo» decide cómo se ve el propio modelo: «Solo líneas», «Tenue» o «En color». Un modelo con movimiento se mueve junto con sus líneas.</p>
       <p>Los <b>mapas en 3D</b> dibujan lugares reales a partir de datos de medición. Ocho paisajes (la Tierra, Japón con su fondo marino, el monte Fuji, Sakurajima, el monte Aso, el Gran Cañón, el Everest y Hawái) aparecen como <b>curvas de nivel</b>, y cuatro escenas urbanas (Shinjuku, la estación de Tokio, Shibuya y el castillo de Matsue) como líneas que rodean cada edificio. Pulsa «Crecer desde 1 círculo» y verás cómo unos lazos sueltos se convierten en curvas de nivel.</p>
-      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Un gato y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>Un gato y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.</figcaption></figure>
+      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="Un tiburón ballena y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio."><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>Un tiburón ballena y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.</figcaption></figure>
       <figure class="demo"><video poster="/assets/demo/maps.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="El monte Fuji crece desde un círculo: los lazos sueltos se convierten en curvas de nivel."><source src="/assets/demo/maps.webm" type="video/webm"><source src="/assets/demo/maps.mp4" type="video/mp4"></video><figcaption>El monte Fuji crece desde un círculo: los lazos sueltos se convierten en curvas de nivel.</figcaption></figure>
       <ul>
         <li>Formatos: OBJ, STL (binario / ASCII), GLB, glTF, VRM, FBX y modelos de MMD (PMX / PMD). Puedes elegir el modelo junto con sus texturas, .mtl o .bin, o un único ZIP que lo contenga todo. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos sin compresión.</li>
@@ -437,19 +436,7 @@
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es" aria-current="page">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja">日本語</a></div>
   <p><a href="/?lang=es">FouriTre</a> ・ <a href="https://buymeacoffee.com/ike_mfr">Buy Me a Coffee</a></p>
 </footer>
-<script>
-(function () {
-  var vids = document.querySelectorAll('.demo video');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-    vids.forEach(function (v) { v.controls = true; v.preload = 'metadata'; });
-    return;
-  }
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.play().catch(function () {}); } else { e.target.pause(); } });
-  }, { threshold: 0.35 });
-  vids.forEach(function (v) { io.observe(v); });
-})();
-</script>
+<script defer src="/guide/guide.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

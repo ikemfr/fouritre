@@ -65,9 +65,8 @@ TEMPLATE = '''<!DOCTYPE html>
 <meta name="twitter:image" content="{site}/assets/og.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css">
 <script type="application/ld+json">
 {jsonld}
 </script>
@@ -272,19 +271,7 @@ def demo(name, caption, src=None):
 
 
 # Play demo videos only while visible; respect reduced motion.
-DEMO_JS = """<script>
-(function () {
-  var vids = document.querySelectorAll('.demo video');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-    vids.forEach(function (v) { v.controls = true; v.preload = 'metadata'; });
-    return;
-  }
-  var io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) { if (e.isIntersecting) { e.target.play().catch(function () {}); } else { e.target.pause(); } });
-  }, { threshold: 0.35 });
-  vids.forEach(function (v) { io.observe(v); });
-})();
-</script>"""
+DEMO_JS = '<script defer src="/guide/guide.js"></script>'
 
 
 TOC_IDS = ['what', 'quickstart', 'play', 'ui', 'modes', 'video', 'model3d', 'settings', 'effects', 'edit', 'export', 'labs', 'mobile', 'math', 'faq']

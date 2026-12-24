@@ -18,7 +18,7 @@ T['en'] = dict(
     cap_fx='Mirror + Rainbow + Sparkle.',
     cap_conv='Grow from 1 circle: the more circles, the closer to the original cat.',
     cap_video='The sample video redrawn frame by frame. Changing the number of circles while it plays.',
-    cap_3d='A cat and a dragon drawn by 3D Fourier series. The circles become ellipses in space.',
+    cap_3d='A whale shark and a dragon drawn by 3D Fourier series. The circles become ellipses in space.',
     cap_maps='Mount Fuji growing from one circle: loose loops turn into contour lines.',
     cap_lab='Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image.',
     title='FouriTre Guide | Draw with Fourier transforms and epicycles — images, video and 3D',
@@ -61,7 +61,7 @@ T['en'] = dict(
         ('Text', 'Trace the outline of text or emoji. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).'),
         ('Examples', 'Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.'),
         ('Video', 'Each frame of a video is outlined and redrawn by circles, like a flip book. Eight samples with music and live camera input are included.'),
-        ('3D', 'Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Fifteen moving samples and twelve 3D maps are included.'),
+        ('3D', 'Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Fourteen moving samples and twelve 3D maps are included.'),
     ],
     img_tips_h='Tips for better image results',
     img_tips=[
@@ -87,7 +87,7 @@ T['en'] = dict(
     m3d_h='Draw 3D models with Fourier series',
     m3d=[
         'In <b>3D</b> mode, a model is cut into slices (contours) or its sharp edges are picked out, and those lines are joined into one 3D path. Fourier series in x, y and z turn each pair of terms into an <b>ellipse in 3D space</b>, and the chain of ellipses draws the model.',
-        'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Fifteen moving samples are included: four characters, a calico cat, a whale shark, a dragon, a bouquet, a Ferris wheel, a steam train, a castle, planets, a donut, a knot and polyhedra.',
+        'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Fourteen moving samples are included: four characters, a whale shark, a dragon, a bouquet, a Ferris wheel, a steam train, a castle, planets, a donut, a knot and polyhedra.',
         '<b>3D maps</b> draw real places from survey data. Eight landscapes (the Earth, Japan with its sea floor, Mount Fuji, Sakurajima, Mount Aso, the Grand Canyon, Everest and Hawaii) appear as <b>contour lines</b>, and four city scenes (Shinjuku, Tokyo Station, Shibuya and Matsue Castle) as lines running around each building. Press “Grow from 1 circle” and watch loose loops turn into contour lines.',
     ],
     m3d_tips=[
@@ -176,7 +176,7 @@ T['ja'] = dict(
     cap_fx='鏡 + 虹色 + キラキラ。',
     cap_conv='「1個から増やして見る」：円が増えるほど元の猫に近づきます。',
     cap_video='サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。',
-    cap_3d='猫と龍を3Dのフーリエ級数で描画。円は空間の楕円になります。',
+    cap_3d='ジンベエザメと龍を3Dのフーリエ級数で描画。円は空間の楕円になります。',
     cap_maps='円1個から育つ富士山。ゆるい輪が、だんだん等高線になります。',
     cap_lab='画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。',
     title='FouriTre 使い方ガイド | フーリエ変換とエピサイクルで絵・動画・3Dを描く',
@@ -219,7 +219,7 @@ T['ja'] = dict(
         ('文字', '文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。'),
         ('お手本', '星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。'),
         ('動画', '動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。音楽つきのサンプル8本と、カメラ入力つき。'),
-        ('3D', '3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動くサンプル15種類と、立体地図12か所つき。'),
+        ('3D', '3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動くサンプル14種類と、立体地図12か所つき。'),
     ],
     img_tips_h='画像をきれいに変換するコツ',
     img_tips=[
@@ -245,7 +245,7 @@ T['ja'] = dict(
     m3d_h='3Dモデルをフーリエ級数で描く',
     m3d=[
         '<b>3D</b>モードでは、モデルを輪切り（等高線）にするか、とがった辺を拾い出して、一本の3Dの線にまとめます。x・y・z それぞれのフーリエ級数で、項のペアが<b>3D空間の楕円</b>になり、楕円の連鎖がモデルを描きます。',
-        'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。動くサンプルが15種類あります（キャラクター4人、三毛猫、ジンベエザメ、龍、花束、観覧車、機関車、お城、惑星、ドーナツ、結び目、多面体）。',
+        'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。動くサンプルが14種類あります（キャラクター4人、ジンベエザメ、龍、花束、観覧車、機関車、お城、惑星、ドーナツ、結び目、多面体）。',
         '<b>立体地図</b>では、実際の測量データから本物の場所を描きます。地形8か所（地球、海底まで見える日本列島、富士山、桜島、阿蘇山、グランドキャニオン、エベレスト、ハワイ）は<b>等高線</b>で、街4か所（新宿、東京駅、渋谷、松江城）は建物をぐるりと囲む線で描きます。「1個から増やして見る」を押すと、ゆるい輪が等高線に育っていきます。',
     ],
     m3d_tips=[
@@ -335,7 +335,7 @@ T['es'] = dict(
     cap_conv='Crecer desde 1 círculo: cuantos más círculos, más se parece al gato original.',
     cap_video='El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce.',
     cap_maps='El monte Fuji crece desde un círculo: los lazos sueltos se convierten en curvas de nivel.',
-    cap_3d='Un gato y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.',
+    cap_3d='Un tiburón ballena y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.',
     cap_lab='Laboratorio de imagen: bajando la calidad JPEG y luego conservando solo las frecuencias más fuertes de toda la imagen.',
     title='Guía de FouriTre | Dibuja con la transformada de Fourier y epiciclos: imágenes, vídeo y 3D',
     description='FouriTre es una app web gratuita que redibuja tus dibujos, imágenes, textos, vídeos y modelos 3D con cadenas de círculos giratorios (epiciclos) usando la transformada de Fourier. Esta guía explica todas las funciones, los laboratorios sobre la compresión JPEG y MP3 y cómo funciona la transformada discreta de Fourier (DFT).',
@@ -377,7 +377,7 @@ T['es'] = dict(
         ('Texto', 'Traza el contorno de un texto o emoji. Admite varias líneas y puedes cargar tu propia fuente (TTF / OTF / WOFF).'),
         ('Ejemplos', 'Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.'),
         ('Vídeo', 'Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye ocho ejemplos con música y entrada de cámara en directo.'),
-        ('3D', 'Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye quince ejemplos con movimiento y doce mapas en 3D.'),
+        ('3D', 'Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye catorce ejemplos con movimiento y doce mapas en 3D.'),
     ],
     img_tips_h='Consejos para convertir mejor las imágenes',
     img_tips=[
@@ -403,7 +403,7 @@ T['es'] = dict(
     m3d_h='Dibuja modelos 3D con series de Fourier',
     m3d=[
         'En el modo <b>3D</b>, el modelo se corta en capas (curvas de nivel) o se extraen sus aristas marcadas, y esas líneas se unen en un solo camino 3D. Las series de Fourier en x, y y z convierten cada par de términos en una <b>elipse en el espacio 3D</b>, y la cadena de elipses dibuja el modelo.',
-        'Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay quince ejemplos con movimiento: cuatro personajes, un gato tricolor, un tiburón ballena, un dragón, un ramo, una noria, un tren de vapor, un castillo, planetas, una dona, un nudo y poliedros.',
+        'Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay catorce ejemplos con movimiento: cuatro personajes, un tiburón ballena, un dragón, un ramo, una noria, un tren de vapor, un castillo, planetas, una dona, un nudo y poliedros.',
         'Los <b>mapas en 3D</b> dibujan lugares reales a partir de datos de medición. Ocho paisajes (la Tierra, Japón con su fondo marino, el monte Fuji, Sakurajima, el monte Aso, el Gran Cañón, el Everest y Hawái) aparecen como <b>curvas de nivel</b>, y cuatro escenas urbanas (Shinjuku, la estación de Tokio, Shibuya y el castillo de Matsue) como líneas que rodean cada edificio. Pulsa «Crecer desde 1 círculo» y verás cómo unos lazos sueltos se convierten en curvas de nivel.',
     ],
     m3d_tips=[
@@ -493,7 +493,7 @@ T['pt'] = dict(
     cap_conv='Crescer a partir de 1 círculo: quanto mais círculos, mais perto do gato original.',
     cap_video='O vídeo de exemplo redesenhado quadro a quadro, mudando o número de círculos durante a reprodução.',
     cap_maps='O monte Fuji cresce a partir de um círculo: os laços soltos viram curvas de nível.',
-    cap_3d='Um gato e um dragão desenhados com séries de Fourier em 3D. Os círculos viram elipses no espaço.',
+    cap_3d='Um tubarão-baleia e um dragão desenhados com séries de Fourier em 3D. Os círculos viram elipses no espaço.',
     cap_lab='Laboratório de imagem: baixando a qualidade JPEG e depois mantendo só as frequências mais fortes da imagem inteira.',
     title='Guia do FouriTre | Desenhe com a transformada de Fourier e epiciclos: imagens, vídeo e 3D',
     description='O FouriTre é um app web gratuito que redesenha seus desenhos, imagens, textos, vídeos e modelos 3D com cadeias de círculos giratórios (epiciclos) usando a transformada de Fourier. Este guia explica todas as funções, os laboratórios sobre compressão JPEG e MP3 e como funciona a transformada discreta de Fourier (DFT).',
@@ -535,7 +535,7 @@ T['pt'] = dict(
         ('Texto', 'Traça o contorno de textos ou emojis. Aceita várias linhas, e você pode carregar sua própria fonte (TTF / OTF / WOFF).'),
         ('Exemplos', 'Estrela, coração, infinito, π, borboleta, onda quadrada, gato, espiral, DNA e o retrato de Fourier, a um toque.'),
         ('Vídeo', 'O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui oito exemplos com música e entrada de câmera ao vivo.'),
-        ('3D', 'Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui quinze exemplos com movimento e doze mapas em 3D.'),
+        ('3D', 'Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui catorze exemplos com movimento e doze mapas em 3D.'),
     ],
     img_tips_h='Dicas para converter melhor as imagens',
     img_tips=[
@@ -561,7 +561,7 @@ T['pt'] = dict(
     m3d_h='Desenhe modelos 3D com séries de Fourier',
     m3d=[
         'No modo <b>3D</b>, o modelo é cortado em fatias (curvas de nível) ou suas arestas vivas são selecionadas, e essas linhas são unidas num único caminho 3D. As séries de Fourier em x, y e z transformam cada par de termos numa <b>elipse no espaço 3D</b>, e a cadeia de elipses desenha o modelo.',
-        'Arraste para girar, use a roda ou faça pinça para dar zoom e clique duas vezes para voltar à vista inicial. Há quinze exemplos com movimento: quatro personagens, um gato tricolor, um tubarão-baleia, um dragão, um buquê, uma roda-gigante, um trem a vapor, um castelo, planetas, uma rosquinha, um nó e poliedros.',
+        'Arraste para girar, use a roda ou faça pinça para dar zoom e clique duas vezes para voltar à vista inicial. Há catorze exemplos com movimento: quatro personagens, um tubarão-baleia, um dragão, um buquê, uma roda-gigante, um trem a vapor, um castelo, planetas, uma rosquinha, um nó e poliedros.',
         'Os <b>mapas em 3D</b> desenham lugares reais a partir de dados de medição. Oito paisagens (a Terra, o Japão com o fundo do mar, o monte Fuji, Sakurajima, o monte Aso, o Grand Canyon, o Everest e o Havaí) aparecem como <b>curvas de nível</b>, e quatro cenas urbanas (Shinjuku, a estação de Tóquio, Shibuya e o castelo de Matsue) como linhas em volta de cada prédio. Toque em “Crescer a partir de 1 círculo” e veja laços soltos virarem curvas de nível.',
     ],
     m3d_tips=[
@@ -650,7 +650,7 @@ T['zh'] = dict(
     cap_fx='镜像 + 彩虹 + 闪光。',
     cap_conv='从 1 个开始增加：圆越多，越接近原来的猫。',
     cap_video='示例视频被逐帧重新画出，并在播放中改变圆的数量。',
-    cap_3d='用三维傅里叶级数画出的猫和龙。圆变成了空间中的椭圆。',
+    cap_3d='用三维傅里叶级数画出的鲸鲨和龙。圆变成了空间中的椭圆。',
     cap_maps='从一个圆开始生长的富士山：松散的线圈逐渐变成等高线。',
     cap_lab='图像实验室：先降低 JPEG 画质，再只保留整张图片中最强的频率。',
     title='FouriTre 使用指南 | 用傅里叶变换和本轮画图、视频和 3D 模型',
@@ -693,7 +693,7 @@ T['zh'] = dict(
         ('文字', '描出文字或表情符号的轮廓。支持多行，也可以载入自己的字体文件（TTF / OTF / WOFF）。'),
         ('示例', '一键调出星星、爱心、无穷、π、蝴蝶、方波、猫、螺旋、DNA 和傅里叶肖像。'),
         ('视频', '找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带 8 个配有音乐的示例，也可以使用摄像头。'),
-        ('3D', '载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 15 个会动的示例和 12 处立体地图。'),
+        ('3D', '载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 14 个会动的示例和 12 处立体地图。'),
     ],
     img_tips_h='让图片转换效果更好的技巧',
     img_tips=[
@@ -719,7 +719,7 @@ T['zh'] = dict(
     m3d_h='用傅里叶级数画 3D 模型',
     m3d=[
         '在 <b>3D</b> 模式中，模型会被切成薄片（等高线），或者挑出其中锐利的边，再连成一条 3D 线。x、y、z 各自的傅里叶级数把每一对项变成<b>3D 空间中的椭圆</b>，一串椭圆画出整个模型。',
-        '拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带 15 个会动的示例：4 个角色、三花猫、鲸鲨、龙、花束、摩天轮、蒸汽火车、城堡、行星、甜甜圈、纽结和多面体。',
+        '拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带 14 个会动的示例：4 个角色、鲸鲨、龙、花束、摩天轮、蒸汽火车、城堡、行星、甜甜圈、纽结和多面体。',
         '<b>立体地图</b>用真实的测量数据画出真实的地方。8 处地形（地球、连海底都能看到的日本列岛、富士山、樱岛、阿苏山、大峡谷、珠穆朗玛峰、夏威夷）用<b>等高线</b>表现，4 处城市（新宿、东京站、涩谷、松江城）用环绕每栋建筑的线条表现。按下“从 1 个开始增加”，就能看到松散的线圈慢慢变成等高线。',
     ],
     m3d_tips=[

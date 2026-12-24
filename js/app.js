@@ -4,6 +4,7 @@ import { canny, boundary, trace, group, startTopLeft } from './edges.js';
 import { evalLap, lapFitPath } from './laplace.js';
 import * as I18N from './i18n.js';
 import { pack, unpack, compact, expand, shareFile, snsLinks } from './share.js';
+import { isEmoji, loadEmoji, layout, put } from './emoji.js';
 import { applySkin } from './skin.js';
 import { createStrip } from './strip.js';
 import { createListen } from './listen.js';
@@ -951,41 +952,38 @@ async function loadWebFont(font, txt) {
   }
   try { await Promise.race([document.fonts.load(`80px "${fam}"`, txt), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* fall back to the default font */ }
 }
-const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-const graphemes = (l) => (window.Intl && Intl.Segmenter) ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(l)].map(x => x.segment) : [...l];
-/** Outlines of what `paint` draws: emoji keep their inner lines (edges of the colour picture), letters their outline. */
-function glyphPaths(paint, sz, emoji) {
+/** Outlines of what `paint` draws. */
+function glyphPaths(paint, sz) {
   const g = document.createElement('canvas'); g.width = sz; g.height = sz;
   const x = g.getContext('2d', { willReadFrequently: true });
-  x.fillStyle = emoji ? '#fff' : '#000'; x.fillRect(0, 0, sz, sz); x.fillStyle = emoji ? '#000' : '#fff';
+  x.fillStyle = '#000'; x.fillRect(0, 0, sz, sz); x.fillStyle = '#fff';
   paint(x);
-  const d = x.getImageData(0, 0, sz, sz).data;
-  const sub = emoji ? new Float32Array(2 * sz * sz) : null;
-  return emoji ? trace(canny(d, sz, sz, 70, sub, true), sz, sz, 4, sub) : trace(boundary(d, sz, sz, 128), sz, sz, 8);
+  return trace(boundary(x.getImageData(0, 0, sz, sz).data, sz, sz, 128), sz, sz, 8);
 }
 let lastTxt = null, txtBusy = 0;
 async function textToEpi(replace) {
   const txt = $('txtIn').value; if (!txt.trim()) return;
   const my = ++txtBusy;
   const font = $('selFont').value, lines = txt.split('\n');
-  await loadWebFont(font, txt.replace(/\s/g, ''));
+  const hasEmoji = isEmoji(txt);
+  await Promise.all([loadWebFont(font, txt.replace(/\s/g, '')), hasEmoji && loadEmoji().catch(() => {})]);
   if (my !== txtBusy) return;
   const sz = Math.max(Math.min(W, H) - 30, 200);
   const oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
   const o = oc.getContext('2d', { willReadFrequently: true });
-  const hasEmoji = EMOJI.test(txt);
-  o.fillStyle = hasEmoji ? '#fff' : '#000'; o.fillRect(0, 0, sz, sz); o.fillStyle = hasEmoji ? '#000' : '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+  o.fillStyle = '#000'; o.fillRect(0, 0, sz, sz); o.fillStyle = '#fff';
   let fs = S.txt.sz * Math.min(1.6, sz / 420);
-  o.font = `${fs}px ${font}`;
-  let mw = 0; for (const l of lines) mw = Math.max(mw, o.measureText(l).width);
+  const mw = Math.max(...lines.map(l => layout(o, l, fs, font).w));
   if (mw > sz - 24) fs *= (sz - 24) / mw;
   if (lines.length * fs * 1.2 > sz - 24) fs *= (sz - 24) / (lines.length * fs * 1.2);
-  o.font = `${fs}px ${font}`;
-  const lh = fs * 1.2, y0 = sz / 2 - lines.length * lh / 2 + lh / 2;
-  lines.forEach((l, i) => o.fillText(l, sz / 2, y0 + i * lh));
+  const lh = fs * 1.2, y0 = sz / 2 - lines.length * lh / 2 + lh / 2, rows = lines.map(l => layout(o, l, fs, font));
+  rows.forEach((r, i) => {
+    if (r.chars.some(q => q.emoji)) for (const q of r.chars) put(o, q, sz / 2 - r.w / 2, y0 + i * lh);
+    else { o.textAlign = 'center'; o.textBaseline = 'middle'; o.font = `${fs}px ${font}`; o.fillText(lines[i], sz / 2, y0 + i * lh); }
+  });
   const offX = (W - sz) / 2, offY = (H - sz) / 2, old = replace ? lastTxt : null;
   if (S.txt.grp !== 'char') {
-    const r = imageToLayer(oc, offX, offY, hasEmoji ? { thr: 70, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old } : { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old });
+    const r = imageToLayer(oc, offX, offY, { boundary: true, k: S.txt.grp === 'one' ? 1 : 80, colorful: S.txt.grp !== 'one', replace: old });
     if (r) lastTxt = r;
     return;
   }
@@ -995,18 +993,10 @@ async function textToEpi(replace) {
     const q = smooth(resample(startTopLeft(p), Math.min(p.length, 1000)), 2).map(pt => ({ x: pt.x + offX, y: pt.y + offY }));
     if (q.length > 2) cons.push(make(q, PAL[cons.length % PAL.length]));
   };
-  lines.forEach((l, li) => {
-    o.textAlign = 'left';
-    const chars = graphemes(l), lw = o.measureText(l).width;
-    let x = sz / 2 - lw / 2;
-    for (const ch of chars) {
-      const cw = o.measureText(ch).width;
-      if (ch.trim()) {
-        const emo = EMOJI.test(ch), x0 = x;
-        const ps = glyphPaths(gx => { gx.textAlign = 'left'; gx.textBaseline = 'middle'; gx.font = o.font; gx.fillText(ch, x0, y0 + li * lh); }, sz, emo);
-        if (ps.length) for (const p of group(ps, emo ? Math.min(4, ps.length) : 1)) add(p);
-      }
-      x += cw;
+  rows.forEach((r, li) => {
+    for (const q of r.chars) if (q.ch.trim()) {
+      const ps = glyphPaths(gx => put(gx, q, sz / 2 - r.w / 2, y0 + li * lh), sz);
+      if (ps.length) for (const p of group(ps, q.emoji ? Math.min(4, ps.length) : 1)) add(p);
     }
   });
   if (!cons.length) { toast(T('noEdges')); return; }
@@ -1229,40 +1219,40 @@ function saveProject(name) {
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), name + '.json');
   toast(T('saved'), true);
 }
+// A project file or a shared link can come from anybody: only finite numbers, known words and #rrggbb colours get in.
+const num = (v, lim = 1e5) => { v = +v; return Number.isFinite(v) ? Math.max(-lim, Math.min(lim, v)) : 0; };
+/** Moves the slider `id` to v and gives the value it took (always a number within its limits). */
+const slide = (id, v) => { if (Number.isFinite(+v)) setRange(id, +v); return +$(id).value; };
+const edits = (ed, k) => { const out = {}; if (ed && typeof ed === 'object') for (const q of Object.keys(ed)) if (/^-?\d{1,5}$/.test(q)) out[q] = Array.isArray(ed[q]) ? [num(ed[q][0]) * k, num(ed[q][1]) * k] : [0, 0]; return out; };
 function loadProject(text) {
   let d;
   try { d = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { toast(T('invalid')); return; }
   if (!d || !Array.isArray(d.layers)) { toast(T('invalid')); return; }
-  if (d.w > 0 && d.h > 0) {
-    // made on a screen of another size: scale to fit and centre
-    const k = Math.min(W / d.w, H / d.h), ox = W / 2 - d.w * k / 2, oy = H / 2 - d.h * k / 2;
-    for (const l of d.layers) for (const c of l.cons || []) {
-      if (Array.isArray(c.pts)) c.pts = c.pts.map(p => ({ x: ox + (+p.x || 0) * k, y: oy + (+p.y || 0) * k }));
-      c.dx = (+c.dx || 0) * k; c.dy = (+c.dy || 0) * k;
-      if (c.ed) for (const q in c.ed) c.ed[q] = Array.isArray(c.ed[q]) ? c.ed[q].map(v => (+v || 0) * k) : [0, 0];
-    }
-  }
-  const st = d.settings || {};
-  if (st.N || st.mc) setN(st.N || st.mc);
-  if (st.dur) setRange('r-dt', S.dur = st.dur);
-  if (st.lw) setRange('r-lw', S.lw = st.lw);
-  if (st.cshow >= 3 && st.cshow <= 120) setRange('r-cshow', S.cshow = Math.round(st.cshow));
+  // made on a screen of another size: scale to fit and centre
+  const fit = d.w > 0 && d.h > 0, k = fit ? Math.min(W / num(d.w), H / num(d.h)) : 1, ox = fit ? W / 2 - num(d.w) * k / 2 : 0, oy = fit ? H / 2 - num(d.h) * k / 2 : 0;
+  const cons = d.layers.map(l => (l && Array.isArray(l.cons) ? l.cons : []).filter(c => c && Array.isArray(c.pts) && c.pts.length > 2));
+  if (cons.flat().length > 5000 || cons.flat().reduce((n, c) => n + c.pts.length, 0) > 1e6) { toast(T('invalid')); return; }
+  const st = d.settings || {}, n = Math.round(num(st.N || st.mc));
+  if (n > 0) setN(n);
+  if (st.dur) S.dur = slide('r-dt', st.dur);
+  if (st.lw) S.lw = slide('r-lw', st.lw);
+  if (st.cshow) S.cshow = slide('r-cshow', st.cshow);
   const col = st.col || { tr: st.cTr, ci: st.cCi, bg: st.cBg, gr: st.cGr };
-  for (const k of ['tr', 'ci', 'bg', 'gr']) if (HEX.test(col[k] || '')) S.col[k] = col[k].toLowerCase();
+  for (const q of ['tr', 'ci', 'bg', 'gr']) if (typeof col[q] === 'string' && HEX.test(col[q])) S.col[q] = col[q].toLowerCase();
   syncCol();
-  if (st.kal >= 2 && st.kal <= 12) setRange('r-kn', S.kal = Math.round(st.kal));
+  if (st.kal) S.kal = slide('r-kn', st.kal);
   if (st.basis === 'laplace' || st.basis === 'fourier') setBasis(st.basis);
   if (['grid', 'dot', 'none'].includes(st.bgStyle)) { S.bgStyle = st.bgStyle; $('s-bg').value = st.bgStyle; }
-  if (st.gsp) setRange('r-gs', S.gsp = st.gsp);
-  if (st.fx) for (const k in S.fx) if (typeof st.fx[k] === 'boolean') setFx(k, st.fx[k]);
+  if (st.gsp) S.gsp = slide('r-gs', st.gsp);
+  if (st.fx) for (const f in S.fx) if (typeof st.fx[f] === 'boolean') setFx(f, st.fx[f]);
   if (st.lineCol) setLineCol(st.lineCol);
-  if (st.mir) { S.mir = { ...S.mir, ...st.mir }; setRange('r-ma', S.mir.ang); setRange('r-mp', S.mir.pos); }
-  else { if (st.mirAngle != null) setRange('r-ma', S.mir.ang = st.mirAngle % 181); if (st.mirPos != null) setRange('r-mp', S.mir.pos = st.mirPos); if (typeof st.mirror === 'boolean') setFx('mirror', st.mirror); if (typeof st.rainbow === 'boolean') setFx('rain', st.rainbow); }
+  if (st.mir) S.mir = { ang: slide('r-ma', st.mir.ang), pos: slide('r-mp', st.mir.pos), axis: st.mir.axis !== false };
+  else { if (st.mirAngle != null) S.mir.ang = slide('r-ma', st.mirAngle % 181); if (st.mirPos != null) S.mir.pos = slide('r-mp', st.mirPos); if (typeof st.mirror === 'boolean') setFx('mirror', st.mirror); if (typeof st.rainbow === 'boolean') setFx('rain', st.rainbow); }
   if (S.scene !== '2d') selectMode('draw');
   pushUndo();
-  layers = d.layers.map(l => (l.cons || []).filter(c => Array.isArray(c.pts) && c.pts.length > 2).map(c => {
-    const k = make(c.pts.map(p => ({ x: +p.x || 0, y: +p.y || 0 })), HEX.test(c.color || '') ? c.color : S.col.tr, c.ed && typeof c.ed === 'object' ? c.ed : null);
-    k.dx = +c.dx || 0; k.dy = +c.dy || 0; return k;
+  layers = cons.map(l => l.map(c => {
+    const o = make(c.pts.map(p => ({ x: ox + num(p && p.x) * k, y: oy + num(p && p.y) * k })), typeof c.color === 'string' && HEX.test(c.color) ? c.color : S.col.tr, edits(c.ed, k));
+    o.dx = num(c.dx) * k; o.dy = num(c.dy) * k; return o;
   })).filter(l => l.length);
   afterChange();
 }

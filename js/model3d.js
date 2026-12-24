@@ -9,7 +9,7 @@ import { SAMPLES as MADE } from './shapes.js';
 import { CHARACTERS, character } from './online.js';
 import { MAPS } from './maps.js';
 
-const FIRST = 'cat', SHOWN = { ...CHARACTERS, ...MADE }, SAMPLES = { ...SHOWN, ...MAPS }; // FIRST: shown when 3D mode is opened, so it has to be there at once
+const FIRST = 'shark', SHOWN = { ...CHARACTERS, ...MADE }, SAMPLES = { ...SHOWN, ...MAPS }; // FIRST: shown when 3D mode is opened, so it has to be there at once
 
 export function create(api) {
   const { S, T, toast } = api;

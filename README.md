@@ -91,13 +91,14 @@ js/meshio.js        3Dモデルの読み込み（OBJ / STL / glTF / VRM / FBX / 
 js/lab*.js          体験ラボ
 js/gif.js           GIF エンコーダー
 js/i18n.js          5言語の文言
+js/emoji.js         絵文字（assets/fonts/ とともに tools/build_fonts.py で生成）
 guide/              使い方ガイド（tools/build_guides.py で生成）
 ```
 
 ローカルで試すときは、リポジトリのフォルダで任意の静的サーバー（例: `python3 -m http.server`）を起動してブラウザで開きます。使い方ガイドを更新したら `python3 tools/build_guides.py` で5言語分を生成し直します。
 
 ## 📄 ライセンス
-MIT License
+[MIT License](LICENSE)。フォント・アイコン・肖像画など、ほかの人の素材とそのライセンスは [licenses.txt](licenses.txt) にまとめています。
 
 見本のキャラクターは [VRoid Studio の公式サンプルモデル](https://github.com/madjin/vrm-samples)（CC0）で、このリポジトリには含めていません。
 

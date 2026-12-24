@@ -29,9 +29,8 @@
 <meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/app.css">
 <link rel="modulepreload" href="/js/app.js">
 <link rel="modulepreload" href="/js/fourier.js">
@@ -57,9 +56,6 @@
   "featureList": ["手描きの線をエピサイクルで再現", "画像の輪郭抽出", "テキスト・絵文字の輪郭変換", "動画をフレームごとにフーリエで描画", "3Dモデル（OBJ・GLB・VRM・FBX・PMX など）を3次元のフーリエ級数で描画、ボーンで動かせる", "JPEG・MP3の圧縮体験", "STFT・ウェーブレット・ラプラス変換の可視化", "PNG・JPEG・WebM・GIFの書き出し"],
   "subjectOf": { "@type": "TechArticle", "url": "https://fouritre.vercel.app/guide/", "name": "FouriTre 使い方ガイド" }
 }
-</script>
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script type="module" src="/js/app.js"></script>
@@ -442,7 +438,8 @@
     <a class="btn wide" id="abtGuide" href="/guide/" target="_blank" rel="noopener"><span data-i="abtGuide"></span></a>
     <a href="https://buymeacoffee.com/ike_mfr" target="_blank" rel="noopener" class="bmc"><span aria-hidden="true">☕</span> Buy Me a Coffee</a>
     <div class="cbox"><h3 data-i="shortcuts"></h3><p data-i="shortcutsTxt"></p></div>
-    <div class="cbox"><h3 data-i="credits"></h3><p data-i="creditsTxt"></p><p><span data-i="inspired"></span><a href="https://www.youtube.com/watch?v=r6sGWTCMz2k" target="_blank" rel="noopener">3Blue1Brown</a></p></div>
+    <div class="cbox"><h3 data-i="credits"></h3><p data-i="creditsTxt"></p><p><span data-i="inspired"></span><a href="https://www.youtube.com/watch?v=r6sGWTCMz2k" target="_blank" rel="noopener">3Blue1Brown</a></p><p><a href="/licenses.txt" target="_blank" rel="noopener" data-i="licLink"></a></p></div>
+    <div class="cbox"><h3 data-i="privacy"></h3><p data-i="privacyTxt"></p></div>
   </form>
 </dialog>
 </body>

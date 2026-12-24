@@ -17,9 +17,13 @@ export async function pack(obj) {
   }
   return 'j' + b64u.enc(raw);
 }
-export async function unpack(str) {
-  const kind = str[0], bytes = b64u.dec(str.slice(1));
-  const raw = kind === 'z' ? await pipe(bytes, new DecompressionStream('deflate-raw')) : bytes;
+export async function unpack(str, limit = 8e6) {
+  const kind = str[0], bytes = b64u.dec(str.slice(1)); let raw = bytes;
+  if (kind === 'z') { // a few hundred bytes can unfold into gigabytes: stop at the limit
+    const rd = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), bits = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); if ((n += value.length) > limit) { rd.cancel().catch(() => {}); throw new Error('too large'); } }
+    raw = new Uint8Array(await new Blob(bits).arrayBuffer());
+  }
   return JSON.parse(new TextDecoder().decode(raw));
 }
 

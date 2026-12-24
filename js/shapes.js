@@ -100,55 +100,6 @@ const round2 = (x) => 2 * Math.round(x / 2);
 
 // ---------------------------------------------------------------- animals
 const pill = (v, k = 4) => sqrt(max(.0004, 1 - pow(abs(2 * v - 1), k)));
-const taper = (v, k = 3) => sqrt(max(.0004, 1 - pow(v, k))) * sqrt(min(1, v * 6 + .02));
-const at3 = (V, k) => [V[k], V[k + 1], V[k + 2]];
-
-function cat(q) {
-  const K = new Kit(q), W = C('#fff6ea'), OR = C('#f59a3c'), BK = C('#5a4038'), PK = C('#ff9aa8'), GD = C('#ffc93c'), RD = C('#e8364a');
-  const coat = (off = 0) => (u, v, k, V) => { const [x, y, z] = at3(V, k); if (off === 0 && (y < .3 || (z > .02 && y < .47 + .25 * (.24 - z)))) return W; const a = noise(x * 4.2 + 3 + off, y * 4.2 + 1, z * 4.2 + 7), b = noise(x * 4 + 11, y * 4 + 5 + off, z * 4 + 2); return a > .55 ? OR : b > .56 ? BK : W; };
-  const walk = () => K.mo !== 'idle', bob = (t) => (walk() ? .014 * cos(TAU * 2 * t) : .006 * sin(TAU * t));
-  K.group((p, t) => [p[0] + (walk() ? .012 * sin(TAU * t) * p[2] : 0), p[1] + bob(t), p[2]], () => {
-    K.tube({ c: (v) => [0, .4 + .035 * sin(PI * v) + .03 * v, mix(-.4, .24, v)], r: (v) => [.165 * pill(v, 3.4) * (1 + .1 * sin(PI * v)), .165 * pill(v, 3.4)], nu: 38, nv: 34, col: coat() });
-    const tail = (v, t) => { const s = sin(TAU * (t - v * .3)) * (walk() ? .1 : .16); return [s * v * v + .02 * sin(v * 5), .47 + .42 * sin(v * 1.75), -.36 - .2 * sin(PI * min(1, v * .85)) + .07 * v * v]; };
-    K.tube({ c: tail, r: (v) => .046 * (1 - .25 * v) * taper(v, 9), up: [1, 0, 0], nu: 16, nv: 26, col: (u, v) => (v > .8 ? BK : floor(v * 7) % 2 ? OR : mix3(OR, W, .45)) });
-  });
-  for (const [x, z, ph] of [[.092, .13, 0], [-.092, .13, .5], [.098, -.29, .55], [-.098, -.29, .05]]) {
-    const foot = (t) => { const a = TAU * (t + ph); return walk() ? [x * .9, .045 + .075 * max(0, sin(a)), z + .115 * cos(a) + (z < 0 ? -.02 : .02)] : [x, .045, z]; };
-    const knee = (t) => { const f = foot(t), h = [x, .36 + bob(t), z]; return [x * 1.06, mix(h[1], f[1], .52), (h[2] + f[2]) / 2 + (z < 0 ? .045 : -.03) * (1 + 3 * max(0, f[1] - .045) / .075 * .5)]; };
-    K.tube({ c: (v, t) => { const h = [x * .78, .43 + bob(t), z], k = knee(t), f = foot(t); f[1] += .012; const a = mix3(h, k, v), b = mix3(k, f, v); return mix3(a, b, v); }, r: (v) => (z < 0 ? mix(.1, .044, pow(v, .55)) : mix(.082, .044, pow(v, .7))) * sqrt(min(1, v * 6 + .03)), up: [1, 0, 0], nu: 16, nv: 14, col: z < 0 ? coat(4 + x * 9) : (u, v) => (v < .3 && x > 0 ? OR : W) });
-    K.ball({ at: (t) => { const f = foot(t); return [f[0], f[1], f[2] + .022]; }, r: [.056, .043, .074], nu: 16, nv: 9, col: W });
-  }
-  // head
-  const HR = [.262, .222, .215], face = (x, y, off = .004) => [x, y, HR[2] * sqrt(max(0, 1 - (x / HR[0]) ** 2 - (y / HR[1]) ** 2)) + off];
-  const HC = (t) => [0, .7 + bob(t + .08) * 1.3, .345];
-  K.group((p, t) => { const a = walk() ? .035 * sin(TAU * t) : .13 * sin(TAU * t), n = walk() ? .03 * sin(TAU * 2 * t) : .04 * sin(TAU * t + 1); return add(HC(t), rotX(rotZ(p, a), n)); }, () => {
-    K.ball({ at: [0, 0, 0], r: HR, bump: (d) => 1 + .05 * Math.exp(-(((abs(d[0]) - .72) / .3) ** 2) - (((d[1] + .35) / .3) ** 2)) * (d[2] > 0 ? 1 : 0), nu: 44, nv: 26, dense: 1.1, col: (u, v, k, V) => { const x = V[k], y = V[k + 1] - .71, z = V[k + 2] - .345, e = y - .02 - .5 * abs(x); if (z < -.02) return x > .02 ? OR : x < -.06 ? BK : W; return e > -.045 && abs(x) > .035 + .1 * (.2 - y) ? (x > 0 ? OR : BK) : W; } });
-    for (const s of [1, -1]) {
-      const ear = (v) => [s * (.135 + .055 * v), .13 + .2 * v, -.01 - .02 * v], tw = (p, t) => add(p, [s * .01 * max(0, sin(TAU * 3 * t + s) - .6) * (p[1] > .2 ? 1 : 0), 0, 0]);
-      K.group(tw, () => {
-        K.tube({ c: ear, r: (v) => [.088 * (1 - pow(v, 1.3)) + .004, .04 * (1 - v) + .004], up: [0, 0, 1], nu: 16, nv: 9, col: s > 0 ? OR : BK });
-        K.tube({ c: (v) => add(ear(v * .8), [0, 0, .026]), r: (v) => [.056 * (1 - pow(v, 1.3)) + .002, .022 * (1 - v) + .002], up: [0, 0, 1], nu: 12, nv: 6, col: PK });
-      });
-      const ex = .108 * s, ey = .018, bl = (t) => 1 - .94 * max(0, 1 - abs(((t + .3) % 1) - .5) / .035);
-      const eye = (w, h, dx, dy, off) => (x, y, t) => face(ex + (dx + x * w) * s, ey + (dy + y * h) * bl(t), off);
-      K.disc({ f: eye(.05, .058, 0, 0, .004), rings: 3, nu: 24, dense: 1.2, col: (u, v) => (v < .01 ? BK : mix3(C('#8fd14f'), C('#e6f59a'), .5 - .5 * sin(u * TAU) * (1 - v))) });
-      K.disc({ f: eye(.039, .051, -.004, 0, .008), rings: 3, nu: 22, dense: 1.1, col: C('#2b1a1c') });
-      K.tube({ c: (v, t) => { const a = mix(2.9, .1, v); return face(ex + cos(a) * .055 * s, ey + sin(a) * .06 * mix(-.7, 1, bl(t)), .008); }, r: (v) => .003 + .005 * sin(PI * v), up: [0, 0, 1], nu: 6, nv: 12, long: 3, col: C('#3a2624') });
-      K.tube({ c: (v) => [s * .038 * (1 - cos(PI * v)) / 1.6, -.096 - .02 * sin(PI * v), .226 - .02 * v], r: (v) => .0055 * pill(v, 6), up: [0, 0, 1], nu: 6, nv: 9, long: 3, col: C('#7a4038') });
-      K.disc({ f: eye(.015, .018, -.016, .021, .0115), rings: 2, nu: 14, col: [1, 1, 1] });
-      K.disc({ f: eye(.008, .009, .016, -.024, .0115), rings: 1, nu: 10, col: [1, 1, 1] });
-      K.ball({ at: [s * .036, -.075, .196], r: [.05, .04, .034], nu: 14, nv: 8, col: W });
-      K.disc({ f: (x, y) => face(s * .175 + x * .03, -.068 + y * .02, .006), rings: 2, nu: 14, col: mix3(PK, W, .3) });
-      for (const j of [-1, 0, 1]) K.tube({ c: (v, t) => [s * (.075 + .2 * v), -.07 + j * (.012 + .045 * v) + .004 * sin(TAU * 2 * t) * v, .2 - .1 * v * v], r: (v) => .0042 * (1 - .7 * v), nu: 6, nv: 5, long: 2, col: C('#fffdf6') });
-    }
-    K.ball({ at: [0, -.045, .226], r: [.021, .014, .013], nu: 12, nv: 6, col: C('#ff7288') });
-  });
-  K.group((p, t) => [p[0], p[1] + bob(t), p[2]], () => {
-    K.tube({ c: (v) => { const a = v * TAU; return [.135 * sin(a), .53 + .035 * cos(a) * -1, .23 + .115 * cos(a)]; }, r: () => [.012, .021], up: (v) => [0, 1, 0], nu: 10, nv: 34, col: RD, dense: 1 });
-    K.ball({ at: [0, .468, .365], r: [.034, .034, .034], nu: 16, nv: 10, col: (u, v) => (v > .5 && v < .62 ? C('#a86a12') : GD) });
-  });
-  return K.model({ walk: 1.2, idle: 4 });
-}
 
 function shark(q) {
   const K = new Kit(q), DK = C('#2f6f9e'), LT = C('#eaf7fb'), SP = C('#e8fbff'), Z0 = .86;
@@ -519,7 +470,6 @@ function gem(q) {
 }
 
 export const SAMPLES = {
-  cat: { make: cat, set: { method: 'wrap', slices: 64, groups: 24, pts: 8192, motion: 'walk', yaw: -.6, pitch: -.14, zoom: 1.08, rot: false } },
   shark: { make: shark, set: { method: 'wrap', slices: 70, groups: 16, pts: 8192, motion: 'move', yaw: -.85, pitch: -.3, zoom: 1.15, rot: false } },
   dragon: { make: dragon, set: { method: 'wrap', slices: 84, groups: 20, pts: 8192, motion: 'move', yaw: .25, pitch: -.3, zoom: 1.15, rot: false } },
   flower: { make: flower, set: { method: 'wrap', slices: 64, groups: 24, pts: 8192, motion: 'move', yaw: 0, pitch: -.18, zoom: 1.12, rot: true } },
