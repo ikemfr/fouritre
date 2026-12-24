@@ -18,7 +18,8 @@ T['en'] = dict(
     cap_fx='Mirror + Rainbow + Sparkle.',
     cap_conv='Grow from 1 circle: the more circles, the closer to the original cat.',
     cap_video='The sample video redrawn frame by frame. Changing the number of circles while it plays.',
-    cap_3d='A knot drawn by 3D Fourier series. The circles become ellipses in space.',
+    cap_3d='A cat and a dragon drawn by 3D Fourier series. The circles become ellipses in space.',
+    cap_maps='Mount Fuji growing from one circle: loose loops turn into contour lines.',
     cap_lab='Image lab: lowering the JPEG quality, then keeping only the strongest frequencies of the whole image.',
     title='FouriTre Guide | Draw with Fourier transforms and epicycles — images, video and 3D',
     description='FouriTre is a free web app that redraws your drawings, images, text, videos and 3D models with chains of spinning circles (epicycles) using the Fourier transform. This guide covers every feature, the hands-on labs about JPEG and MP3 compression, and how the discrete Fourier transform (DFT) works.',
@@ -60,7 +61,7 @@ T['en'] = dict(
         ('Text', 'Trace the outline of text or emoji. Multiple lines work, and you can load your own font file (TTF / OTF / WOFF).'),
         ('Examples', 'Star, heart, infinity, π, butterfly, square wave, cat, spiral, DNA and the Fourier portrait, one tap away.'),
         ('Video', 'Each frame of a video is outlined and redrawn by circles, like a flip book. Eight samples with music and live camera input are included.'),
-        ('3D', 'Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Five samples are included, one of them a moving doll.'),
+        ('3D', 'Load a 3D model (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) and draw it with Fourier series in x, y and z. Models with bones can move. Fifteen moving samples and twelve 3D maps are included.'),
     ],
     img_tips_h='Tips for better image results',
     img_tips=[
@@ -87,12 +88,14 @@ T['en'] = dict(
     m3d=[
         'In <b>3D</b> mode, a model is cut into slices (contours) or its sharp edges are picked out, and those lines are joined into one 3D path. Fourier series in x, y and z turn each pair of terms into an <b>ellipse in 3D space</b>, and the chain of ellipses draws the model.',
         'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. Fifteen moving samples are included: four characters, a calico cat, a whale shark, a dragon, a bouquet, a Ferris wheel, a steam train, a castle, planets, a donut, a knot and polyhedra.',
+        '<b>3D maps</b> draw real places from survey data. Eight landscapes (the Earth, Japan with its sea floor, Mount Fuji, Sakurajima, Mount Aso, the Grand Canyon, Everest and Hawaii) appear as <b>contour lines</b>, and four city scenes (Shinjuku, Tokyo Station, Shibuya and Matsue Castle) as lines running around each building. Press “Grow from 1 circle” and watch loose loops turn into contour lines.',
     ],
     m3d_tips=[
         'Supported formats: OBJ, STL (binary / ASCII), GLB, glTF, VRM, FBX and MMD models (PMX / PMD). You can choose a model together with its textures, .mtl or .bin files, or one ZIP that holds them all. Compressed GLB (such as Draco) is not supported; export it without compression.',
         'Rounded shapes look good as “Slices”, angular shapes as “Sharp edges” (Detailed view). You can also change the number of slices.',
         'Models you choose are processed on your device and never uploaded.',
         'The four character samples are official <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio sample models</a> (CC0). Picking one downloads about 7–10 MB from GitHub; after that the browser keeps it.',
+        'Sources of the 3D maps. Cities: made by editing the 3D city models of the PLATEAU website of the Ministry of Land, Infrastructure, Transport and Tourism of Japan (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible with CC BY 4.0. If you publish pictures or videos of a city, add this credit. Landscapes: ETOPO1 (NOAA), GMTED2010, SRTM and 3DEP (USGS); heights are exaggerated.',
     ],
     settings_h='Circle settings',
     settings=[
@@ -173,7 +176,8 @@ T['ja'] = dict(
     cap_fx='鏡 + 虹色 + キラキラ。',
     cap_conv='「1個から増やして見る」：円が増えるほど元の猫に近づきます。',
     cap_video='サンプル動画を1コマずつ描き直し、再生中に円の数を変えているところ。',
-    cap_3d='結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。',
+    cap_3d='猫と龍を3Dのフーリエ級数で描画。円は空間の楕円になります。',
+    cap_maps='円1個から育つ富士山。ゆるい輪が、だんだん等高線になります。',
     cap_lab='画像のラボ：JPEGの画質を下げたあと、画像全体の強い周波数だけを残してみる。',
     title='FouriTre 使い方ガイド | フーリエ変換とエピサイクルで絵・動画・3Dを描く',
     description='FouriTre（フーリトレ）は、手描きの線・画像・文字・動画・3Dモデルをフーリエ変換し、回転する円（エピサイクル）の連なりで描き直す無料のWebアプリです。全機能の使い方、JPEG・MP3の圧縮を体験できるラボ、離散フーリエ変換（DFT）のしくみを解説します。',
@@ -215,7 +219,7 @@ T['ja'] = dict(
         ('文字', '文字や絵文字の輪郭をなぞります。改行もでき、手持ちのフォントファイル（TTF / OTF / WOFF）も使えます。'),
         ('お手本', '星・ハート・無限・π・蝶・矩形波・猫・渦巻・DNA・フーリエの肖像をワンタップで呼び出せます。'),
         ('動画', '動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。音楽つきのサンプル8本と、カメラ入力つき。'),
-        ('3D', '3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動く人形を含むサンプル5種類つき。'),
+        ('3D', '3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動くサンプル15種類と、立体地図12か所つき。'),
     ],
     img_tips_h='画像をきれいに変換するコツ',
     img_tips=[
@@ -242,12 +246,14 @@ T['ja'] = dict(
     m3d=[
         '<b>3D</b>モードでは、モデルを輪切り（等高線）にするか、とがった辺を拾い出して、一本の3Dの線にまとめます。x・y・z それぞれのフーリエ級数で、項のペアが<b>3D空間の楕円</b>になり、楕円の連鎖がモデルを描きます。',
         'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。動くサンプルが15種類あります（キャラクター4人、三毛猫、ジンベエザメ、龍、花束、観覧車、機関車、お城、惑星、ドーナツ、結び目、多面体）。',
+        '<b>立体地図</b>では、実際の測量データから本物の場所を描きます。地形8か所（地球、海底まで見える日本列島、富士山、桜島、阿蘇山、グランドキャニオン、エベレスト、ハワイ）は<b>等高線</b>で、街4か所（新宿、東京駅、渋谷、松江城）は建物をぐるりと囲む線で描きます。「1個から増やして見る」を押すと、ゆるい輪が等高線に育っていきます。',
     ],
     m3d_tips=[
         '対応形式：OBJ、STL（バイナリ / ASCII）、GLB、glTF、VRM、FBX、MMD のモデル（PMX / PMD）。テクスチャーや .mtl・.bin と一緒に選んでも、まとめた ZIP を1つ選んでも読み込めます。Draco などで圧縮された GLB には対応していないので、圧縮なしで書き出してください。',
         '丸い形は「輪切り」、角ばった形は「とがった辺」がおすすめです（「くわしく」表示）。輪切りの枚数も変えられます。',
         '自分で選んだモデルはこの端末の中だけで処理され、アップロードされません。',
         'サンプルのキャラクター4人は、<a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio の公式サンプルモデル</a>（CC0）です。選ぶと GitHub から7〜10MBほどを取り寄せ、次からはブラウザに保存した分を使います。',
+        '立体地図の出典　街：国土交通省 PLATEAUウェブサイト（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）の3D都市モデルを加工して作成（CC BY 4.0互換）。街の画像や動画を公開するときは、この出典も書いてください。地形：ETOPO1（NOAA）、GMTED2010・SRTM・3DEP（USGS）。高さは強調しています。',
     ],
     settings_h='円の設定',
     settings=[
@@ -328,7 +334,8 @@ T['es'] = dict(
     cap_fx='Espejo + Arcoíris + Destellos.',
     cap_conv='Crecer desde 1 círculo: cuantos más círculos, más se parece al gato original.',
     cap_video='El vídeo de ejemplo redibujado fotograma a fotograma, cambiando el número de círculos mientras se reproduce.',
-    cap_3d='Un nudo dibujado con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.',
+    cap_maps='El monte Fuji crece desde un círculo: los lazos sueltos se convierten en curvas de nivel.',
+    cap_3d='Un gato y un dragón dibujados con series de Fourier en 3D. Los círculos se convierten en elipses en el espacio.',
     cap_lab='Laboratorio de imagen: bajando la calidad JPEG y luego conservando solo las frecuencias más fuertes de toda la imagen.',
     title='Guía de FouriTre | Dibuja con la transformada de Fourier y epiciclos: imágenes, vídeo y 3D',
     description='FouriTre es una app web gratuita que redibuja tus dibujos, imágenes, textos, vídeos y modelos 3D con cadenas de círculos giratorios (epiciclos) usando la transformada de Fourier. Esta guía explica todas las funciones, los laboratorios sobre la compresión JPEG y MP3 y cómo funciona la transformada discreta de Fourier (DFT).',
@@ -370,7 +377,7 @@ T['es'] = dict(
         ('Texto', 'Traza el contorno de un texto o emoji. Admite varias líneas y puedes cargar tu propia fuente (TTF / OTF / WOFF).'),
         ('Ejemplos', 'Estrella, corazón, infinito, π, mariposa, onda cuadrada, gato, espiral, ADN y el retrato de Fourier, a un toque.'),
         ('Vídeo', 'Se detecta el contorno de cada fotograma de un vídeo y los círculos lo redibujan como un folioscopio. Incluye ocho ejemplos con música y entrada de cámara en directo.'),
-        ('3D', 'Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye cinco ejemplos, uno de ellos un muñeco que se mueve.'),
+        ('3D', 'Carga un modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) y dibújalo con series de Fourier en x, y y z. Los modelos con huesos pueden moverse. Incluye quince ejemplos con movimiento y doce mapas en 3D.'),
     ],
     img_tips_h='Consejos para convertir mejor las imágenes',
     img_tips=[
@@ -397,12 +404,14 @@ T['es'] = dict(
     m3d=[
         'En el modo <b>3D</b>, el modelo se corta en capas (curvas de nivel) o se extraen sus aristas marcadas, y esas líneas se unen en un solo camino 3D. Las series de Fourier en x, y y z convierten cada par de términos en una <b>elipse en el espacio 3D</b>, y la cadena de elipses dibuja el modelo.',
         'Arrastra para girar, usa la rueda o pellizca para hacer zoom y haz doble clic para restablecer la vista. Hay quince ejemplos con movimiento: cuatro personajes, un gato tricolor, un tiburón ballena, un dragón, un ramo, una noria, un tren de vapor, un castillo, planetas, una dona, un nudo y poliedros.',
+        'Los <b>mapas en 3D</b> dibujan lugares reales a partir de datos de medición. Ocho paisajes (la Tierra, Japón con su fondo marino, el monte Fuji, Sakurajima, el monte Aso, el Gran Cañón, el Everest y Hawái) aparecen como <b>curvas de nivel</b>, y cuatro escenas urbanas (Shinjuku, la estación de Tokio, Shibuya y el castillo de Matsue) como líneas que rodean cada edificio. Pulsa «Crecer desde 1 círculo» y verás cómo unos lazos sueltos se convierten en curvas de nivel.',
     ],
     m3d_tips=[
         'Formatos: OBJ, STL (binario / ASCII), GLB, glTF, VRM, FBX y modelos de MMD (PMX / PMD). Puedes elegir el modelo junto con sus texturas, .mtl o .bin, o un único ZIP que lo contenga todo. Los GLB comprimidos (por ejemplo con Draco) no son compatibles; expórtalos sin compresión.',
         'Las formas redondeadas quedan bien con “Cortes”, y las angulosas con “Aristas marcadas” (vista Detallado). También puedes cambiar el número de cortes.',
         'Los modelos que eliges se procesan en tu dispositivo y nunca se suben.',
         'Los cuatro personajes de ejemplo son <a href="https://github.com/madjin/vrm-samples" rel="noopener">modelos de muestra oficiales de VRoid Studio</a> (CC0). Al elegir uno se descargan unos 7–10 MB de GitHub; después el navegador lo guarda.',
+        'Fuentes de los mapas en 3D. Ciudades: elaborado a partir de los modelos 3D del sitio web PLATEAU del Ministerio de Territorio, Infraestructura, Transporte y Turismo de Japón (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible con CC BY 4.0. Si publicas imágenes o vídeos de una ciudad, incluye este crédito. Paisajes: ETOPO1 (NOAA), GMTED2010, SRTM y 3DEP (USGS); el relieve está exagerado.',
     ],
     settings_h='Ajustes de los círculos',
     settings=[
@@ -483,7 +492,8 @@ T['pt'] = dict(
     cap_fx='Espelho + Arco-íris + Brilhos.',
     cap_conv='Crescer a partir de 1 círculo: quanto mais círculos, mais perto do gato original.',
     cap_video='O vídeo de exemplo redesenhado quadro a quadro, mudando o número de círculos durante a reprodução.',
-    cap_3d='Um nó desenhado com séries de Fourier em 3D. Os círculos viram elipses no espaço.',
+    cap_maps='O monte Fuji cresce a partir de um círculo: os laços soltos viram curvas de nível.',
+    cap_3d='Um gato e um dragão desenhados com séries de Fourier em 3D. Os círculos viram elipses no espaço.',
     cap_lab='Laboratório de imagem: baixando a qualidade JPEG e depois mantendo só as frequências mais fortes da imagem inteira.',
     title='Guia do FouriTre | Desenhe com a transformada de Fourier e epiciclos: imagens, vídeo e 3D',
     description='O FouriTre é um app web gratuito que redesenha seus desenhos, imagens, textos, vídeos e modelos 3D com cadeias de círculos giratórios (epiciclos) usando a transformada de Fourier. Este guia explica todas as funções, os laboratórios sobre compressão JPEG e MP3 e como funciona a transformada discreta de Fourier (DFT).',
@@ -525,7 +535,7 @@ T['pt'] = dict(
         ('Texto', 'Traça o contorno de textos ou emojis. Aceita várias linhas, e você pode carregar sua própria fonte (TTF / OTF / WOFF).'),
         ('Exemplos', 'Estrela, coração, infinito, π, borboleta, onda quadrada, gato, espiral, DNA e o retrato de Fourier, a um toque.'),
         ('Vídeo', 'O contorno de cada quadro de um vídeo é redesenhado por círculos, como um flip book. Inclui oito exemplos com música e entrada de câmera ao vivo.'),
-        ('3D', 'Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui cinco exemplos, um deles um boneco que se move.'),
+        ('3D', 'Carregue um modelo 3D (OBJ, STL, GLB, glTF, VRM, FBX, PMX, PMD…) e desenhe-o com séries de Fourier em x, y e z. Modelos com ossos podem se mover. Inclui quinze exemplos com movimento e doze mapas em 3D.'),
     ],
     img_tips_h='Dicas para converter melhor as imagens',
     img_tips=[
@@ -552,12 +562,14 @@ T['pt'] = dict(
     m3d=[
         'No modo <b>3D</b>, o modelo é cortado em fatias (curvas de nível) ou suas arestas vivas são selecionadas, e essas linhas são unidas num único caminho 3D. As séries de Fourier em x, y e z transformam cada par de termos numa <b>elipse no espaço 3D</b>, e a cadeia de elipses desenha o modelo.',
         'Arraste para girar, use a roda ou faça pinça para dar zoom e clique duas vezes para voltar à vista inicial. Há quinze exemplos com movimento: quatro personagens, um gato tricolor, um tubarão-baleia, um dragão, um buquê, uma roda-gigante, um trem a vapor, um castelo, planetas, uma rosquinha, um nó e poliedros.',
+        'Os <b>mapas em 3D</b> desenham lugares reais a partir de dados de medição. Oito paisagens (a Terra, o Japão com o fundo do mar, o monte Fuji, Sakurajima, o monte Aso, o Grand Canyon, o Everest e o Havaí) aparecem como <b>curvas de nível</b>, e quatro cenas urbanas (Shinjuku, a estação de Tóquio, Shibuya e o castelo de Matsue) como linhas em volta de cada prédio. Toque em “Crescer a partir de 1 círculo” e veja laços soltos virarem curvas de nível.',
     ],
     m3d_tips=[
         'Formatos: OBJ, STL (binário / ASCII), GLB, glTF, VRM, FBX e modelos do MMD (PMX / PMD). Você pode escolher o modelo junto com as texturas, .mtl ou .bin, ou um único ZIP com tudo. GLB comprimido (por exemplo, com Draco) não é suportado; exporte sem compressão.',
         'Formas arredondadas ficam bem com “Fatias”, e formas angulosas com “Arestas vivas” (modo Detalhado). Você também pode mudar o número de fatias.',
         'Os modelos que você escolhe são processados no seu dispositivo e nunca são enviados.',
         'Os quatro personagens de exemplo são <a href="https://github.com/madjin/vrm-samples" rel="noopener">modelos de amostra oficiais do VRoid Studio</a> (CC0). Ao escolher um, cerca de 7–10 MB são baixados do GitHub; depois o navegador o guarda.',
+        'Fontes dos mapas em 3D. Cidades: feito a partir dos modelos 3D do site PLATEAU do Ministério de Terras, Infraestrutura, Transporte e Turismo do Japão (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatível com CC BY 4.0. Ao publicar imagens ou vídeos de uma cidade, inclua este crédito. Paisagens: ETOPO1 (NOAA), GMTED2010, SRTM e 3DEP (USGS); o relevo está exagerado.',
     ],
     settings_h='Ajustes dos círculos',
     settings=[
@@ -638,7 +650,8 @@ T['zh'] = dict(
     cap_fx='镜像 + 彩虹 + 闪光。',
     cap_conv='从 1 个开始增加：圆越多，越接近原来的猫。',
     cap_video='示例视频被逐帧重新画出，并在播放中改变圆的数量。',
-    cap_3d='用三维傅里叶级数画出的纽结。圆变成了空间中的椭圆。',
+    cap_3d='用三维傅里叶级数画出的猫和龙。圆变成了空间中的椭圆。',
+    cap_maps='从一个圆开始生长的富士山：松散的线圈逐渐变成等高线。',
     cap_lab='图像实验室：先降低 JPEG 画质，再只保留整张图片中最强的频率。',
     title='FouriTre 使用指南 | 用傅里叶变换和本轮画图、视频和 3D 模型',
     description='FouriTre 是一款免费的网页应用，用傅里叶变换把手绘线条、图片、文字、视频和 3D 模型变成一串旋转的圆（本轮）重新画出来。本指南介绍全部功能、体验 JPEG 和 MP3 压缩的实验室，以及离散傅里叶变换（DFT）的原理。',
@@ -680,7 +693,7 @@ T['zh'] = dict(
         ('文字', '描出文字或表情符号的轮廓。支持多行，也可以载入自己的字体文件（TTF / OTF / WOFF）。'),
         ('示例', '一键调出星星、爱心、无穷、π、蝴蝶、方波、猫、螺旋、DNA 和傅里叶肖像。'),
         ('视频', '找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带 8 个配有音乐的示例，也可以使用摄像头。'),
-        ('3D', '载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 5 个示例，其中一个是会动的人偶。'),
+        ('3D', '载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 15 个会动的示例和 12 处立体地图。'),
     ],
     img_tips_h='让图片转换效果更好的技巧',
     img_tips=[
@@ -707,12 +720,14 @@ T['zh'] = dict(
     m3d=[
         '在 <b>3D</b> 模式中，模型会被切成薄片（等高线），或者挑出其中锐利的边，再连成一条 3D 线。x、y、z 各自的傅里叶级数把每一对项变成<b>3D 空间中的椭圆</b>，一串椭圆画出整个模型。',
         '拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带 15 个会动的示例：4 个角色、三花猫、鲸鲨、龙、花束、摩天轮、蒸汽火车、城堡、行星、甜甜圈、纽结和多面体。',
+        '<b>立体地图</b>用真实的测量数据画出真实的地方。8 处地形（地球、连海底都能看到的日本列岛、富士山、樱岛、阿苏山、大峡谷、珠穆朗玛峰、夏威夷）用<b>等高线</b>表现，4 处城市（新宿、东京站、涩谷、松江城）用环绕每栋建筑的线条表现。按下“从 1 个开始增加”，就能看到松散的线圈慢慢变成等高线。',
     ],
     m3d_tips=[
         '支持格式：OBJ、STL（二进制 / ASCII）、GLB、glTF、VRM、FBX 以及 MMD 模型（PMX / PMD）。可以把模型和贴图、.mtl、.bin 一起选择，也可以选择打包好的一个 ZIP。不支持经 Draco 等压缩的 GLB，请以不压缩方式导出。',
         '圆润的形状适合“切片”，棱角分明的形状适合“锐利的边”（“详细”显示）。切片数量也可以调整。',
         '你选择的模型只在你的设备上处理，不会被上传。',
         '示例中的 4 个角色是 <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio 官方示例模型</a>（CC0）。选择后会从 GitHub 下载约 7–10 MB，之后由浏览器保存。',
+        '立体地图的数据来源　城市：由日本国土交通省 PLATEAU 网站（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）的 3D 城市模型加工制作（兼容 CC BY 4.0）。公开城市的图片或视频时，请一并注明此来源。地形：ETOPO1（NOAA）、GMTED2010、SRTM、3DEP（USGS），高度有所夸张。',
     ],
     settings_h='圆的设置',
     settings=[
@@ -1053,7 +1068,7 @@ def _upd6(code, toc, play_h, play_intro, play_cards, cap_grab, qs3, qs_note, ui0
     t['labs_intro'] = labs_intro
     t['mobile'] = mobile
     t['faq'][5] = (t['faq'][5][0], faq_phone)
-    t['m3d'][1] = m3d_view
+    t['m3d'].insert(2, m3d_view)
 
 
 _upd6('ja', '円で遊ぶ', '円で遊ぶ',
@@ -1077,7 +1092,7 @@ _upd6('ja', '円で遊ぶ', '円で遊ぶ',
       ['上に並んだボタンで描くものを選ぶと、その設定が下からせり上がります。設定を開いているあいだはボードが縮んで上に収まるので、<b>絵を見ながら</b>色や数を変えられます。ボードに触れるか、同じボタンをもう一度押すと閉じます。',
        '円の帯・再生・1個から・つかむ・聴くは、いつも画面の下にあります。指1本でなぞると線が描けます。細かい線を描くならタブレットとペンがおすすめです。'],
       'はい。ボードに指で描き、上に並んだボタンで描くものを、右上のボタンで設定を選びます。',
-      'ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。「元のモデルを表示」（くわしく）を選ぶと、色とテクスチャーのついたモデルを線の下に重ね、動きも合わせます。サンプルはドーナツ・結び目・花びん・多面体・動く人形です。')
+      '「モデルの見せ方」では、元のモデルを「線だけ・うすく・色つき」から選べます。動くモデルは、線と一緒に動きます。')
 _upd6('en', 'Play with the circles', 'Play with the circles',
       'The <b>strip of circles</b> under the board is the heart of FouriTre. It lines up the circles that are drawing your picture right now, biggest first.',
       [('The strip of circles', 'Slide the handle to change how many circles are used: rough shapes on the left, the original line on the right. Point at a circle in the strip and the same circle lights up in the drawing, with its rank, direction and speed.'),
@@ -1099,7 +1114,7 @@ _upd6('en', 'Play with the circles', 'Play with the circles',
       ['Pick what to draw with the buttons at the top and its settings slide up from the bottom. While they are open the board shrinks into the space above, so you can change colors and numbers <b>while watching the drawing</b>. Touch the board, or the same button again, to close them.',
        'The strip of circles, play, From 1, Grab and Listen are always at the bottom of the screen. Swipe with one finger to draw; for fine detail, a tablet and stylus work best.'],
       'Yes. Draw on the board with your finger, choose what to draw with the buttons at the top, and open the settings with the button at the top right.',
-      'Drag to rotate, use the wheel or pinch to zoom, and double-click to reset the view. “Show model” (Detailed) puts the model, with its colors and textures, under the lines and moves it along with them. The samples are a donut, a knot, a vase, a polyhedron and a moving doll.')
+      '“Show the model” sets how the model itself appears: “Lines only”, “Faint” or “Coloured”. A moving model moves together with its lines.')
 _upd6('es', 'Juega con los círculos', 'Juega con los círculos',
       'La <b>tira de círculos</b> bajo la pizarra es el corazón de FouriTre. Muestra, de mayor a menor, los círculos que están dibujando ahora mismo.',
       [('La tira de círculos', 'Mueve el control para cambiar cuántos círculos se usan: a la izquierda, formas aproximadas; a la derecha, la línea original. Señala un círculo de la tira y se resaltará también en el dibujo, con su puesto, su sentido y su velocidad.'),
@@ -1121,7 +1136,7 @@ _upd6('es', 'Juega con los círculos', 'Juega con los círculos',
       ['Elige qué dibujar con los botones de arriba y sus ajustes subirán desde abajo. Mientras están abiertos, la pizarra se encoge en el espacio superior, así que puedes cambiar colores y números <b>mientras ves el dibujo</b>. Toca la pizarra, o el mismo botón otra vez, para cerrarlos.',
        'La tira de círculos, reproducir, Desde 1, Agarrar y Escuchar están siempre en la parte inferior. Desliza un dedo para dibujar; para detalles finos, lo mejor es una tableta con lápiz.'],
       'Sí. Dibuja en la pizarra con el dedo, elige qué dibujar con los botones de arriba y abre los ajustes con el botón de arriba a la derecha.',
-      'Arrastra para girar, usa la rueda o pellizca para ampliar y haz doble clic para restablecer la vista. «Mostrar modelo» (Detallado) coloca el modelo, con sus colores y texturas, bajo las líneas y lo mueve con ellas. Los ejemplos son una rosquilla, un nudo, un jarrón, un poliedro y un muñeco que se mueve.')
+      '«Mostrar el modelo» decide cómo se ve el propio modelo: «Solo líneas», «Tenue» o «En color». Un modelo con movimiento se mueve junto con sus líneas.')
 _upd6('pt', 'Brinque com os círculos', 'Brinque com os círculos',
       'A <b>faixa de círculos</b> abaixo do quadro é o coração do FouriTre. Ela mostra, do maior para o menor, os círculos que estão desenhando agora.',
       [('A faixa de círculos', 'Mova o controle para mudar quantos círculos são usados: à esquerda, formas aproximadas; à direita, a linha original. Aponte para um círculo da faixa e ele também se destaca no desenho, com a posição, o sentido e a velocidade.'),
@@ -1143,7 +1158,7 @@ _upd6('pt', 'Brinque com os círculos', 'Brinque com os círculos',
       ['Escolha o que desenhar com os botões no topo e os ajustes sobem de baixo. Enquanto estão abertos, o quadro encolhe no espaço acima, então você muda cores e números <b>vendo o desenho</b>. Toque no quadro, ou no mesmo botão de novo, para fechá-los.',
        'A faixa de círculos, reproduzir, Desde 1, Pegar e Ouvir ficam sempre na parte de baixo da tela. Deslize um dedo para desenhar; para detalhes finos, o melhor é um tablet com caneta.'],
       'Sim. Desenhe no quadro com o dedo, escolha o que desenhar com os botões no topo e abra os ajustes com o botão no canto superior direito.',
-      'Arraste para girar, use a roda ou o gesto de pinça para ampliar e clique duas vezes para restaurar a visão. “Mostrar modelo” (Detalhado) coloca o modelo, com cores e texturas, sob as linhas e o move junto com elas. Os exemplos são uma rosquinha, um nó, um vaso, um poliedro e um boneco que se mexe.')
+      '“Mostrar o modelo” define como o próprio modelo aparece: “Só linhas”, “Leve” ou “Colorido”. Um modelo com movimento se move junto com as linhas.')
 _upd6('zh', '玩转圆', '玩转圆',
       '画板下方的<b>圆之带</b>是 FouriTre 的核心。正在绘制图画的圆，从大到小依次排列在这里。',
       [('圆之带', '左右拖动把手即可改变所用圆的数量：越靠左形状越粗略，越靠右越接近原来的线条。把鼠标移到带中的某个圆上，画中的同一个圆会高亮，并显示它的排名、方向和转速。'),
@@ -1165,7 +1180,7 @@ _upd6('zh', '玩转圆', '玩转圆',
       ['用上方的按钮选择要画的内容，对应的设置会从下方升起。设置打开时，画板会缩小到上方的空间里，因此可以<b>一边看画</b>一边调整颜色和数量。触碰画板或再次点击同一按钮即可关闭。',
        '圆之带、播放、从1个、抓住、听始终位于屏幕下方。用一根手指滑动即可画线；要画精细的线条，推荐使用平板和触控笔。'],
       '可以。用手指在画板上绘画，用上方的按钮选择内容，用右上角的按钮打开设置。',
-      '拖动旋转，用滚轮或双指缩放，双击恢复视角。选择“显示原模型”（详细）后，带颜色和贴图的模型会叠在线条下方，并随动作一起运动。示例有甜甜圈、绳结、花瓶、多面体和会动的人偶。')
+      '“模型的显示”可以选择原模型的呈现方式：“仅线条”“淡显”或“彩色”。会动的模型会和线条一起动。')
 
 # names of effects and themes exactly as the app shows them; the whole screen takes the colours of the board
 for _c, _fx, _th in [

@@ -158,6 +158,7 @@ TEMPLATE = '''<!DOCTYPE html>
       <h2>{m3d_h}</h2>
 {m3d}
       {demo_3d}
+      {demo_maps}
       <ul>
 {m3d_tips}
       </ul>
@@ -353,7 +354,7 @@ def build(code, t):
         mobile=paras(t['mobile'], 10), m2_table=rows(t['m2_table']), faq_html=faq_html,
         demo_qs=demo('quickstart', t['cap_qs'], 'quickstart-' + code), demo_img=demo('image', t['cap_img']),
         demo_text=demo('text', t['cap_text']), demo_fx=demo('effects', t['cap_fx']), demo_conv=demo('converge', t['cap_conv']),
-        demo_video=demo('video', t['cap_video']), demo_3d=demo('model3d', t['cap_3d']), demo_lab=demo('lab', t['cap_lab']),
+        demo_video=demo('video', t['cap_video']), demo_3d=demo('model3d', t['cap_3d']), demo_maps=demo('maps', t['cap_maps']), demo_lab=demo('lab', t['cap_lab']),
         demo_js=DEMO_JS,
     )
     html = TEMPLATE.format(**v)

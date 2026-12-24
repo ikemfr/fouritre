@@ -174,6 +174,7 @@ output { font-size: 13px; color: var(--t2); margin-left: auto; min-width: 3ch; t
 .sec { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 22px; }
 .sec + .sec { border-top: 1.5px solid var(--ln); }
 .ct { font-size: 17px; line-height: 1.3; color: var(--tx); }
+.kind:not([hidden]) { display: flex; flex-direction: column; gap: 8px; }
 .pane { display: flex; flex-direction: column; gap: 14px; }
 .fld { display: flex; flex-direction: column; gap: 4px; }
 .fh { display: flex; align-items: center; gap: 6px; }
@@ -203,6 +204,8 @@ small { font-size: 12px; color: var(--t3); line-height: 1.5; }
 .pics.p4 button { position: relative; padding: 5px 3px 6px; gap: 4px; font-size: 11.5px; line-height: 1.25; border-radius: 14px; }
 .pics.p4 span { display: flex; align-items: center; justify-content: center; min-height: 2.5em; text-align: center; overflow-wrap: anywhere; }
 .pics .th { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--s4) url(../assets/samples.webp) var(--x, 0) var(--y, 0) / 600% 400%; overflow: hidden; }
+.pics.maps span { word-break: keep-all; overflow-wrap: normal; }
+.pics.maps .th { background-image: url(../assets/maps.webp); background-size: 400% 300%; }
 .pics button[aria-pressed=true] { outline: 3px solid var(--ac); outline-offset: -3px; font-weight: 700; }
 .pics button.busy .th::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 8%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #fff calc(var(--p, 0) * 100%), rgba(0, 0, 0, .55) 0); }
 .pics button:hover { outline: 2.5px solid var(--cc); outline-offset: -2.5px; }

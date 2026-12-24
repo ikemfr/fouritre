@@ -7,13 +7,14 @@ import { createGL } from './gl3.js';
 import { readModel, parseVMD, poseVerts, motionDur, MOTIONS, headHeight } from './meshio.js';
 import { SAMPLES as MADE } from './shapes.js';
 import { CHARACTERS, character } from './online.js';
+import { MAPS } from './maps.js';
 
-const FIRST = 'cat', SAMPLES = { ...CHARACTERS, ...MADE }; // FIRST: shown when 3D mode is opened, so it has to be there at once
+const FIRST = 'cat', SHOWN = { ...CHARACTERS, ...MADE }, SAMPLES = { ...SHOWN, ...MAPS }; // FIRST: shown when 3D mode is opened, so it has to be there at once
 
 export function create(api) {
   const { S, T, toast } = api;
   const $ = (id) => document.getElementById(id);
-  const P = { method: 'y', slices: 40, pts: 4096, rot: true, show: 'soft', hide: true, groups: 12 };
+  const PICS = '#m3s [data-s], #m3t [data-s]', P = { method: 'y', slices: 40, pts: 4096, rot: true, show: 'soft', hide: true, groups: 12 };
   let mesh = null, groups = [], tm = 0, done = false, pause = 0;
   let yaw = .6, pitch = .35, zoom = 1, drag = null, pinch = null, vy = 0, vp = 0, lastName = FIRST, loaded = false;
   const ptrs = new Map();
@@ -52,7 +53,7 @@ export function create(api) {
     let pi = 0; const ps = model.parts, pt = ps && ((i) => { while (pi + 1 < ps.length && ps[pi + 1].base <= i) pi++; return pi; });
     for (let i = 0; i < src.length / 3; i++) {
       const x = src[3 * i], y = src[3 * i + 1], z = src[3 * i + 2] * fz;
-      const k = Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5) + (pt ? ',' + pt(i) : ''); // built-in parts move apart, so they are never welded together
+      const k = Math.round(x * 1e5) + ',' + Math.round(y * 1e5) + ',' + Math.round(z * 1e5) + (pt ? ',' + pt(i) : model.piece ? ',' + model.piece[i] : ''); // built-in parts move apart, so they are never welded together
       let j = map.get(k);
       if (j === undefined) { j = V.length / 3; map.set(k, j); V.push(x, y, z); orig.push(i); }
       remap[i] = j;
@@ -64,7 +65,7 @@ export function create(api) {
       if (a !== b && b !== c && a !== c && seen(model.F[i], model.F[i + 1], model.F[i + 2])) { F.push(a, b, c); Fo.push(model.F[i], model.F[i + 1], model.F[i + 2]); }
     }
     const m = normalize({ V: new Float64Array(V), F: new Uint32Array(F) });
-    m.orig = Int32Array.from(orig); m.remap = remap; m.skin = m.orig.slice(); for (let i = Fo.length - 1; i >= 0; i--) m.skin[F[i]] = Fo[i]; m.parts = model.parts || null; m.Fo = Uint32Array.from(Fo); m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
+    m.orig = Int32Array.from(orig); m.remap = remap; m.skin = m.orig.slice(); for (let i = Fo.length - 1; i >= 0; i--) m.skin[F[i]] = Fo[i]; m.parts = model.parts || null; m.Fo = Uint32Array.from(Fo); if (model.contour) m.contour = (K) => { const { val, at } = model.contour(K); return { val: Float32Array.from(orig, i => val[i]), at }; }; m.src = src; m.model = model.rig ? model : null; m.fz = fz; m.col = model.col && model.col.ready ? model.col : null;
     return m;
   }
   function normalize(m) {
@@ -85,39 +86,49 @@ export function create(api) {
     const out = [];
     for (let k = 0; k < K; k++) {
       const v = (k + .5) / K, h = (share ? v < 1 - share ? lo + v / (1 - share) * (hy - lo) : hy + (v - 1 + share) / share * (hi - hy) : lo + v * (hi - lo)) + 1e-7;
-      const adj = new Map(), pt = new Map();
-      const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
-      const cross = (a, b, f) => {
-        const key = ekey(a, b);
-        if (!pt.has(key)) { const ya = V[3 * a + ax] - h, yb = V[3 * b + ax] - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0, f]; pt.set(key, q); }
-        return key;
-      };
-      for (let f = 0; f < F.length; f += 3) {
-        const ids = [F[f], F[f + 1], F[f + 2]], s = ids.map(i => V[3 * i + ax] > h);
-        if (s[0] === s[1] && s[1] === s[2]) continue;
-        const ks = [];
-        for (let e = 0; e < 3; e++) { const a = ids[e], b = ids[(e + 1) % 3]; if (s[e] !== s[(e + 1) % 3]) ks.push(cross(a, b, f)); }
-        if (ks.length !== 2) continue;
-        for (const [x, y] of [[ks[0], ks[1]], [ks[1], ks[0]]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
-      }
-      const used = new Set(), loops = [];
-      for (const start of adj.keys()) {
-        if (used.has(start)) continue;
-        const loop = []; let cur = start, prev = -1;
-        while (cur !== undefined && !used.has(cur)) {
-          used.add(cur); loop.push(pt.get(cur));
-          const nb = adj.get(cur) || []; const nx = nb.find(x => x !== prev && !used.has(x)); prev = cur; cur = nx;
-        }
-        if (loop.length > 3) { loop.push(loop[0]); loops.push(loop); }
-      }
-      out.push(loops);
+      out.push(cut(m, (i) => V[3 * i + ax], h));
     }
+    return follow(out, (hi - lo) / K);
+  }
+  /** Contour lines of a 3D map: like slices, but at real heights. */
+  function contours(m, K) {
+    const long = (l) => { let d = 0; for (let i = 1; i < l.length && d < .06; i++) d += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1], l[i][2] - l[i - 1][2]); return d >= .06; };
+    const { val, at } = m.contour(K); return follow(at.map(h => cut(m, (i) => val[i], h + 1e-4).filter(long)).filter(l => l.length), .02);
+  }
+  /** Lines where the value of the mesh points passes h. Closed ones end on their first point; at the rim of an open surface a line just ends (.open). */
+  function cut(m, val, h) {
+    const V = m.V, F = m.F, adj = new Map(), pt = new Map();
+    const ekey = (a, b) => a < b ? a * 4194304 + b : b * 4194304 + a;
+    const cross = (a, b, f) => {
+      const key = ekey(a, b);
+      if (!pt.has(key)) { const ya = val(a) - h, yb = val(b) - h, t = ya / (ya - yb); const q = [0, 1, 2].map(c => V[3 * a + c] + (V[3 * b + c] - V[3 * a + c]) * t); q.k = [a, b, a, t, 0, f]; pt.set(key, q); }
+      return key;
+    };
+    for (let f = 0; f < F.length; f += 3) {
+      const a = F[f], b = F[f + 1], c = F[f + 2], x = val(a), y = val(b), z = val(c), p = x > h, q = y > h, r = z > h;
+      if ((p === q && q === r) || x !== x || y !== y || z !== z) continue; // NaN: a face that is not part of the map
+      const k1 = p !== q ? cross(a, b, f) : cross(b, c, f), k2 = p !== r ? cross(c, a, f) : cross(b, c, f); if (k1 === k2) continue;
+      for (const [u, v] of [[k1, k2], [k2, k1]]) { if (!adj.has(u)) adj.set(u, []); adj.get(u).push(v); }
+    }
+    const used = new Set(), loops = [];
+    const walk = (start) => {
+      const loop = []; let cur = start, prev = -1, last = start;
+      while (cur !== undefined && !used.has(cur)) { used.add(cur); loop.push(pt.get(cur)); last = cur; const nx = adj.get(cur).find(x => x !== prev && !used.has(x)); prev = cur; cur = nx; }
+      if (loop.length < 4) return;
+      if (adj.get(last).includes(start)) loop.push(loop[0]); else loop.open = true;
+      loops.push(loop);
+    };
+    for (const [k, nb] of adj) if (nb.length === 1 && !used.has(k)) walk(k); // from the rim first
+    for (const k of adj.keys()) if (!used.has(k)) walk(k);
+    return loops;
+  }
+  function follow(out, step) {
     // follow each limb from slice to slice, so that one chain of circles stays on one part of the body
     const tracks = []; let open = [];
     for (const loops of out) {
       const cur = loops.map(l => { const c = [0, 0, 0]; for (const p of l) for (let a = 0; a < 3; a++) c[a] += p[a] / l.length; let r = 0; for (const p of l) r += Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / l.length; return { l, c, r }; });
       const pairs = [];
-      open.forEach((t, i) => cur.forEach((q, j) => { const d = Math.hypot(t.c[0] - q.c[0], t.c[1] - q.c[1], t.c[2] - q.c[2]); if (d < .5 * (t.r + q.r) + 3 * (hi - lo) / K) pairs.push([d + Math.abs(t.r - q.r), i, j]); }));
+      open.forEach((t, i) => cur.forEach((q, j) => { const d = Math.hypot(t.c[0] - q.c[0], t.c[1] - q.c[1], t.c[2] - q.c[2]); if (d < .5 * (t.r + q.r) + 3 * step) pairs.push([d + Math.abs(t.r - q.r), i, j]); }));
       pairs.sort((a, b) => a[0] - b[0]);
       const ti = new Set(), nx = [];
       for (const [, i, j] of pairs) { if (ti.has(i) || cur[j].t) continue; ti.add(i); cur[j].t = open[i].t; }
@@ -133,6 +144,7 @@ export function create(api) {
       const t = left.splice(bi, 1)[0]; if (br) t.reverse();
       t.forEach((l, q) => {
         let bj = 0; if (last) { let b = Infinity; l.forEach((p, j) => { const d = (p[0] - last[0]) ** 2 + (p[1] - last[1]) ** 2 + (p[2] - last[2]) ** 2; if (d < b) { b = d; bj = j; } }); }
+        if (l.open) { if (bj > l.length / 2) l.reverse(); if (!q) l.head = true; order.push(l); last = l[l.length - 1]; return; }
         const core = l.slice(0, -1), r = core.slice(bj).concat(core.slice(0, bj)); r.push(r[0]);
         if (!q) r.head = true; // a new limb starts here
         order.push(r); last = r[r.length - 1];
@@ -190,7 +202,7 @@ export function create(api) {
       const [i, j] = k.split(',').map(Number);
       for (const [x, y] of [[i, j], [j, i]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); }
     }
-    const used = new Set(), polys = [], P3 = (i) => { const q = [V[3 * i], V[3 * i + 1], V[3 * i + 2]]; q.k = [i, i, i, 0, 0]; return q; };
+    let polys = []; const used = new Set(), P3 = (i) => { const q = [V[3 * i], V[3 * i + 1], V[3 * i + 2]]; q.k = [i, i, i, 0, 0]; return q; };
     const ek = (a, b) => a < b ? a + ',' + b : b + ',' + a;
     for (const s of adj.keys()) for (const t0 of adj.get(s)) {
       if (used.has(ek(s, t0))) continue;
@@ -204,6 +216,10 @@ export function create(api) {
     // smooth parts (long hair, round shapes) have almost no sharp edges and would vanish: fill them with slices
     for (const l of fillGaps(m, polys, edges, nrm, cosT)) polys.push(l);
     if (!polys.length) return null;
+    if (polys.length > 4000) { // a whole town: the short strokes could not be told apart anyway, and chaining them all takes seconds
+      const len = new Map(polys.map(l => [l, l.reduce((a, p, i) => i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1], p[2] - l[i - 1][2]) : 0, 0)])), min = [...len.values()].sort((a, b) => b - a)[4000];
+      polys = polys.filter(l => len.get(l) > min);
+    }
     // chain polylines by nearest endpoint
     const left = polys.slice(1), order = [polys[0]];
     while (left.length) {
@@ -448,8 +464,8 @@ export function create(api) {
   }
   function build(m) {
     mesh = m;
-    let method = P.method; if (method === 'wrap' && !m.parts) method = 'y';
-    let order = method === 'edge' ? sharpEdges(m) : method === 'surf' ? surfacePath(m, Math.max(300, Math.min(6000, P.slices * 60))) : method === 'wrap' ? wrapLines(m, P.slices) : null;
+    let method = P.method; if ((method === 'wrap' && !m.parts) || (method === 'level' && !m.contour)) method = 'y';
+    let order = method === 'edge' ? sharpEdges(m) : method === 'surf' ? surfacePath(m, Math.max(300, Math.min(6000, P.slices * 60))) : method === 'wrap' ? wrapLines(m, P.slices) : method === 'level' ? contours(m, P.slices) : null;
     if (!order) {
       if (method === 'grid') { const k = Math.max(4, Math.round(P.slices * .5)); order = [0, 1, 2].flatMap(ax => slices(m, k, ax)); }
       else order = slices(m, P.slices, { x: 0, y: 1, z: 2 }[method] ?? 1);
@@ -473,7 +489,7 @@ export function create(api) {
   const anim = { parts: null, plans: null, ks: null, frames: [], t: 0, job: null, motion: null, vmd: null };
   const animOn = () => !!(mesh && mesh.model && anim.motion != null && anim.frames.length);
   function startAnim() {
-    if (anim.job) anim.job.cancel = true;
+    if (anim.job) { anim.job.cancel = true; anim.job = null; }
     anim.frames = []; anim.t = 0; anim.prog = 0; posed.clear();
     syncMotionUI();
     if (!mesh || !mesh.model || anim.motion == null) return;
@@ -529,7 +545,7 @@ export function create(api) {
   function syncMotionUI() {
     const box = $('m3mot'), sel = $('s-3mot');
     const rig = !!(mesh && mesh.model);
-    box.hidden = !rig;
+    box.hidden = !rig || !!(mesh.model.motions && !mesh.model.motions.length);
     if (!rig) return;
     const opts = [['', T('motNone')], ...(mesh.model.motions || MOTIONS).map(k => [k, T('mot_' + k)])];
     if (anim.vmd) opts.push(['vmd', T('motVmd') + (anim.vmdName ? ': ' + anim.vmdName : '')]);
@@ -549,30 +565,30 @@ export function create(api) {
   async function loadSample(name) {
     if (!SAMPLES[name]) name = FIRST;
     if (fetching) { fetching.abort(); fetching = null; }
-    const q = SAMPLES[name], st = q.set, small = api.isMobile(), mark = (n) => document.querySelectorAll('#m3s [data-s]').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.s === n)); b.classList.remove('busy'); });
+    const q = SAMPLES[name], st = q.set, small = api.isMobile(), mark = (n) => document.querySelectorAll(PICS).forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.s === n)); b.classList.remove('busy'); });
     let model;
     if (q.make) model = q.make(small ? .75 : 1);
     else { // a character from the net: say so, show how far it is, keep the present model until it has arrived
-      const me = fetching = new AbortController(), b = document.querySelector(`#m3s [data-s="${name}"]`), at = Date.now(); let last = -1;
+      const me = fetching = new AbortController(), b = document.querySelector(`.pics [data-s="${name}"]`), at = Date.now(); let last = -1;
       mark(lastName); if (b) { b.classList.add('busy'); b.style.setProperty('--p', 0); }
       try {
-        model = await character(name, (p) => { if (fetching !== me) return; if (b) b.style.setProperty('--p', p.toFixed(3)); const n = Math.floor(p * 20) * 5; if (n !== last && Date.now() - at > 250) { last = n; toast(`${T('m3Fetch')} ${n}%`); } }, me.signal);
+        model = q.load ? await q.load(small) : await character(name, (p) => { if (fetching !== me) return; if (b) b.style.setProperty('--p', p.toFixed(3)); const n = Math.floor(p * 20) * 5; if (n !== last && Date.now() - at > 250) { last = n; toast(`${T('m3Fetch')} ${n}%`); } }, me.signal);
       } catch (e) { if (fetching === me) { fetching = null; mark(lastName); if (!me.signal.aborted) { console.warn(e); toast(T('m3FetchErr')); } } return; }
       if (fetching !== me) return; fetching = null;
     }
     lastName = name; anim.vmd = null; anim.motion = st.motion || null;
     P.method = st.method || 'wrap'; P.slices = small ? Math.min(90, st.slices || 40) : st.slices || 40; P.groups = st.groups || 12; P.pts = Math.min(st.pts || 4096, small ? (q.make ? 4096 : 8192) : 16384);
-    yaw = st.yaw || 0; pitch = st.pitch ?? .15; zoom = st.zoom || 1; vy = vp = 0; home = { yaw, pitch, zoom }; setTog('b-3rot', 'rot', st.rot !== false); setShow(st.show || 'soft');
-    syncUI(); $('s-3m').querySelector('[value=wrap]').hidden = !q.make; srcFile = weldIdx(model); quiet = true; build(srcFile); mark(name);
+    yaw = st.yaw || 0; pitch = st.pitch ?? .15; zoom = (st.zoom || 1) * (q.flat ? Math.max(1, Math.min(1.2, api.W / api.H)) : 1); vy = vp = 0; home = { yaw, pitch, zoom }; setTog('b-3rot', 'rot', st.rot !== false); setShow(st.show || 'soft');
+    syncUI(); $('s-3m').querySelector('[value=wrap]').hidden = !q.make; $('s-3m').querySelector('[value=level]').hidden = !model.contour; srcFile = weldIdx(model); quiet = true; api.lendN(st.n); build(srcFile); mark(name); if (q.credit) toast(T(q.credit));
   }
   function syncUI() {
-    $('s-3m').querySelector('[value=wrap]').hidden = false; $('s-3m').value = P.method; $('s-3pts').value = P.pts;
+    for (const v of ['wrap', 'level']) $('s-3m').querySelector(`[value=${v}]`).hidden = false; $('s-3m').value = P.method; $('s-3pts').value = P.pts;
     for (const [id, k] of [['r-3sl', 'slices'], ['r-3grp', 'groups']]) { const r = $(id); r.value = P[k]; $('o-' + id.slice(2)).value = r.value; api.fill(r); }
   }
   let srcFile = null;
   async function loadFiles(files) {
     if (files.length === 1 && /\.vmd$/i.test(files[0].name) && mesh && mesh.model && mesh.model.rig && mesh.model.rig.bones) return loadVMD(files[0]); // a motion for the model on the board
-    if (fetching) { fetching.abort(); fetching = null; document.querySelectorAll('#m3s .busy').forEach(b => b.classList.remove('busy')); }
+    if (fetching) { fetching.abort(); fetching = null; document.querySelectorAll('.pics .busy').forEach(b => b.classList.remove('busy')); }
     try {
       toast(T('m3Loading'));
       const { model, motion, motionName } = await readModel(files);
@@ -588,9 +604,9 @@ export function create(api) {
         else if (model.anims && model.anims.length) anim.motion = 0;
         else anim.motion = model.rig ? 'idle' : null;
       }
-      quiet = false; lastName = ''; document.querySelectorAll('#m3s [data-s]').forEach(b => b.setAttribute('aria-pressed', 'false'));
-      if (P.method === 'wrap') P.method = 'y';
-      syncUI(); $('s-3m').querySelector('[value=wrap]').hidden = true;
+      quiet = false; lastName = ''; document.querySelectorAll(PICS).forEach(b => b.setAttribute('aria-pressed', 'false'));
+      if (P.method === 'wrap' || P.method === 'level') P.method = 'y';
+      syncUI(); for (const v of ['wrap', 'level']) $('s-3m').querySelector(`[value=${v}]`).hidden = true;
       home = { yaw: model.rig ? 0 : .6, pitch: model.rig ? 0 : -.25, zoom: 1 }; ({ yaw, pitch, zoom } = home); build(srcFile);
       toast(model.rig ? T('m3Rigged') : T('m3Loaded'), true);
       api.closeSheet();
@@ -614,8 +630,10 @@ export function create(api) {
   $('b-vmd').onclick = () => $('f-vmd').click();
   $('f-vmd').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVMD(f); };
   $('s-3mot').onchange = (e) => setMotion(e.target.value);
-  $('m3s').innerHTML = Object.keys(SAMPLES).map((k, i) => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th" style="${api.thumb(8 + i)}"></i><span data-i="s3${k}"></span></button>`).join('');
-  document.querySelectorAll('#m3s [data-s]').forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
+  $('m3s').innerHTML = Object.keys(SHOWN).map((k, i) => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th" style="${api.thumb(8 + i)}"></i><span data-i="s3${k}"></span></button>`).join('');
+  $('m3t').innerHTML = Object.keys(MAPS).map((k, i) => `<button type="button" data-s="${k}" aria-pressed="false"><i class="th" style="--x:${i % 4 / 3 * 100}%;--y:${(i >> 2) * 50}%"></i><span data-i="tm_${k}"></span></button>`).join('');
+  document.querySelectorAll('#m3kind button').forEach(b => { b.onclick = () => { for (const o of document.querySelectorAll('#m3kind button')) { o.setAttribute('aria-pressed', String(o === b)); $('m3-' + o.dataset.v).hidden = o !== b; } }; });
+  document.querySelectorAll(PICS).forEach(b => { b.onclick = () => { loadSample(b.dataset.s); if (api.isMobile()) api.closeSheet(); }; });
   $('s-3m').onchange = (e) => { P.method = e.target.value; if (srcFile) build(srcFile); else if (mesh) build(mesh); };
   $('s-3pts').onchange = (e) => { P.pts = +e.target.value; if (mesh) build(mesh); };
   const r = $('r-3sl'), o = $('o-3sl');
@@ -649,7 +667,7 @@ export function create(api) {
     if (!groups.length) return;
     if (!drag && !pinch) { // a flick keeps turning and slows down; otherwise the slow turntable
       const e = Math.exp(-3.2 * fdt); yaw += vy * fdt; pitch = clampP(pitch + vp * fdt); vy *= e; vp *= e;
-      if (P.rot && S.playing) yaw += .35 * fdt * (1 - Math.min(1, Math.abs(vy) / 2));
+      if (P.rot && S.playing) yaw += (SAMPLES[lastName] && SAMPLES[lastName].spin || .35) * fdt * (1 - Math.min(1, Math.abs(vy) / 2));
     }
     const moving = animOn();
     if (moving) {

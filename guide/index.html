@@ -247,7 +247,7 @@
         <div class="card"><h3>文字</h3><p>文字や<b>絵文字</b>（😀🐱🌸 など）の輪郭をなぞります。絵文字は目や口などの内側の線も拾います。フォントは標準のほか、丸ゴシック・手書き風・ドット文字・筆文字などの<b>無料フォント（Google Fonts）</b>を選べ、手持ちのフォント（TTF / OTF / WOFF）も読み込めます。文字・フォント・大きさを変えるとその場で描き直します。</p></div>
         <div class="card"><h3>お手本</h3><p>花丸・星・ハート・蝶・猫・無限・渦巻・矩形波・π・DNA・フーリエの肖像を、絵を見て選べます。</p></div>
         <div class="card"><h3>動画</h3><p>動画の1コマずつの輪郭を円の連鎖で描き直し、パラパラ漫画にします。音楽つきのサンプル8本と、カメラ入力つき。</p></div>
-        <div class="card"><h3>3D</h3><p>3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動く人形を含むサンプル5種類つき。</p></div>
+        <div class="card"><h3>3D</h3><p>3Dモデル（OBJ・STL・GLB・glTF・VRM・FBX・PMX・PMD など）を読み込み、x・y・z の3方向のフーリエ級数で描きます。ボーン入りのモデルは動かせます。動くサンプル15種類と、立体地図12か所つき。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>画像から見つけた輪郭をエピサイクルでなぞります（お手本の「フーリエの肖像」）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="「Fourier ♥」の文字を輪郭に変換。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>「Fourier ♥」の文字を輪郭に変換。</figcaption></figure></div>
       <h3>画像をきれいに変換するコツ</h3>
@@ -281,13 +281,17 @@
     <section id="model3d">
       <h2>3Dモデルをフーリエ級数で描く</h2>
       <p><b>3D</b>モードでは、モデルを輪切り（等高線）にするか、とがった辺を拾い出して、一本の3Dの線にまとめます。x・y・z それぞれのフーリエ級数で、項のペアが<b>3D空間の楕円</b>になり、楕円の連鎖がモデルを描きます。</p>
-      <p>ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。「元のモデルを表示」（くわしく）を選ぶと、色とテクスチャーのついたモデルを線の下に重ね、動きも合わせます。サンプルはドーナツ・結び目・花びん・多面体・動く人形です。</p>
-      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>結び目を3Dのフーリエ級数で描画。円は空間の楕円になります。</figcaption></figure>
+      <p>ドラッグで回転、ホイールやピンチで拡大縮小、ダブルクリックで視点を元に戻せます。動くサンプルが15種類あります（キャラクター4人、三毛猫、ジンベエザメ、龍、花束、観覧車、機関車、お城、惑星、ドーナツ、結び目、多面体）。</p>
+      <p>「モデルの見せ方」では、元のモデルを「線だけ・うすく・色つき」から選べます。動くモデルは、線と一緒に動きます。</p>
+      <p><b>立体地図</b>では、実際の測量データから本物の場所を描きます。地形8か所（地球、海底まで見える日本列島、富士山、桜島、阿蘇山、グランドキャニオン、エベレスト、ハワイ）は<b>等高線</b>で、街4か所（新宿、東京駅、渋谷、松江城）は建物をぐるりと囲む線で描きます。「1個から増やして見る」を押すと、ゆるい輪が等高線に育っていきます。</p>
+      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="猫と龍を3Dのフーリエ級数で描画。円は空間の楕円になります。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>猫と龍を3Dのフーリエ級数で描画。円は空間の楕円になります。</figcaption></figure>
+      <figure class="demo"><video poster="/assets/demo/maps.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="円1個から育つ富士山。ゆるい輪が、だんだん等高線になります。"><source src="/assets/demo/maps.webm" type="video/webm"><source src="/assets/demo/maps.mp4" type="video/mp4"></video><figcaption>円1個から育つ富士山。ゆるい輪が、だんだん等高線になります。</figcaption></figure>
       <ul>
         <li>対応形式：OBJ、STL（バイナリ / ASCII）、GLB、glTF、VRM、FBX、MMD のモデル（PMX / PMD）。テクスチャーや .mtl・.bin と一緒に選んでも、まとめた ZIP を1つ選んでも読み込めます。Draco などで圧縮された GLB には対応していないので、圧縮なしで書き出してください。</li>
         <li>丸い形は「輪切り」、角ばった形は「とがった辺」が向いています。輪切りの方向（上下・左右・前後）や、3方向に切る「格子」も選べます。円群の数を増やすと、部分ごとに別の楕円の連鎖で描きます。</li>
         <li>自分で選んだモデルはこの端末の中だけで処理され、アップロードされません。</li>
         <li>サンプルのキャラクター4人は、<a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio の公式サンプルモデル</a>（CC0）です。選ぶと GitHub から7〜10MBほどを取り寄せ、次からはブラウザに保存した分を使います。</li>
+        <li>立体地図の出典　街：国土交通省 PLATEAUウェブサイト（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）の3D都市モデルを加工して作成（CC BY 4.0互換）。街の画像や動画を公開するときは、この出典も書いてください。地形：ETOPO1（NOAA）、GMTED2010・SRTM・3DEP（USGS）。高さは強調しています。</li>
         <li>「面を埋める線」は、モデルの表面全体に点をまんべんなく置き、近い順につないだ一本の線でおおいます。輪切りでは出ない面の広がりも描けます（「輪切りの枚数」で線の密度が変わります）。3Dでもラプラス（伸び縮みする楕円）を選べます。</li>
         <li><b>ボーンで動かす</b>：ボーン入りのモデル（PMX・PMD・VRM・glTF・FBX）を読み込むと「動き」が出て、手をふる・歩く・おどるなどを選べます。MMD のモーション（VMD）や、モデルに入っているアニメーションも再生できます。線は体の表面にくっついたまま動くので、動いても形がくずれません。</li>
         <li><b>モデルの色で描く</b>：テクスチャーや材質の色があるモデル（VRM・glTF・MMD など）は、髪・服・肌の色のまま線と円を描きます。ボーン入りのモデルは、読み込むと自然に立つポーズでゆらゆら動き、「動き」から手をふる・おどるなども選べます。</li>

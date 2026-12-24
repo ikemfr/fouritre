@@ -14,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const CHALK = ['#ffe28a', '#ff9fb0', '#9ad8f2', '#ffb877', '#c7e58b', '#d0b4f5', '#fbf8ee', '#7fdcc4', '#ff8f7d', '#a9c2ff', '#f7c6e8', '#e3d36f', '#8fe39a', '#f0a6ff', '#bfe9ff'];
 const PENS = ['#b67800', '#d6336c', '#1c7ed6', '#e8590c', '#5c940d', '#7048e8', '#343a40', '#0c8577', '#c92a2a', '#3b5bdb', '#a61e6d', '#8a6d00', '#2b8a3e', '#9c36b5', '#1098ad'];
 const PAL = CHALK.slice();
-const NMAX = 5000, LAPMAX = 64, LAPN = 256;
+const NMAX = 5000, N0 = 400, LAPMAX = 64, LAPN = 256;
 const SWATCH = [['#f5c451', 'cnGold'], ['#fbf8ee', 'cnWhite'], ['#ff5a6e', 'cnRed'], ['#ff9f43', 'cnOrange'], ['#ffe066', 'cnYellow'], ['#34d399', 'cnGreen'], ['#22d3ee', 'cnCyan'], ['#6d8cff', 'cnBlue'], ['#a78bfa', 'cnViolet'], ['#ff9fb0', 'cnPink'], ['#8b96b3', 'cnGray'], ['#000000', 'cnBlack']];
 const THEMES = {
   chalk: { tr: '#fbf8ee', ci: '#ff9fb0', bg: '#21402f', gr: '#2c4d3b' },
@@ -34,7 +34,7 @@ const store = {
 const S = {
   ui: store.get('fouritre-ui') === 'pro' ? 'pro' : 'simple',
   mode: 'draw', scene: '2d', playing: true,
-  N: 400, dur: 5, lw: 2, wt: 6, sm: 3, cshow: 16,
+  N: N0, dur: 5, lw: 2, wt: 6, sm: 3, cshow: 16,
   img: { thr: 60, k: 100, mono: false },
   txt: { sz: 160, grp: 'char' },
   basis: 'fourier',
@@ -1127,7 +1127,9 @@ async function selectMode(m, focusTab) {
     updStatus();
   }
 }
+let lentN = 0; // number of circles a sample asked for, while the user has not chosen one
 const api = {
+  lendN(n) { if (n && (S.N === N0 || lentN === S.N)) { setN(n); lentN = n; } else if (!n && lentN) { if (S.N === lentN) setN(N0); lentN = 0; } },
   S, T, toast, cv, PAL, store,
   get W() { return W; }, get H() { return H; }, get dp() { return dp; },
   drawBg, closeSheet, isMobile, heroVisible, fill, i18n: I18N, setPlaying, rgba, rgb,
@@ -1217,7 +1219,7 @@ function svg2D() {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${S.lw}" stroke-linecap="round" stroke-linejoin="round">${out.join('')}</g></svg>`;
 }
-const settingsData = () => ({ N: S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis, lineCol: S.lineCol });
+const settingsData = () => ({ N: lentN === S.N ? N0 : S.N, dur: S.dur, lw: S.lw, cshow: S.cshow, col: S.col, bgStyle: S.bgStyle, gsp: S.gsp, fx: S.fx, mir: S.mir, kal: S.kal, basis: S.basis, lineCol: S.lineCol });
 function saveProject(name) {
   const data = {
     v: 7, app: 'FouriTre', w: Math.round(W), h: Math.round(H),

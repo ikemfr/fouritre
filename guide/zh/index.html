@@ -247,7 +247,7 @@
         <div class="card"><h3>文字</h3><p>描出文字和<b>表情符号</b>（😀🐱🌸 等）的轮廓，表情符号还会保留眼睛、嘴巴等内部线条。除了系统字体，还可以选择圆体、手写、像素、毛笔等<b>免费字体（Google Fonts）</b>，也可以载入自己的字体（TTF / OTF / WOFF）。修改文字、字体或大小会立即重新绘制。</p></div>
         <div class="card"><h3>示例</h3><p>花丸（日本老师在优秀作业上画的花形标记）、星形、爱心、蝴蝶、猫、无限、螺旋、方波、π、DNA 和傅里叶肖像，看图选择。</p></div>
         <div class="card"><h3>视频</h3><p>找出视频每一帧的轮廓，用一串圆重新画出来，就像翻页动画。附带 8 个配有音乐的示例，也可以使用摄像头。</p></div>
-        <div class="card"><h3>3D</h3><p>载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 5 个示例，其中一个是会动的人偶。</p></div>
+        <div class="card"><h3>3D</h3><p>载入 3D 模型（OBJ、STL、GLB、glTF、VRM、FBX、PMX、PMD 等），用 x、y、z 三个方向的傅里叶级数画出来。带骨骼的模型可以动起来。附带 15 个会动的示例和 12 处立体地图。</p></div>
       </div>
       <div class="demo2"><figure class="demo"><video poster="/assets/demo/image.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。"><source src="/assets/demo/image.webm" type="video/webm"><source src="/assets/demo/image.mp4" type="video/mp4"></video><figcaption>从图片中找到轮廓，再用本轮描出来（内置的傅里叶肖像）。</figcaption></figure><figure class="demo"><video poster="/assets/demo/text.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="把文字“Fourier ♥”转换成轮廓。"><source src="/assets/demo/text.webm" type="video/webm"><source src="/assets/demo/text.mp4" type="video/mp4"></video><figcaption>把文字“Fourier ♥”转换成轮廓。</figcaption></figure></div>
       <h3>让图片转换效果更好的技巧</h3>
@@ -281,13 +281,17 @@
     <section id="model3d">
       <h2>用傅里叶级数画 3D 模型</h2>
       <p>在 <b>3D</b> 模式中，模型会被切成薄片（等高线），或者挑出其中锐利的边，再连成一条 3D 线。x、y、z 各自的傅里叶级数把每一对项变成<b>3D 空间中的椭圆</b>，一串椭圆画出整个模型。</p>
-      <p>拖动旋转，用滚轮或双指缩放，双击恢复视角。选择“显示原模型”（详细）后，带颜色和贴图的模型会叠在线条下方，并随动作一起运动。示例有甜甜圈、绳结、花瓶、多面体和会动的人偶。</p>
-      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="用三维傅里叶级数画出的纽结。圆变成了空间中的椭圆。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>用三维傅里叶级数画出的纽结。圆变成了空间中的椭圆。</figcaption></figure>
+      <p>拖动可以旋转，滚轮或双指捏合可以缩放，双击可以恢复视角。附带 15 个会动的示例：4 个角色、三花猫、鲸鲨、龙、花束、摩天轮、蒸汽火车、城堡、行星、甜甜圈、纽结和多面体。</p>
+      <p>“模型的显示”可以选择原模型的呈现方式：“仅线条”“淡显”或“彩色”。会动的模型会和线条一起动。</p>
+      <p><b>立体地图</b>用真实的测量数据画出真实的地方。8 处地形（地球、连海底都能看到的日本列岛、富士山、樱岛、阿苏山、大峡谷、珠穆朗玛峰、夏威夷）用<b>等高线</b>表现，4 处城市（新宿、东京站、涩谷、松江城）用环绕每栋建筑的线条表现。按下“从 1 个开始增加”，就能看到松散的线圈慢慢变成等高线。</p>
+      <figure class="demo"><video poster="/assets/demo/model3d.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="用三维傅里叶级数画出的猫和龙。圆变成了空间中的椭圆。"><source src="/assets/demo/model3d.webm" type="video/webm"><source src="/assets/demo/model3d.mp4" type="video/mp4"></video><figcaption>用三维傅里叶级数画出的猫和龙。圆变成了空间中的椭圆。</figcaption></figure>
+      <figure class="demo"><video poster="/assets/demo/maps.jpg" width="720" height="528" muted loop playsinline preload="none" aria-label="从一个圆开始生长的富士山：松散的线圈逐渐变成等高线。"><source src="/assets/demo/maps.webm" type="video/webm"><source src="/assets/demo/maps.mp4" type="video/mp4"></video><figcaption>从一个圆开始生长的富士山：松散的线圈逐渐变成等高线。</figcaption></figure>
       <ul>
         <li>支持格式：OBJ、STL（二进制 / ASCII）、GLB、glTF、VRM、FBX 以及 MMD 模型（PMX / PMD）。可以把模型和贴图、.mtl、.bin 一起选择，也可以选择打包好的一个 ZIP。不支持经 Draco 等压缩的 GLB，请以不压缩方式导出。</li>
         <li>圆润的形状适合“切片”，有棱角的形状适合“尖锐边”。可以选择切片方向（上下、左右、前后），或在三个方向上切的“网格”。增加圆组数量后，每个部分会用各自的一串椭圆来画。</li>
         <li>你选择的模型只在你的设备上处理，不会被上传。</li>
         <li>示例中的 4 个角色是 <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio 官方示例模型</a>（CC0）。选择后会从 GitHub 下载约 7–10 MB，之后由浏览器保存。</li>
+        <li>立体地图的数据来源　城市：由日本国土交通省 PLATEAU 网站（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）的 3D 城市模型加工制作（兼容 CC BY 4.0）。公开城市的图片或视频时，请一并注明此来源。地形：ETOPO1（NOAA）、GMTED2010、SRTM、3DEP（USGS），高度有所夸张。</li>
         <li>“铺满表面的线”会在模型整个表面均匀撒点，再按远近连成一条线，因此能画出表面本身而不只是切片（“切片数量”控制线的密度）。3D 也可以使用拉普拉斯（会伸缩的椭圆）。</li>
         <li><b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。</li>
         <li><b>使用模型自身的颜色</b>：带贴图或材质颜色的模型（VRM、glTF、MMD 等）会按头发、衣服和肌肤的颜色绘制线和圆。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。</li>
