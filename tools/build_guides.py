@@ -250,7 +250,7 @@ TEMPLATE = '''<!DOCTYPE html>
 
 <footer>
   {langs_foot}
-  <p><a href="{app}">FouriTre</a> ・ <a href="https://buymeacoffee.com/ike_mfr">Buy Me a Coffee</a></p>
+  <p><a href="{app}">FouriTre</a></p>
 </footer>
 {demo_js}
 <script defer src="/_vercel/insights/script.js"></script>

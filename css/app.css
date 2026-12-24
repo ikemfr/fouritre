@@ -259,7 +259,6 @@ dialog[open] .mod { animation: rise .2s ease; }
 .abt { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .abt h2 small { font-size: 13px; color: var(--t2); font-weight: 500; }
 .abt p { font-size: 13.5px; color: var(--t2); }
-.bmc { display: flex; align-items: center; justify-content: center; gap: 8px; background: #FFDD00; color: #000; padding: 10px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 14px; }
 .cbox { border-top: 1.5px solid var(--ln); padding-top: 8px; }
 .cbox h3 { margin: 0 0 2px; font-size: 13px; }
 .cbox p { font-size: 13px; color: var(--t2); }
