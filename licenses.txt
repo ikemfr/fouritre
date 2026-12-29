@@ -3,12 +3,13 @@ FouriTre - materials by others and their licences
 FouriTre itself is released under the MIT License: https://github.com/ikemfr/fouritre/blob/main/LICENSE
 The materials below are not covered by it; each keeps its own terms.
 The other pictures, 3D samples, sample videos and music were made for FouriTre.
+Product and service names are trademarks of their owners; FouriTre is not affiliated with them.
 
 1. 3D city data (Shinjuku, Tokyo Station, Shibuya, Matsue Castle)
    出典：国土交通省 PLATEAUウェブサイト（https://www.mlit.go.jp/plateau/）の3D都市モデルを加工して作成
    Made by editing the 3D city models of the PLATEAU website (MLIT, Japan).
    公共データ利用規約（第1.0版）, compatible with CC BY 4.0: https://www.mlit.go.jp/plateau/site-policy/
-   If you publish pictures or videos of a city, add this credit.
+   Pictures, videos, SVG and OBJ files saved from the app carry this credit; keep it when you publish them.
 
 2. Terrain data (Earth, Japan, mountains, islands)
    ETOPO1 (NOAA), GMTED2010, SRTM and 3DEP (courtesy of the U.S. Geological Survey), obtained from

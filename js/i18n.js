@@ -34,6 +34,7 @@ export function apply(root = document) {
 export function setLang(l) { cur = l; document.documentElement.lang = HTML_LANG[l]; apply(); }
 
 add({
+  appTitle: ['FouriTre（フーリトレ）| 描いた絵・画像・動画・3Dをフーリエ変換で再現するエピサイクル描画ツール', 'FouriTre | Redraw pictures, videos and 3D with spinning circles', 'FouriTre | Redibuja dibujos, vídeos y 3D con círculos que giran', 'FouriTre | Redesenhe imagens, vídeos e 3D com círculos que giram', 'FouriTre | 用旋转的圆重新画出图片、视频和 3D'],
   // header
   uiModeLbl: ['表示モード', 'Interface', 'Interfaz', 'Interface', '界面模式'],
   simple: ['かんたん', 'Simple', 'Sencillo', 'Simples', '简单'],
@@ -448,7 +449,7 @@ add({
   m3level: ['等高線', 'Contour lines', 'Curvas de nivel', 'Curvas de nível', '等高线'],
   m3land: ['実際の測量データです。地形は高さを強調しています。地形の出典：ETOPO1（NOAA）、GMTED2010・SRTM・3DEP（USGS）', 'Real survey data. Heights of the land are exaggerated. Land: ETOPO1 (NOAA), GMTED2010, SRTM and 3DEP (USGS)', 'Datos reales de medición. El relieve está exagerado. Relieve: ETOPO1 (NOAA), GMTED2010, SRTM y 3DEP (USGS)', 'Dados reais de medição. O relevo está exagerado. Relevo: ETOPO1 (NOAA), GMTED2010, SRTM e 3DEP (USGS)', '均为真实测量数据，地形高度有所夸张。地形来源：ETOPO1（NOAA）、GMTED2010、SRTM、3DEP（USGS）'],
   m3city: ['街の出典：国土交通省 PLATEAUウェブサイトの3D都市モデルを加工して作成', 'Cities: made by editing the 3D city models of the PLATEAU website (MLIT, Japan)', 'Ciudades: elaborado a partir de los modelos 3D del sitio PLATEAU (MLIT, Japón)', 'Cidades: feito a partir dos modelos 3D do site PLATEAU (MLIT, Japão)', '城市来源：日本国土交通省 PLATEAU 网站的3D城市模型，经加工制作'],
-  m3cityUse: ['（CC BY 4.0互換。街の画像や動画を公開するときは、この出典も書いてください）', '(CC BY 4.0 compatible; if you publish pictures or videos of a city, add this credit)', '(compatible con CC BY 4.0; si publicas imágenes o vídeos de una ciudad, incluye este crédito)', '(compatível com CC BY 4.0; ao publicar imagens ou vídeos de uma cidade, inclua este crédito)', '（兼容 CC BY 4.0；公开城市的图片或视频时，请一并注明此来源）'],
+  m3cityUse: ['（CC BY 4.0互換。保存した画像や動画には、この出典が自動で入ります。消さずに使ってください）', '(CC BY 4.0 compatible; saved pictures and videos carry this credit automatically, please keep it)', '(compatible con CC BY 4.0; las imágenes y los vídeos guardados llevan este crédito automáticamente: consérvalo)', '(compatível com CC BY 4.0; as imagens e os vídeos salvos levam este crédito automaticamente: mantenha-o)', '（兼容 CC BY 4.0；保存的图片和视频会自动带上此来源，请予以保留）'],
   tm_earth: ['地球', 'Earth', 'La Tierra', 'A Terra', '地球'],
   tm_japan: ['日本列島', 'Japan', 'Japón', 'Japão', '日本列岛'],
   tm_fuji: ['富士山', 'Mount Fuji', 'Monte Fuji', 'Monte Fuji', '富士山'],

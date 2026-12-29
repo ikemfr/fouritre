@@ -20,13 +20,13 @@
 <meta property="og:url" content="https://fouritre.vercel.app/guide/es/">
 <meta property="og:title" content="Guía de FouriTre | Dibujo con epiciclos y la transformada de Fourier">
 <meta property="og:description" content="Cómo usar FouriTre, la app web gratuita que redibuja tus trazos, vídeos y modelos 3D con círculos giratorios, y cómo funciona la transformada de Fourier que hay detrás.">
-<meta property="og:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta property="og:image" content="https://fouritre.vercel.app/assets/og-es.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Guía de FouriTre | Dibujo con epiciclos y la transformada de Fourier">
 <meta name="twitter:description" content="Cómo usar FouriTre, la app web gratuita que redibuja tus trazos, vídeos y modelos 3D con círculos giratorios, y cómo funciona la transformada de Fourier que hay detrás.">
-<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og-es.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,8 +41,8 @@
       "headline": "Guía de FouriTre",
       "description": "FouriTre es una app web gratuita que redibuja tus dibujos, imágenes, textos, vídeos y modelos 3D con cadenas de círculos giratorios (epiciclos) usando la transformada de Fourier. Esta guía explica todas las funciones, los laboratorios sobre la compresión JPEG y MP3 y cómo funciona la transformada discreta de Fourier (DFT).",
       "inLanguage": "es",
-      "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-23",
+      "image": "https://fouritre.vercel.app/assets/og-es.jpg",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/es/",
       "about": [
         {
@@ -172,7 +172,7 @@
 
 <section class="hero" aria-labelledby="top-h">
   <div>
-    <h1 id="top-h"><span>Redibuja lo que quieras<br>con círculos que giran.</span></h1>
+    <h1 id="top-h"><span>Redibuja lo que quieras <br>con círculos que giran.</span></h1>
     <p class="lead"><b>FouriTre</b> aplica la <b>transformada de Fourier</b> a tus dibujos, imágenes, textos, <b>vídeos</b> y <b>modelos 3D</b>, y los redibuja con una cadena de círculos giratorios (<b>epiciclos</b>). Esta guía explica todas las funciones y las matemáticas que hay detrás.</p>
     <a class="cta lg" href="/?lang=es">Empezar a dibujar →</a>
     <div class="badges"><span>Gratis</span><span>Sin registro ni instalación</span><span>PC / móvil / tableta</span><span>5 idiomas</span></div>
@@ -290,7 +290,7 @@
         <li>Las formas redondeadas quedan bien con «Cortes» y las angulosas con «Aristas». Puedes elegir la dirección de los cortes (arriba–abajo, izquierda–derecha, delante–detrás) o una «Retícula» en las tres direcciones. Más grupos dibujan cada parte con su propia cadena de elipses.</li>
         <li>Los modelos que eliges se procesan en tu dispositivo y nunca se suben.</li>
         <li>Los cuatro personajes de ejemplo son <a href="https://github.com/madjin/vrm-samples" rel="noopener">modelos de muestra oficiales de VRoid Studio</a> (CC0). Al elegir uno se descargan unos 7–10 MB de GitHub; después el navegador lo guarda.</li>
-        <li>Fuentes de los mapas en 3D. Ciudades: elaborado a partir de los modelos 3D del sitio web PLATEAU del Ministerio de Territorio, Infraestructura, Transporte y Turismo de Japón (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible con CC BY 4.0. Si publicas imágenes o vídeos de una ciudad, incluye este crédito. Paisajes: ETOPO1 (NOAA), GMTED2010, SRTM y 3DEP (USGS); el relieve está exagerado.</li>
+        <li>Fuentes de los mapas en 3D. Ciudades: elaborado a partir de los modelos 3D del sitio web PLATEAU del Ministerio de Territorio, Infraestructura, Transporte y Turismo de Japón (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible con CC BY 4.0. Las imágenes y los vídeos guardados llevan este crédito automáticamente: consérvalo. Paisajes: ETOPO1 (NOAA), GMTED2010, SRTM y 3DEP (USGS); el relieve está exagerado.</li>
         <li>«Línea que cubre la superficie» reparte puntos por toda la superficie y los une por cercanía en una sola línea, así se ve la superficie y no solo cortes («Cortes» ajusta la densidad). En 3D también puedes usar Laplace (elipses que crecen o se encogen).</li>
         <li><b>Muévelo con huesos</b>: al cargar un modelo con huesos (PMX, PMD, VRM, glTF, FBX) aparece «Movimiento» con saludar, caminar, bailar y más. También se reproducen movimientos de MMD (VMD) y las animaciones del modelo. Las líneas siguen pegadas a la superficie del cuerpo, así que la forma no se deshace al moverse.</li>
         <li><b>Con los colores del modelo</b>: los modelos con texturas o colores de material (VRM, glTF, MMD…) se dibujan con el color de su pelo, ropa y piel. Un modelo con huesos empieza de pie, relajado y con un suave balanceo; elige saludar, bailar y más en «Movimiento».</li>
@@ -387,7 +387,7 @@
       <div class="mob">
         <div>
           <p>Elige qué dibujar con los botones de arriba y sus ajustes subirán desde abajo. Mientras están abiertos, la pizarra se encoge en el espacio superior, así que puedes cambiar colores y números <b>mientras ves el dibujo</b>. Toca la pizarra, o el mismo botón otra vez, para cerrarlos.</p>
-          <p>La tira de círculos, reproducir, Desde 1, Agarrar y Escuchar están siempre en la parte inferior. Desliza un dedo para dibujar; para detalles finos, lo mejor es una tableta con lápiz.</p>
+          <p>La tira de círculos, reproducir, Desde 1, Agarrar y Escuchar están siempre en la parte inferior. Desliza un dedo para dibujar; para detalles finos, lo mejor es una tableta con lápiz. El botón del lápiz, arriba a la izquierda de la pizarra, abre las herramientas de edición (mover, copiar, borrar).</p>
         </div>
         <img src="/assets/screenshot-mobile-es.jpg" width="780" height="1600" alt="FouriTre en un smartphone con el panel de ajustes abierto" loading="lazy">
       </div>
@@ -435,6 +435,7 @@
 <footer>
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es" aria-current="page">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja">日本語</a></div>
   <p><a href="/?lang=es">FouriTre</a></p>
+  <p class="tm">Los nombres de productos y servicios mencionados son marcas de sus respectivos titulares. FouriTre no está afiliado a ellos.</p>
 </footer>
 <script defer src="/guide/guide.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>

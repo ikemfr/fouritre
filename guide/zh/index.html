@@ -20,13 +20,13 @@
 <meta property="og:url" content="https://fouritre.vercel.app/guide/zh/">
 <meta property="og:title" content="FouriTre 使用指南 | 傅里叶变换本轮绘图工具">
 <meta property="og:description" content="介绍免费网页应用 FouriTre 的用法：用旋转的圆重新画出你的线条、视频和 3D 模型，并讲解背后的傅里叶变换原理。">
-<meta property="og:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta property="og:image" content="https://fouritre.vercel.app/assets/og-zh.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FouriTre 使用指南 | 傅里叶变换本轮绘图工具">
 <meta name="twitter:description" content="介绍免费网页应用 FouriTre 的用法：用旋转的圆重新画出你的线条、视频和 3D 模型，并讲解背后的傅里叶变换原理。">
-<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og-zh.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,8 +41,8 @@
       "headline": "FouriTre 使用指南",
       "description": "FouriTre 是一款免费的网页应用，用傅里叶变换把手绘线条、图片、文字、视频和 3D 模型变成一串旋转的圆（本轮）重新画出来。本指南介绍全部功能、体验 JPEG 和 MP3 压缩的实验室，以及离散傅里叶变换（DFT）的原理。",
       "inLanguage": "zh-Hans",
-      "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-23",
+      "image": "https://fouritre.vercel.app/assets/og-zh.jpg",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/zh/",
       "about": [
         {
@@ -290,7 +290,7 @@
         <li>圆润的形状适合“切片”，有棱角的形状适合“尖锐边”。可以选择切片方向（上下、左右、前后），或在三个方向上切的“网格”。增加圆组数量后，每个部分会用各自的一串椭圆来画。</li>
         <li>你选择的模型只在你的设备上处理，不会被上传。</li>
         <li>示例中的 4 个角色是 <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio 官方示例模型</a>（CC0）。选择后会从 GitHub 下载约 7–10 MB，之后由浏览器保存。</li>
-        <li>立体地图的数据来源　城市：由日本国土交通省 PLATEAU 网站（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）的 3D 城市模型加工制作（兼容 CC BY 4.0）。公开城市的图片或视频时，请一并注明此来源。地形：ETOPO1（NOAA）、GMTED2010、SRTM、3DEP（USGS），高度有所夸张。</li>
+        <li>立体地图的数据来源　城市：由日本国土交通省 PLATEAU 网站（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）的 3D 城市模型加工制作（兼容 CC BY 4.0）。保存的图片和视频会自动带上此来源，请予以保留。地形：ETOPO1（NOAA）、GMTED2010、SRTM、3DEP（USGS），高度有所夸张。</li>
         <li>“铺满表面的线”会在模型整个表面均匀撒点，再按远近连成一条线，因此能画出表面本身而不只是切片（“切片数量”控制线的密度）。3D 也可以使用拉普拉斯（会伸缩的椭圆）。</li>
         <li><b>用骨骼让它动起来</b>：载入带骨骼的模型（PMX、PMD、VRM、glTF、FBX）后会出现“动作”，可以选择挥手、走路、跳舞等。也能播放 MMD 动作（VMD）和模型自带的动画。线条始终贴在身体表面，所以动起来形状也不会散。</li>
         <li><b>使用模型自身的颜色</b>：带贴图或材质颜色的模型（VRM、glTF、MMD 等）会按头发、衣服和肌肤的颜色绘制线和圆。带骨骼的模型读入后会以放松的站姿轻轻摇摆，还可以在“动作”中选择挥手、跳舞等。</li>
@@ -387,7 +387,7 @@
       <div class="mob">
         <div>
           <p>用上方的按钮选择要画的内容，对应的设置会从下方升起。设置打开时，画板会缩小到上方的空间里，因此可以<b>一边看画</b>一边调整颜色和数量。触碰画板或再次点击同一按钮即可关闭。</p>
-          <p>圆之带、播放、从1个、抓住、听始终位于屏幕下方。用一根手指滑动即可画线；要画精细的线条，推荐使用平板和触控笔。</p>
+          <p>圆之带、播放、从1个、抓住、听始终位于屏幕下方。用一根手指滑动即可画线；要画精细的线条，推荐使用平板和触控笔。点画板左上角的铅笔按钮，可以打开移动、复制、删除等编辑工具。</p>
         </div>
         <img src="/assets/screenshot-mobile-zh.jpg" width="780" height="1600" alt="在智能手机上打开 FouriTre 设置面板的画面" loading="lazy">
       </div>
@@ -435,6 +435,7 @@
 <footer>
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans" aria-current="page">中文</a><a href="/guide/" hreflang="ja" lang="ja">日本語</a></div>
   <p><a href="/?lang=zh">FouriTre</a></p>
+  <p class="tm">文中提到的产品和服务名称是其各自所有者的商标。FouriTre 与这些公司没有关联。</p>
 </footer>
 <script defer src="/guide/guide.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>

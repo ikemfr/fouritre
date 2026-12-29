@@ -1008,11 +1008,14 @@ export function create(api) {
       }
       for (const [c, d] of bins) out.push(`<path d="${d.join('')}" stroke="${c}"/>`);
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${Math.max(1, S.lw * .85)}" stroke-linecap="round">${out.join('')}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="${S.col.bg}"/><g fill="none" stroke-width="${Math.max(1, S.lw * .85)}" stroke-linecap="round">${out.join('')}</g>${credit() ? `<text x="10" y="${Math.round(H) - 10}" font-family="sans-serif" font-size="${Math.min(16, (W - 20) / 38).toFixed(1)}" fill="${S.col.tr}">${credit()}</text>` : ''}</svg>`;
   }
+  /** source line of the sample on the board, if its licence asks for one */
+  const credit = () => { const q = SAMPLES[lastName]; return q && q.credit === 'm3city' ? T('m3city') : ''; };
   function exportObj() {
     if (!groups.length) return null;
     const L = ['# FouriTre: curve drawn by 3D Fourier series (polylines)'];
+    if (credit()) L.push('# ' + credit() + ' https://www.mlit.go.jp/plateau/');
     let base = 0;
     groups.forEach((g, gi) => {
       const rec = recOfGroup(g), M = g.fr.M, jump = g.curve.jump, v = [], ls = [];
@@ -1044,7 +1047,7 @@ export function create(api) {
   }
   // ---------- pointer: orbit and pinch
   return {
-    draw, exportSvg, exportObj, chain, voices,
+    draw, exportSvg, exportObj, chain, voices, credit, relang: syncMotionUI,
     activate() { api.heroVisible(false); api.cv.style.cursor = 'grab'; if (!loaded) loadSample(FIRST); },
     deactivate() { ptrs.clear(); drag = pinch = null; },
     setN() { for (const g of groups) g.recN = -1; },

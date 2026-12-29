@@ -12,7 +12,7 @@ from guide_text import T
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://fouritre.vercel.app'
-UPDATED = '2026-12-23'
+UPDATED = '2026-12-29'
 
 LANGS = [  # code, path, hreflang, label
     ('en', '/guide/en/', 'en', 'English'),
@@ -56,13 +56,13 @@ TEMPLATE = '''<!DOCTYPE html>
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{ogtitle}">
 <meta property="og:description" content="{ogdesc}">
-<meta property="og:image" content="{site}/assets/og.jpg">
+<meta property="og:image" content="{ogimg}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{ogtitle}">
 <meta name="twitter:description" content="{ogdesc}">
-<meta name="twitter:image" content="{site}/assets/og.jpg">
+<meta name="twitter:image" content="{ogimg}">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -251,6 +251,7 @@ TEMPLATE = '''<!DOCTYPE html>
 <footer>
   {langs_foot}
   <p><a href="{app}">FouriTre</a></p>
+  <p class="tm">{marks}</p>
 </footer>
 {demo_js}
 <script defer src="/_vercel/insights/script.js"></script>
@@ -298,6 +299,7 @@ def build(code, t):
     htmllang = dict((c, h) for c, _, h, _ in LANGS)[code]
     url = SITE + path
     app = f'/?lang={code}'
+    ogimg = SITE + ('/assets/og.jpg' if code == 'ja' else f'/assets/og-{code}.jpg')
     assert len(t['toc']) == len(TOC_IDS), code
     faq_html = '\n'.join(
         f'      <details{" open" if i == 0 else ""}><summary>{q}</summary><p>{a}</p></details>'
@@ -307,7 +309,7 @@ def build(code, t):
         '@graph': [
             {
                 '@type': 'TechArticle', '@id': url + '#article', 'headline': t['ld_headline'],
-                'description': t['description'], 'inLanguage': htmllang, 'image': SITE + '/assets/og.jpg',
+                'description': t['description'], 'inLanguage': htmllang, 'image': ogimg,
                 'dateModified': UPDATED, 'mainEntityOfPage': url,
                 'about': [{'@type': 'Thing', 'name': n} for n in t['ld_about']],
             },
@@ -327,7 +329,7 @@ def build(code, t):
     }
     v = dict(t)
     v.update(
-        htmllang=htmllang, url=url, app=app, site=SITE, code=code, oglocale=OG_LOCALE[code],
+        ogimg=ogimg, htmllang=htmllang, url=url, app=app, site=SITE, code=code, oglocale=OG_LOCALE[code],
         hreflang=hreflang_links(), langs=lang_switch(code), langs_foot=lang_switch(code, 'div'),
         jsonld=json.dumps(jsonld, ensure_ascii=False, indent=2),
         badges=''.join(f'<span>{b}</span>' for b in t['badges']),

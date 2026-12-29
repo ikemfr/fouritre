@@ -20,13 +20,13 @@
 <meta property="og:url" content="https://fouritre.vercel.app/guide/en/">
 <meta property="og:title" content="FouriTre Guide | Fourier transform epicycle drawing">
 <meta property="og:description" content="How to use FouriTre, the free web app that redraws your lines, videos and 3D models with spinning circles, and how the Fourier transform behind it works.">
-<meta property="og:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta property="og:image" content="https://fouritre.vercel.app/assets/og-en.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FouriTre Guide | Fourier transform epicycle drawing">
 <meta name="twitter:description" content="How to use FouriTre, the free web app that redraws your lines, videos and 3D models with spinning circles, and how the Fourier transform behind it works.">
-<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og.jpg">
+<meta name="twitter:image" content="https://fouritre.vercel.app/assets/og-en.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2321402f'/><circle cx='46' cy='54' r='27' fill='none' stroke='%23ff9fb0' stroke-width='7'/><path d='M46 54 67 33' stroke='%23fbf8ee' stroke-width='7' stroke-linecap='round'/><circle cx='70' cy='30' r='9' fill='%23fbf8ee'/></svg>">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/zen-maru-500-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,8 +41,8 @@
       "headline": "FouriTre Guide",
       "description": "FouriTre is a free web app that redraws your drawings, images, text, videos and 3D models with chains of spinning circles (epicycles) using the Fourier transform. This guide covers every feature, the hands-on labs about JPEG and MP3 compression, and how the discrete Fourier transform (DFT) works.",
       "inLanguage": "en",
-      "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-23",
+      "image": "https://fouritre.vercel.app/assets/og-en.jpg",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/en/",
       "about": [
         {
@@ -172,7 +172,7 @@
 
 <section class="hero" aria-labelledby="top-h">
   <div>
-    <h1 id="top-h"><span>Redraw anything<br>with spinning circles.</span></h1>
+    <h1 id="top-h"><span>Redraw anything <br>with spinning circles.</span></h1>
     <p class="lead"><b>FouriTre</b> applies the <b>Fourier transform</b> to your drawings, images, text, <b>videos</b> and <b>3D models</b>, then redraws them with a chain of spinning circles (<b>epicycles</b>). This guide explains every feature and the math behind it.</p>
     <a class="cta lg" href="/?lang=en">Start drawing →</a>
     <div class="badges"><span>Free</span><span>No sign-up or install</span><span>PC / phone / tablet</span><span>5 languages</span></div>
@@ -290,7 +290,7 @@
         <li>Rounded shapes look good as “Slices”, angular shapes as “Sharp edges”. You can choose the slice direction (top–bottom, left–right, front–back) or a “Lattice” cut in all three directions. More circle groups draw each part with its own chain of ellipses.</li>
         <li>Models you choose are processed on your device and never uploaded.</li>
         <li>The four character samples are official <a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio sample models</a> (CC0). Picking one downloads about 7–10 MB from GitHub; after that the browser keeps it.</li>
-        <li>Sources of the 3D maps. Cities: made by editing the 3D city models of the PLATEAU website of the Ministry of Land, Infrastructure, Transport and Tourism of Japan (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible with CC BY 4.0. If you publish pictures or videos of a city, add this credit. Landscapes: ETOPO1 (NOAA), GMTED2010, SRTM and 3DEP (USGS); heights are exaggerated.</li>
+        <li>Sources of the 3D maps. Cities: made by editing the 3D city models of the PLATEAU website of the Ministry of Land, Infrastructure, Transport and Tourism of Japan (<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>), compatible with CC BY 4.0. Pictures and videos you save carry this credit automatically; please keep it. Landscapes: ETOPO1 (NOAA), GMTED2010, SRTM and 3DEP (USGS); heights are exaggerated.</li>
         <li>“Surface-filling line” scatters points evenly over the whole surface and joins them nearest-first into one line, so it shows the surface itself rather than slices (“Slices” sets the line density). 3D can also use Laplace (ellipses that grow or shrink).</li>
         <li><b>Move it with bones</b>: load a model with bones (PMX, PMD, VRM, glTF, FBX) and a “Motion” menu appears with wave, walk, dance and more. MMD motions (VMD) and animations stored in the model play too. The lines stay attached to the body surface, so the shape holds together while it moves.</li>
         <li><b>Drawn in the model’s colours</b>: models with textures or material colours (VRM, glTF, MMD…) are drawn in their own hair, clothes and skin colours, lines and circles alike. A model with bones starts in a relaxed standing pose with a gentle sway; pick wave, dance and more from “Motion”.</li>
@@ -387,7 +387,7 @@
       <div class="mob">
         <div>
           <p>Pick what to draw with the buttons at the top and its settings slide up from the bottom. While they are open the board shrinks into the space above, so you can change colors and numbers <b>while watching the drawing</b>. Touch the board, or the same button again, to close them.</p>
-          <p>The strip of circles, play, From 1, Grab and Listen are always at the bottom of the screen. Swipe with one finger to draw; for fine detail, a tablet and stylus work best.</p>
+          <p>The strip of circles, play, From 1, Grab and Listen are always at the bottom of the screen. Swipe with one finger to draw; for fine detail, a tablet and stylus work best. The pencil button at the top left of the board opens the editing tools (move, copy, delete).</p>
         </div>
         <img src="/assets/screenshot-mobile-en.jpg" width="780" height="1600" alt="FouriTre on a smartphone with the settings panel open" loading="lazy">
       </div>
@@ -435,6 +435,7 @@
 <footer>
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en" aria-current="page">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja">日本語</a></div>
   <p><a href="/?lang=en">FouriTre</a></p>
+  <p class="tm">Product and service names mentioned here are trademarks of their respective owners. FouriTre is not affiliated with them.</p>
 </footer>
 <script defer src="/guide/guide.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>

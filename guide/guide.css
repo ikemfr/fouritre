@@ -69,6 +69,7 @@ details p{padding:0 4px 16px;margin:0;font-size:15.5px}
 .end h2{margin-bottom:8px}
 footer{border-top:1.5px solid var(--ln);text-align:center;padding:28px 20px;color:var(--t3);font-size:14px}
 footer a{color:var(--t2)}
+footer .tm{font-size:12.5px;margin-top:10px;text-wrap:balance}
 .langs{display:flex;gap:4px;flex-wrap:wrap}
 .langs a{font-size:13.5px;color:var(--t2);padding:3px 11px;border-radius:999px;border:1.5px solid transparent}
 .langs a:hover{color:var(--tx);text-decoration:none;border-color:var(--ln2)}

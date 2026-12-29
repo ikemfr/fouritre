@@ -42,7 +42,7 @@
       "description": "FouriTre（フーリトレ）は、手描きの線・画像・文字・動画・3Dモデルをフーリエ変換し、回転する円（エピサイクル）の連なりで描き直す無料のWebアプリです。全機能の使い方、JPEG・MP3の圧縮を体験できるラボ、離散フーリエ変換（DFT）のしくみを解説します。",
       "inLanguage": "ja",
       "image": "https://fouritre.vercel.app/assets/og.jpg",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-29",
       "mainEntityOfPage": "https://fouritre.vercel.app/guide/",
       "about": [
         {
@@ -290,7 +290,7 @@
         <li>丸い形は「輪切り」、角ばった形は「とがった辺」が向いています。輪切りの方向（上下・左右・前後）や、3方向に切る「格子」も選べます。円群の数を増やすと、部分ごとに別の楕円の連鎖で描きます。</li>
         <li>自分で選んだモデルはこの端末の中だけで処理され、アップロードされません。</li>
         <li>サンプルのキャラクター4人は、<a href="https://github.com/madjin/vrm-samples" rel="noopener">VRoid Studio の公式サンプルモデル</a>（CC0）です。選ぶと GitHub から7〜10MBほどを取り寄せ、次からはブラウザに保存した分を使います。</li>
-        <li>立体地図の出典　街：国土交通省 PLATEAUウェブサイト（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）の3D都市モデルを加工して作成（CC BY 4.0互換）。街の画像や動画を公開するときは、この出典も書いてください。地形：ETOPO1（NOAA）、GMTED2010・SRTM・3DEP（USGS）。高さは強調しています。</li>
+        <li>立体地図の出典　街：国土交通省 PLATEAUウェブサイト（<a href="https://www.mlit.go.jp/plateau/" rel="noopener">https://www.mlit.go.jp/plateau/</a>）の3D都市モデルを加工して作成（CC BY 4.0互換）。保存した画像や動画には、この出典が自動で入ります。消さずに使ってください。地形：ETOPO1（NOAA）、GMTED2010・SRTM・3DEP（USGS）。高さは強調しています。</li>
         <li>「面を埋める線」は、モデルの表面全体に点をまんべんなく置き、近い順につないだ一本の線でおおいます。輪切りでは出ない面の広がりも描けます（「輪切りの枚数」で線の密度が変わります）。3Dでもラプラス（伸び縮みする楕円）を選べます。</li>
         <li><b>ボーンで動かす</b>：ボーン入りのモデル（PMX・PMD・VRM・glTF・FBX）を読み込むと「動き」が出て、手をふる・歩く・おどるなどを選べます。MMD のモーション（VMD）や、モデルに入っているアニメーションも再生できます。線は体の表面にくっついたまま動くので、動いても形がくずれません。</li>
         <li><b>モデルの色で描く</b>：テクスチャーや材質の色があるモデル（VRM・glTF・MMD など）は、髪・服・肌の色のまま線と円を描きます。ボーン入りのモデルは、読み込むと自然に立つポーズでゆらゆら動き、「動き」から手をふる・おどるなども選べます。</li>
@@ -387,7 +387,7 @@
       <div class="mob">
         <div>
           <p>上に並んだボタンで描くものを選ぶと、その設定が下からせり上がります。設定を開いているあいだはボードが縮んで上に収まるので、<b>絵を見ながら</b>色や数を変えられます。ボードに触れるか、同じボタンをもう一度押すと閉じます。</p>
-          <p>円の帯・再生・1個から・つかむ・聴くは、いつも画面の下にあります。指1本でなぞると線が描けます。細かい線を描くならタブレットとペンがおすすめです。</p>
+          <p>円の帯・再生・1個から・つかむ・聴くは、いつも画面の下にあります。指1本でなぞると線が描けます。細かい線を描くならタブレットとペンがおすすめです。移動・コピー・削除などの編集ツールは、ボード左上の鉛筆ボタンで開きます。</p>
         </div>
         <img src="/assets/screenshot-mobile-ja.jpg" width="780" height="1600" alt="スマートフォンで FouriTre の設定パネルを開いた画面" loading="lazy">
       </div>
@@ -435,6 +435,7 @@
 <footer>
   <div class="langs"><a href="/guide/en/" hreflang="en" lang="en">English</a><a href="/guide/es/" hreflang="es" lang="es">Español</a><a href="/guide/pt/" hreflang="pt" lang="pt">Português</a><a href="/guide/zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a><a href="/guide/" hreflang="ja" lang="ja" aria-current="page">日本語</a></div>
   <p><a href="/?lang=ja">FouriTre</a></p>
+  <p class="tm">記載の製品名・サービス名は各社の商標または登録商標です。FouriTreは各社と関係のない個人の作品です。</p>
 </footer>
 <script defer src="/guide/guide.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>

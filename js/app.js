@@ -620,6 +620,7 @@ function frame(ts) {
   else if (sc) sc.draw(cx, fdt);
   else drawBg(cx, W, H);
   drawParticles(cx, fdt);
+  if (flatMode) drawCredit(cx);
   if (capture) capture.tick(fdt);
   drawStrip(); hear();
   if ((statusT += fdt) > .25) { statusT = 0; updStatus(); }
@@ -1129,11 +1130,26 @@ const api = {
 };
 
 // ---------------------------------------------------------------- export
+/** The source line that has to go with the picture (city maps), or ''. */
+const creditText = () => { const sc = scenes[S.scene]; return (sc && sc.credit && sc.credit()) || ''; };
+/** Writes the source line into the lower left corner of saved pictures and recordings. */
+function drawCredit(ctx) {
+  const t = creditText(); if (!t) return;
+  let px = Math.max(11, Math.min(22, W / 48));
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  const font = () => { ctx.font = `500 ${px}px "Zen Maru Gothic", sans-serif`; };
+  font(); const w = ctx.measureText(t).width, room = W - 20; if (w > room) { px *= room / w; font(); }
+  const c = rgb(S.col.bg), light = c[0] * .3 + c[1] * .59 + c[2] * .11 > 140;
+  ctx.lineWidth = px / 4; ctx.strokeStyle = light ? '#fff' : '#000'; ctx.fillStyle = light ? '#111' : '#fff';
+  ctx.strokeText(t, 10, H - 10); ctx.fillText(t, 10, H - 10);
+  ctx.restore();
+}
 /** One flattened frame of the current scene as an image file. */
 function snapshot(cb, type = 'image/png') {
   flatMode = true;
   const sc = scenes[S.scene];
   if (S.scene === '2d') draw2D(cx); else if (sc) sc.draw(cx, 0); else drawBg(cx, W, H);
+  drawCredit(cx);
   cv.toBlob(cb, type, .93);
   flatMode = false;
 }
@@ -1161,6 +1177,7 @@ function exportAs(fmt, then) {
     const tc = document.createElement('canvas'); tc.width = cv.width; tc.height = cv.height;
     const t = tc.getContext('2d'); t.setTransform(dp, 0, 0, dp, 0, 0);
     if (S.scene === '2d') draw2D(t, { bg: false }); else if (scenes[S.scene]) scenes[S.scene].draw(t, 0, { bg: false });
+    drawCredit(t);
     tc.toBlob(b => { download(b, name + '.png'); toast(T('saved'), true); }, 'image/png');
     return;
   }
@@ -1441,6 +1458,8 @@ function toggleEdu(v) {
 }
 $('b-edu').onclick = () => toggleEdu();
 $('eduX').onclick = () => { toggleEdu(false); $('b-edu').focus(); };
+// phones: the edit button sits on the board next to undo and redo, which leaves the header room for finger-sized buttons
+{ const mq = matchMedia('(max-width: 520px)'), b = $('b-edit'), home = $('b-export'), put = () => { if (mq.matches) $('ud').append(b); else home.before(b); }; mq.addEventListener('change', put); put(); }
 $('b-edit').onclick = () => { const o = $('edbar').classList.toggle('open'); $('b-edit').setAttribute('aria-expanded', String(o)); };
 // settings panel: a bottom sheet on phones, a side panel that can be hidden on wider screens
 function syncPanel() { $('b-panel').setAttribute('aria-expanded', String(isMobile() ? $('ctrl').classList.contains('open') : !document.body.classList.contains('nopanel'))); }
@@ -1552,6 +1571,8 @@ function applyLang(l) {
   I18N.setLang(l);
   $('langSel').value = l; $('langCode').textContent = l === 'zh' ? '中文' : l.toUpperCase();
   $('guideBtn').href = I18N.GUIDE[l]; $('abtGuide').href = I18N.GUIDE[l];
+  document.title = T('appTitle');
+  for (const k in scenes) if (scenes[k].relang) scenes[k].relang();
   updStatus();
 }
 $('langSel').onchange = function () {
